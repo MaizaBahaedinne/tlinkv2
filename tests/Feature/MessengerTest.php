@@ -161,7 +161,7 @@ class MessengerTest extends TestCase
             $this->actingAs($eve)->get(route('messenger.audio', $message))->assertForbidden();
         }
 
-        $this->assertSame('Vous : Message vocal', collect(Messenger::conversations($alice))->firstWhere('id', $group->id)['preview']);
+        $this->assertSame('Toi : Message vocal', collect(Messenger::conversations($alice))->firstWhere('id', $group->id)['preview']);
         $this->assertSame(2, Messenger::unreadCount($bob));
     }
 
@@ -297,10 +297,10 @@ class MessengerTest extends TestCase
 
         $this->actingAs($bob)->postJson(route('messenger.send', $conversation), ['body' => 'Hé'])->assertStatus(422);
         $this->actingAs($alice)->postJson(route('messenger.send', $conversation), ['body' => 'Hé'])->assertStatus(422)
-            ->assertJsonPath('message', 'Vous avez bloqué ce membre. Débloquez-le pour lui écrire.');
+            ->assertJsonPath('message', 'Tu as bloqué ce membre. Débloque-le pour lui écrire.');
         $this->assertSame(0, MessengerMessage::query()->count());
 
-        $this->actingAs($bob)->getJson(route('messenger.messages', $conversation))->assertJsonPath('conversation.restriction', 'Vous ne pouvez pas écrire à ce membre.');
+        $this->actingAs($bob)->getJson(route('messenger.messages', $conversation))->assertJsonPath('conversation.restriction', 'Tu ne peux pas écrire à ce membre.');
         $this->assertSame([], Messenger::searchMembers($bob, substr($alice->name, 0, 4)));
 
         $carol = User::factory()->create();

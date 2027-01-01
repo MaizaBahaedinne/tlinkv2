@@ -289,7 +289,7 @@ class AcademyQuizTest extends TestCase
         $lesson = $course->modules()->first()->lessons()->first();
 
         $this->actingAs($user)->get(route('academy.lessons.show', $lesson))->assertOk()
-            ->assertSee('Votre avancement')->assertSee('Modules et leçons')->assertSee('0 / 1 leçon(s)')->assertSee('Quiz test')->assertSee('lg:col-span-2');
+            ->assertSee('Ton avancement')->assertSee('Modules et leçons')->assertSee('0 / 1 leçon(s)')->assertSee('Quiz test')->assertSee('lg:col-span-2');
     }
 
     public function test_quizzes_passed_trigger_counts_distinct_quizzes(): void

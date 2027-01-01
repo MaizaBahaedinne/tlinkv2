@@ -640,7 +640,7 @@ class ChallengesTest extends TestCase
 
         // Inscription directe depuis le bandeau.
         $this->actingAs($member)->post("/activites/{$activity->id}/inscription")->assertSessionHas('status');
-        $this->actingAs($member)->get("/activites/{$activity->id}")->assertSee('Vous êtes inscrit');
+        $this->actingAs($member)->get("/activites/{$activity->id}")->assertSee('Tu es inscrit');
 
         // Activité terminée : le bandeau l'indique.
         $over = $this->activity($this->challenge(null, ['title' => 'Défi passé']), $club, ['title' => 'Déjà finie', 'starts_at' => now()->subDays(2), 'ends_at' => now()->subDays(2)->addHours(2)]);

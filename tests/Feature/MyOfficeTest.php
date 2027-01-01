@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityRegistration;
 use App\Models\AppModule;
 use App\Models\AppNotification;
+use App\Models\Challenge;
+use App\Models\ClubActivity;
 use App\Models\EventRegistration;
 use App\Models\FoundationEvent;
 use App\Models\Membership;
@@ -133,12 +136,12 @@ class MyOfficeTest extends TestCase
     public function test_activities_the_member_took_part_in_are_listed(): void
     {
         $club = OrgNode::query()->create(['kind' => 'club', 'title' => 'Club Tunivisions Robotique Sfax', 'status' => 'active', 'category' => 'university_club', 'scope' => 'university']);
-        $challenge = \App\Models\Challenge::query()->create([
+        $challenge = Challenge::query()->create([
             'title' => 'Défi Environnement', 'theme' => 'Sensibilisation', 'scope' => 'university',
             'starts_at' => now()->subMonth(), 'ends_at' => now()->addMonth(), 'evaluation_at' => now()->addMonths(2), 'results_at' => now()->addMonths(3),
             'status' => 'published',
         ]);
-        $make = fn (string $title, $start, string $status = 'published') => \App\Models\ClubActivity::query()->create([
+        $make = fn (string $title, $start, string $status = 'published') => ClubActivity::query()->create([
             'challenge_id' => $challenge->id, 'club_id' => $club->id, 'title' => $title, 'type' => 'event', 'audience' => 'public',
             'in_theme' => true, 'starts_at' => $start, 'status' => $status,
         ]);
@@ -151,7 +154,7 @@ class MyOfficeTest extends TestCase
 
         $member = User::factory()->create();
         $other = User::factory()->create();
-        $register = fn ($activity, $user, array $extra = []) => \App\Models\ActivityRegistration::query()->create(['activity_id' => $activity->id, 'user_id' => $user->id, 'status' => 'registered'] + $extra);
+        $register = fn ($activity, $user, array $extra = []) => ActivityRegistration::query()->create(['activity_id' => $activity->id, 'user_id' => $user->id, 'status' => 'registered'] + $extra);
         $register($attended, $member, ['checked_in_at' => now()->subDays(10)]);
         $register($missed, $member);
         $register($comingUp, $member);
@@ -178,14 +181,13 @@ class MyOfficeTest extends TestCase
         $this->assertLessThan(strpos($section, 'Atelier sans présence'), strpos($section, 'Hackathon à venir'));
     }
 
-    public function test_the_clubs_button_is_gone_from_the_navigation_bar(): void
+    public function test_clubs_has_no_button_in_the_navigation_bar_but_stays_in_the_more_menu(): void
     {
-        $html = $this->actingAs($this->place($this->middle, 'Sonia Cheffe'))->get('/mon-bureau')->assertOk()
+        $this->actingAs($this->place($this->middle, 'Sonia Cheffe'))->get('/mon-bureau')->assertOk()
             ->assertDontSee('title="Clubs"', false)
             ->assertDontSee('aria-label="Clubs"', false)
-            ->getContent();
+            ->assertSeeInOrder(['id="nav-more"', 'fa-people-roof', 'id="nav-search"'], false);
 
-        $this->assertStringNotContainsString('fa-people-roof', $html);
         $this->actingAs(User::factory()->create())->get('/clubs')->assertOk();
     }
 
