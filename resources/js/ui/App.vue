@@ -1,44 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import PartnersCarousel from './PartnersCarousel.vue';
-import PostText from './PostText.vue';
+import FeedOverlay from './FeedOverlay.vue';
+import FeedPost from './FeedPost.vue';
 import PendingMemberships from './PendingMemberships.vue';
 import StoriesBar from './StoriesBar.vue';
 import UpcomingActivities from './UpcomingActivities.vue';
-
-type FeedPost = {
-  id: number;
-  content: string;
-  type: string;
-  visibility: string;
-  sentiment: string;
-  comments_enabled: boolean;
-  can_manage: boolean;
-  published_at: string | null;
-  author?: { id: number; name: string; headline?: string | null; avatar_url?: string | null; verified?: boolean };
-  attachments: Array<{ url: string; srcset?: string | null; mime_type: string; kind: 'image' | 'video' }>;
-  counts: { comments: number; reactions: number; shares: number; views: number };
-  reactions: Record<string, number>;
-  my_reaction?: string | null;
-  comments_preview: Array<{
-    id: number;
-    content: string;
-    author: string;
-    author_id?: number | null;
-    author_verified?: boolean;
-    author_avatar_url?: string | null;
-    created_at: string | null;
-    replies: Array<{
-      id: number;
-      content: string;
-      author: string;
-      author_id?: number | null;
-      author_verified?: boolean;
-      author_avatar_url?: string | null;
-      created_at: string | null;
-    }>;
-  }>;
-};
+import { allVisibilityChoices, initialsOf, plural, sentimentChoices, useFeedPosts, type FeedPostData } from './useFeedPosts';
 
 type RootData = {
   auth: {
@@ -47,7 +15,7 @@ type RootData = {
     hasOffice?: boolean;
     user?: { id: number; name: string; email: string; avatar_url?: string | null };
   };
-  feed: FeedPost[];
+  feed: FeedPostData[];
   feedHasMore?: boolean;
   composer: {
     can_publish_public: boolean;
@@ -98,7 +66,8 @@ const uploadState = reactive({
   hasVideo: false,
 });
 
-const posts = ref<FeedPost[]>(data.feed.map((post) => ({ ...post })));
+const feed = useFeedPosts({ posts: data.feed, csrf: data.csrf, authenticated: data.auth.isAuthenticated, refresh: () => refreshLive() });
+const { posts, inFlight, showError, call, applyPost } = feed;
 
 // ---- Suite du fil : les publications plus anciennes se chargent à l'approche du bas de page. ----
 const hasMore = ref(Boolean(data.feedHasMore));
@@ -115,7 +84,7 @@ async function loadMore() {
   try {
     const json = await call('GET', `/feed/posts/${last.id}/precedentes`);
     const known = new Set(posts.value.map((post) => post.id));
-    posts.value.push(...(json.posts as FeedPost[]).filter((post) => !known.has(post.id)));
+    posts.value.push(...(json.posts as FeedPostData[]).filter((post) => !known.has(post.id)));
     hasMore.value = Boolean(json.has_more);
   } catch {
     loadFailed.value = true;
@@ -129,164 +98,12 @@ async function loadMore() {
   }
 }
 
-// ---- Photo en entier ----
-const lightbox = ref<HTMLDialogElement | null>(null);
-const photo = ref<{ url: string; alt: string } | null>(null);
-
-function openPhoto(url: string, alt: string) {
-  photo.value = { url, alt };
-  lightbox.value?.showModal();
-}
-
-function photoAlt(post: FeedPost): string {
-  return `Photo publiée par ${post.author?.name ?? 'un membre'}`;
-}
-
-function revealImage(event: Event) {
-  (event.target as HTMLElement).classList.remove('is-loading');
-}
-
 // ---- Actions en temps réel : aucune page n'est rechargée, l'écran suit la réponse du serveur. ----
-const toast = ref<string | null>(null);
-let toastTimer: number | undefined;
 const publishing = ref(false);
-const drafts = reactive<Record<string, string>>({});
-const inFlight = new Set<number>();
-const incoming = ref<FeedPost[]>([]);
-
-function showError(message: string) {
-  toast.value = message;
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (toast.value = null), 4500);
-}
-
-async function call(method: 'GET' | 'POST', url: string, body?: FormData | Record<string, unknown>): Promise<any> {
-  const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': data.csrf };
-  let payload: FormData | string | undefined;
-  if (body instanceof FormData) {
-    payload = body;
-  } else if (body) {
-    headers['Content-Type'] = 'application/json';
-    payload = JSON.stringify(body);
-  }
-  const response = await fetch(url, { method, headers, body: payload, credentials: 'same-origin' });
-  const json = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const first = json?.errors ? (Object.values(json.errors)[0] as string[] | undefined)?.[0] : null;
-    throw new Error(first ?? json?.message ?? 'Action impossible pour le moment.');
-  }
-  return json;
-}
-
-function applyPost(updated: FeedPost, front = false) {
-  const at = posts.value.findIndex((post) => post.id === updated.id);
-  if (at >= 0) posts.value[at] = updated;
-  else if (front) posts.value.unshift(updated);
-}
-
-async function act(post: FeedPost, run: () => Promise<any>) {
-  inFlight.add(post.id);
-  try {
-    const json = await run();
-    if (json?.deleted) posts.value = posts.value.filter((item) => item.id !== post.id);
-    else if (json?.post) applyPost(json.post);
-  } catch (error) {
-    showError((error as Error).message);
-    await refreshLive();
-  } finally {
-    inFlight.delete(post.id);
-  }
-}
-
-function react(post: FeedPost, type: string) {
-  // Affichage immédiat, puis alignement sur la réponse du serveur.
-  const previous = post.my_reaction ?? null;
-  const counts = { ...post.reactions };
-  if (previous) {
-    counts[previous] = (counts[previous] ?? 1) - 1;
-    if (counts[previous] <= 0) delete counts[previous];
-  }
-  if (previous === type) {
-    post.my_reaction = null;
-    post.counts.reactions = Math.max(0, post.counts.reactions - 1);
-  } else {
-    counts[type] = (counts[type] ?? 0) + 1;
-    post.my_reaction = type;
-    if (!previous) post.counts.reactions += 1;
-  }
-  post.reactions = counts;
-  void act(post, () => call('POST', `/posts/${post.id}/react`, { reaction_type: type }));
-}
-
-async function sendComment(post: FeedPost, key: string, parentId: number | null = null) {
-  const content = (drafts[key] ?? '').trim();
-  if (!content) return;
-  drafts[key] = '';
-  await act(post, () => call('POST', `/posts/${post.id}/comment`, { content, parent_id: parentId }));
-}
-
-function share(post: FeedPost) {
-  void act(post, () => call('POST', `/posts/${post.id}/share`, { channel: 'internal' }));
-}
-
-const reactingTo = ref<number | null>(null);
-const reacted = ref<number | null>(null);
-
-function chooseReaction(post: FeedPost, type: string) {
-  reactingTo.value = null;
-  reacted.value = post.id;
-  react(post, type);
-}
+const incoming = ref<FeedPostData[]>([]);
 
 function focusComposer() {
   document.getElementById('composer')?.focus();
-}
-
-function focusComment(post: FeedPost) {
-  document.getElementById(`comment-${post.id}`)?.focus();
-}
-
-function countersOf(post: FeedPost): string[] {
-  const all: Array<[number, string]> = [[post.counts.reactions, 'réaction'], [post.counts.comments, 'commentaire'], [post.counts.shares, 'partage'], [post.counts.views, 'vue']];
-  return all.filter(([count]) => count > 0).map(([count, word]) => plural(count, word));
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count > 1 ? 's' : ''}`;
-}
-
-// Une publication compte comme vue quand elle est restée à l'écran un instant (une fois par membre, côté serveur).
-const VIEW_DELAY = 1500;
-const viewTimers = new Map<Element, number>();
-const viewObserver = 'IntersectionObserver' in window && data.auth.isAuthenticated
-  ? new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        window.clearTimeout(viewTimers.get(entry.target));
-        if (entry.isIntersecting) viewTimers.set(entry.target, window.setTimeout(() => markViewed(entry.target as HTMLElement), VIEW_DELAY));
-      }
-    }, { threshold: 0.3 })
-  : null;
-
-function markViewed(element: HTMLElement) {
-  viewObserver?.unobserve(element);
-  const post = posts.value.find((item) => item.id === Number(element.dataset.post));
-  const key = `tlink.viewed.${element.dataset.post}`;
-  if (!post || post.can_manage || sessionStorage.getItem(key)) return;
-  sessionStorage.setItem(key, '1');
-  call('POST', `/posts/${post.id}/view`).catch(() => sessionStorage.removeItem(key));
-}
-
-const vTrackView = {
-  mounted: (element: HTMLElement) => viewObserver?.observe(element),
-  unmounted: (element: HTMLElement) => viewObserver?.unobserve(element),
-};
-
-// Formulaires de gestion d'une publication (modifier, commentaires, supprimer) : envoyés sans recharger.
-function managePost(post: FeedPost, event: Event, confirmation?: string) {
-  if (confirmation && !window.confirm(confirmation)) return;
-  const form = event.target as HTMLFormElement;
-  form.closest('details')?.removeAttribute('open');
-  void act(post, () => call('POST', form.action, new FormData(form)));
 }
 
 async function publish(event: Event) {
@@ -313,7 +130,7 @@ async function refreshLive() {
   if (!data.auth.isAuthenticated) return;
   try {
     const json = await call('GET', '/feed/posts');
-    const fresh: FeedPost[] = json.posts ?? [];
+    const fresh: FeedPostData[] = json.posts ?? [];
     const known = new Set(posts.value.map((post) => post.id));
     const freshIds = new Set(fresh.map((post) => post.id));
     const oldest = fresh.length >= 12 ? Math.min(...fresh.map((post) => Date.parse(post.published_at ?? '') || 0)) : -Infinity;
@@ -360,44 +177,12 @@ const badgeGroups = computed(() => {
   });
 });
 
-const initials = computed(() => {
-  const full = data.auth.user?.name ?? 'Invité';
-  return full
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-});
-
-const reactionLabels: Record<string, string> = {
-  like: 'J’aime',
-  support: 'Soutien',
-  insightful: 'Inspirant',
-  celebrate: 'Bravo',
-};
-
-const allVisibilityChoices = [
-  { value: 'public', icon: 'fa-earth-africa', title: 'Public' },
-  { value: 'authenticated', icon: 'fa-user-group', title: 'Communauté' },
-  { value: 'entity', icon: 'fa-building', title: 'Entité' },
-  { value: 'department', icon: 'fa-diagram-project', title: 'Département' },
-  { value: 'club', icon: 'fa-people-group', title: 'Club' },
-  { value: 'restricted', icon: 'fa-lock', title: 'Restreint' },
-];
+const initials = computed(() => initialsOf(data.auth.user?.name ?? 'Invité'));
 
 const visibilityChoices = computed(() => {
   const allowed = new Set(data.composer?.allowed_visibilities ?? []);
   return allVisibilityChoices.filter((item) => allowed.has(item.value));
 });
-
-const sentimentChoices = [
-  { value: 'neutral', icon: 'fa-face-meh', title: 'Neutre' },
-  { value: 'positive', icon: 'fa-face-smile', title: 'Positif' },
-  { value: 'negative', icon: 'fa-face-frown', title: 'Négatif' },
-  { value: 'inspired', icon: 'fa-lightbulb', title: 'Inspiré' },
-  { value: 'grateful', icon: 'fa-hands-praying', title: 'Reconnaissant' },
-];
 
 const openMenu = ref<'visibility' | 'sentiment' | null>(null);
 const composerMenus = ref<HTMLElement | null>(null);
@@ -445,13 +230,11 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  viewObserver?.disconnect();
   endObserver?.disconnect();
   document.removeEventListener('click', closeMenuOutside);
   document.removeEventListener('keydown', closeMenuOnEscape);
   document.removeEventListener('visibilitychange', onVisible);
   window.clearInterval(liveTimer);
-  window.clearTimeout(toastTimer);
 });
 
 function triggerPhotos() {
@@ -472,58 +255,7 @@ function onVideoChanged(event: Event) {
   uploadState.hasVideo = (target.files?.length ?? 0) > 0;
 }
 
-function iconForReaction(type: string): string {
-  if (type === 'like') return 'fa-thumbs-up';
-  if (type === 'support') return 'fa-handshake';
-  if (type === 'insightful') return 'fa-lightbulb';
-  return 'fa-star';
-}
-
-function titleOf(choices: Array<{ value: string; title: string }>, value: string): string {
-  return choices.find((item) => item.value === value)?.title ?? value;
-}
-
-function iconForVisibility(value: string): string {
-  return allVisibilityChoices.find((item) => item.value === value)?.icon ?? 'fa-user-group';
-}
-
-function iconForSentiment(value: string): string {
-  return sentimentChoices.find((item) => item.value === value)?.icon ?? 'fa-face-meh';
-}
-
-function authorInitials(name?: string): string {
-  const full = (name ?? 'Membre').trim();
-  return full
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 const greeting = new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour';
-
-const relative = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
-
-function timeAgo(value: string | null): string {
-  if (!value) return 'Brouillon';
-  const seconds = Math.min(0, (Date.parse(value) - Date.now()) / 1000);
-  if (seconds > -60) return 'à l’instant';
-  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
-  const [unit, size] = units.find(([, length]) => seconds <= -length) ?? ['minute', 60];
-  return relative.format(Math.round(seconds / size), unit);
-}
-
-function formatPublishedAt(value: string | null): string {
-  if (!value) return 'Brouillon';
-  return new Date(value).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
   form.visibility = visibilityChoices.value[0]?.value ?? 'authenticated';
@@ -713,255 +445,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
         </button>
 
         <template v-for="(post, postIndex) in posts" :key="post.id">
-        <article v-track-view class="card feed-card p-4" :style="{ animationDelay: `${Math.min(postIndex % 12, 4) * 60}ms` }" :data-post="post.id">
-          <div class="mb-3 flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <img
-                v-if="post.author?.avatar_url"
-                :src="post.author.avatar_url"
-                :alt="post.author?.name ?? 'avatar'"
-                class="h-10 w-10 rounded-full border border-slate-200 object-cover"
-                loading="lazy"
-              />
-              <span
-                v-else
-                class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-tlink-blue text-xs font-semibold text-white"
-              >
-                {{ authorInitials(post.author?.name) }}
-              </span>
-              <div>
-                <p class="text-sm font-semibold text-slate-800">
-                  <a v-if="post.author?.id" :href="`/membres/${post.author.id}`" class="hover:text-tlink-blue hover:underline">{{ post.author.name }}</a>
-                  <template v-else>Membre Tunivisions</template>
-                  <i v-if="post.author?.verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
-                </p>
-                <p class="text-xs text-slate-500">{{ post.author?.headline || 'Membre Tunivisions' }}</p>
-                <p class="mt-0.5 text-xs text-slate-400">
-                  <time :datetime="post.published_at ?? undefined" :title="formatPublishedAt(post.published_at)">{{ timeAgo(post.published_at) }}</time>
-                </p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs text-slate-600" role="img" :title="titleOf(allVisibilityChoices, post.visibility)" :aria-label="`Visibilité : ${titleOf(allVisibilityChoices, post.visibility)}`">
-                <i class="fa-solid" :class="iconForVisibility(post.visibility)" aria-hidden="true"></i>
-              </span>
-              <span v-if="post.sentiment !== 'neutral'" class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-rose-50 text-xs text-tlink-blue" role="img" :title="titleOf(sentimentChoices, post.sentiment)" :aria-label="`Ton : ${titleOf(sentimentChoices, post.sentiment)}`">
-                <i class="fa-regular" :class="iconForSentiment(post.sentiment)" aria-hidden="true"></i>
-              </span>
-              <details v-if="post.can_manage" class="relative">
-                <summary class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-slate-300 text-xs text-slate-600 hover:bg-slate-50" title="Gérer la publication" aria-label="Gérer la publication">
-                  <i class="fa-solid fa-ellipsis"></i>
-                </summary>
-                <div class="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-soft">
-                  <form :action="`/posts/${post.id}`" method="post" class="space-y-2" @submit.prevent="managePost(post, $event)">
-                    <input type="hidden" name="_token" :value="data.csrf" />
-                    <input type="hidden" name="_method" value="PATCH" />
-                    <textarea
-                      name="content"
-                      rows="3"
-                      class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-tlink-blue"
-                      required
-                      :value="post.content"
-                    ></textarea>
-                    <button type="submit" class="w-full rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700">
-                      Modifier le post
-                    </button>
-                  </form>
-
-                  <form :action="`/posts/${post.id}/comments-state`" method="post" class="mt-2" @submit.prevent="managePost(post, $event)">
-                    <input type="hidden" name="_token" :value="data.csrf" />
-                    <input type="hidden" name="_method" value="PATCH" />
-                    <button type="submit" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs hover:bg-slate-50">
-                      {{ post.comments_enabled ? 'Désactiver les commentaires' : 'Activer les commentaires' }}
-                    </button>
-                  </form>
-
-                  <form :action="`/posts/${post.id}`" method="post" class="mt-2" @submit.prevent="managePost(post, $event, 'Supprimer ce post ?')">
-                    <input type="hidden" name="_token" :value="data.csrf" />
-                    <input type="hidden" name="_method" value="DELETE" />
-                    <button type="submit" class="w-full rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
-                      Supprimer le post
-                    </button>
-                  </form>
-                </div>
-              </details>
-            </div>
-          </div>
-          <PostText :text="post.content" />
-
-          <div v-if="post.attachments.length" class="mt-3 grid gap-2">
-            <template v-for="(attachment, idx) in post.attachments" :key="idx">
-              <button v-if="attachment.kind === 'image'" type="button" class="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100" :aria-label="`${photoAlt(post)} : voir en entier`" @click="openPhoto(attachment.url, photoAlt(post))">
-                <img
-                  :src="attachment.url"
-                  :srcset="attachment.srcset ?? undefined"
-                  sizes="(min-width: 1024px) 46vw, 92vw"
-                  :alt="photoAlt(post)"
-                  class="feed-photo is-loading max-h-96 min-h-40 w-full object-cover"
-                  :loading="postIndex === 0 ? 'eager' : 'lazy'"
-                  decoding="async"
-                  @load="revealImage"
-                  @error="revealImage"
-                />
-                <span class="absolute bottom-2 right-2 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white" aria-hidden="true"><i class="fa-solid fa-expand mr-1.5"></i>Voir en entier</span>
-              </button>
-              <video
-                v-else
-                controls
-                preload="metadata"
-                class="max-h-96 w-full rounded-xl border border-slate-200"
-              >
-                <source :src="attachment.url" :type="attachment.mime_type" />
-              </video>
-            </template>
-          </div>
-
-          <div v-if="Object.keys(post.reactions).length" class="mt-2 flex flex-wrap gap-2 text-xs text-slate-600">
-            <span v-for="(count, key) in post.reactions" :key="key" class="rounded-full bg-rose-50 px-2 py-1 text-tlink-blue" :title="reactionLabels[key] ?? key">
-              <i class="fa-regular mr-1" :class="iconForReaction(key)"></i>{{ count }}
-            </span>
-          </div>
-
-          <p v-if="countersOf(post).length" class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-            <span v-for="counter in countersOf(post)" :key="counter">{{ counter }}</span>
-          </p>
-
-          <div v-if="data.auth.isAuthenticated" class="mt-2 border-t border-slate-100 pt-2">
-            <div v-if="reactingTo === post.id" :id="`reactions-${post.id}`" class="mb-2 grid grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-soft" role="group" aria-label="Choisir une réaction">
-              <button
-                v-for="(label, reactionType) in reactionLabels"
-                :key="reactionType"
-                type="button"
-                class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition"
-                :class="post.my_reaction === reactionType ? 'bg-tlink-blue text-white' : 'text-slate-700 hover:bg-slate-100'"
-                :aria-pressed="post.my_reaction === reactionType"
-                @click="chooseReaction(post, reactionType)"
-              >
-                <i class="text-lg" :class="[post.my_reaction === reactionType ? 'fa-solid' : 'fa-regular', iconForReaction(reactionType)]" aria-hidden="true"></i>{{ label }}
-              </button>
-            </div>
-            <div class="flex gap-1">
-              <button
-                type="button"
-                class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition hover:bg-slate-100"
-                :class="post.my_reaction ? 'text-tlink-blue' : 'text-slate-600'"
-                :aria-expanded="reactingTo === post.id"
-                :aria-controls="`reactions-${post.id}`"
-                @click="reactingTo = reactingTo === post.id ? null : post.id"
-              >
-                <i :key="post.my_reaction ?? 'none'" :class="[post.my_reaction ? 'fa-solid' : 'fa-regular', iconForReaction(post.my_reaction ?? 'like'), reacted === post.id && post.my_reaction ? 'react-pop' : '']" aria-hidden="true"></i>{{ post.my_reaction ? reactionLabels[post.my_reaction] ?? 'Réagir' : 'Réagir' }}
-              </button>
-              <button v-if="post.comments_enabled" type="button" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 transition hover:bg-slate-100" @click="focusComment(post)">
-                <i class="fa-regular fa-comment" aria-hidden="true"></i>Commenter
-              </button>
-              <button type="button" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 transition hover:bg-slate-100" @click="share(post)">
-                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>Partager
-              </button>
-            </div>
-          </div>
-
-          <div v-if="!post.comments_enabled" class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Les commentaires sont désactivés pour cette publication.
-          </div>
-
-          <div v-if="post.comments_preview.length" class="mt-3 space-y-3">
-            <div v-for="comment in post.comments_preview" :key="comment.id" class="rounded-xl bg-slate-50 px-3 py-3 text-xs text-slate-700">
-              <div class="flex items-start gap-2">
-                <img
-                  v-if="comment.author_avatar_url"
-                  :src="comment.author_avatar_url"
-                  :alt="comment.author"
-                  class="h-7 w-7 rounded-full border border-slate-200 object-cover"
-                  loading="lazy"
-                />
-                <span
-                  v-else
-                  class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-[10px] font-semibold text-slate-700"
-                >
-                  {{ authorInitials(comment.author) }}
-                </span>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
-                    <strong>
-                      <a v-if="comment.author_id" :href="`/membres/${comment.author_id}`" class="hover:text-tlink-blue hover:underline">{{ comment.author }}</a>
-                      <template v-else>{{ comment.author }}</template>
-                      <i v-if="comment.author_verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
-                    </strong>
-                    <span class="text-xs text-slate-500"><time :datetime="comment.created_at ?? undefined" :title="formatPublishedAt(comment.created_at)">{{ timeAgo(comment.created_at) }}</time></span>
-                  </div>
-                  <p class="mt-0.5 whitespace-pre-line text-xs text-slate-700">{{ comment.content }}</p>
-
-                  <div v-if="comment.replies.length" class="mt-2 space-y-2 border-l border-slate-200 pl-3">
-                    <div v-for="reply in comment.replies" :key="reply.id" class="rounded-lg bg-white px-2 py-2">
-                      <div class="flex items-start gap-2">
-                        <img
-                          v-if="reply.author_avatar_url"
-                          :src="reply.author_avatar_url"
-                          :alt="reply.author"
-                          class="h-6 w-6 rounded-full border border-slate-200 object-cover"
-                          loading="lazy"
-                        />
-                        <span
-                          v-else
-                          class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-[10px] font-semibold text-slate-700"
-                        >
-                          {{ authorInitials(reply.author) }}
-                        </span>
-                        <div class="min-w-0 flex-1">
-                          <div class="flex items-center gap-2">
-                            <strong>
-                              <a v-if="reply.author_id" :href="`/membres/${reply.author_id}`" class="hover:text-tlink-blue hover:underline">{{ reply.author }}</a>
-                              <template v-else>{{ reply.author }}</template>
-                              <i v-if="reply.author_verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
-                            </strong>
-                            <span class="text-xs text-slate-500"><time :datetime="reply.created_at ?? undefined" :title="formatPublishedAt(reply.created_at)">{{ timeAgo(reply.created_at) }}</time></span>
-                          </div>
-                          <p class="mt-0.5 whitespace-pre-line text-xs text-slate-700">{{ reply.content }}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <details v-if="data.auth.isAuthenticated && post.comments_enabled" class="mt-2">
-                    <summary class="inline-flex min-h-9 cursor-pointer select-none items-center text-xs font-semibold text-tlink-blue">Répondre</summary>
-                    <form :action="`/posts/${post.id}/comment`" method="post" class="mt-2 flex gap-2" @submit.prevent="sendComment(post, `r-${comment.id}`, comment.id)">
-                      <input
-                        v-model="drafts[`r-${comment.id}`]"
-                        type="text"
-                        name="content"
-                        maxlength="1000"
-                        required
-                        placeholder="Ta réponse…"
-                        :aria-label="`Répondre à ${comment.author}`"
-                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
-                      />
-                      <button type="submit" class="rounded-xl bg-tlink-blue px-3 py-2 text-xs font-semibold text-white hover:bg-tlink-blue-700" title="Envoyer la réponse" aria-label="Envoyer la réponse">
-                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                      </button>
-                    </form>
-                  </details>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <form v-if="data.auth.isAuthenticated && post.comments_enabled" :action="`/posts/${post.id}/comment`" method="post" class="mt-3 flex gap-2" @submit.prevent="sendComment(post, `c-${post.id}`)">
-            <input
-              :id="`comment-${post.id}`"
-              v-model="drafts[`c-${post.id}`]"
-              type="text"
-              name="content"
-              maxlength="1000"
-              required
-              placeholder="Écrire un commentaire…"
-              aria-label="Écrire un commentaire"
-              class="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
-            />
-            <button type="submit" class="min-h-11 min-w-11 rounded-xl bg-tlink-blue px-3 py-2 text-xs font-semibold text-white hover:bg-tlink-blue-700" title="Envoyer le commentaire" aria-label="Envoyer le commentaire">
-              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-            </button>
-          </form>
-        </article>
+        <FeedPost :post="post" :index="postIndex" :feed="feed" />
 
         <aside v-if="data.advert && (postIndex === 1 || (postIndex === 0 && posts.length === 1))" class="card overflow-hidden p-0" aria-label="Publicité">
           <a v-if="data.advert.url" :href="data.advert.url" target="_blank" rel="noopener noreferrer sponsored" class="block">
@@ -1005,11 +489,6 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
       </div>
     </main>
 
-    <dialog ref="lightbox" class="m-auto max-h-[96dvh] max-w-[96vw] border-0 bg-transparent p-0 backdrop:bg-black/85" :aria-label="photo?.alt" @click="lightbox?.close()" @close="photo = null">
-      <img v-if="photo" :src="photo.url" :alt="photo.alt" class="max-h-[96dvh] w-auto max-w-full rounded-xl object-contain" />
-      <button type="button" class="fixed right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-black/70 text-lg text-white" aria-label="Fermer la photo"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-    </dialog>
-
-    <div v-if="toast" class="fixed inset-x-0 bottom-[calc(var(--nav-space)+1rem)] z-50 mx-auto w-[90%] max-w-md rounded-2xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white shadow-soft lg:bottom-6" role="alert">{{ toast }}</div>
+    <FeedOverlay :feed="feed" />
   </div>
 </template>

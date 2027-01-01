@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Institution;
 use App\Models\MandateParticipation;
 use App\Models\Membership;
+use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\Profile;
 use App\Support\Academy\AcademySettings;
@@ -227,6 +228,62 @@ class ProfileOrganizations
      */
     public function foundationMemberships(int $userId): Collection
     {
+        return $this->newestFirst($this->validatedRecords($userId)->unique('key')->values());
+    }
+
+    /**
+     * Les mêmes adhésions et participations, regroupées par structure avec tous leurs mandats, et les postes occupés en ce moment.
+     *
+     * @return Collection<int, array{name: string, logo_url: ?string, info: ?string, kind_label: string, entries: Collection<int, array{role: string, department: ?string, period: string}>}>
+     */
+    public function structures(int $userId): Collection
+    {
+        $positions = OrgAssignment::query()
+            ->whereHas('person', fn ($query) => $query->where('user_id', $userId))
+            ->whereHas('node', fn ($query) => $query->where('kind', 'position'))
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()->toDateString()))
+            ->with('node')->get()
+            ->map(function (OrgAssignment $assignment): array {
+                $place = $this->placeOf($assignment->node, $assignment->node->scope);
+
+                return [
+                    'club_name' => $place['name'] !== $assignment->node->title ? $place['name'] : 'Fondation Tunivisions',
+                    'role' => $assignment->node->title,
+                    'department' => null,
+                    'start_date' => $assignment->starts_at?->toDateString(),
+                    'end_date' => $assignment->ends_at?->toDateString(),
+                    'mandate' => null,
+                    'position' => true,
+                    'logo_url' => $place['logo_url'],
+                    'info' => $place['info'],
+                    'kind_label' => $place['kind_label'],
+                ];
+            });
+
+        return $this->newestFirst($positions->toBase()->concat($this->validatedRecords($userId)))
+            ->sortByDesc(fn (array $row): bool => isset($row['position']))
+            ->groupBy(fn (array $row): string => self::key($row['club_name']))
+            ->map(fn (Collection $rows): array => [
+                'name' => $rows[0]['club_name'],
+                'logo_url' => $rows->pluck('logo_url')->filter()->first(),
+                'info' => $rows->pluck('info')->filter()->first(),
+                'kind_label' => $rows[0]['kind_label'],
+                'entries' => $rows->map(fn (array $row): array => [
+                    'role' => $row['role'],
+                    'department' => $row['department'],
+                    'period' => match (true) {
+                        filled($row['mandate']) => FrenchDate::mandate($row['mandate']),
+                        // Un poste encore occupé est en cours ; une adhésion sans date de fin ne vaut que pour son mandat d'entrée.
+                        isset($row['position']) => FrenchDate::period($row['start_date'], $row['end_date']) ?: 'En cours',
+                        default => FrenchDate::membership($row['start_date'], $row['end_date']),
+                    },
+                ])->unique(fn (array $entry): string => implode('|', $entry))->values(),
+            ])->values();
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function validatedRecords(int $userId): Collection
+    {
         $rows = Membership::query()
             ->where('user_id', $userId)->where('status', 'approved')
             ->where(fn ($query) => $query->whereNull('node_id')->orWhereHas('node'))->with('node')->get()
@@ -270,7 +327,7 @@ class ProfileOrganizations
                 ];
             });
 
-        return $this->newestFirst($rows->concat($participations)->unique('key')->values());
+        return $rows->toBase()->concat($participations);
     }
 
     /**

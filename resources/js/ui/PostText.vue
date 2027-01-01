@@ -37,5 +37,5 @@ const parts = computed(() => visible.value.split(/(https?:\/\/[^\s<>"]+)/g).filt
   <p class="whitespace-pre-line text-[15px] leading-6 text-slate-700 [overflow-wrap:anywhere]">
     <template v-for="(part, index) in parts" :key="index"><a v-if="part.url" :href="part.url" target="_blank" rel="noopener noreferrer nofollow" class="font-semibold text-tlink-blue hover:underline">{{ part.text }}</a><template v-else>{{ part.text }}</template></template>
   </p>
-  <button v-if="isLong" type="button" class="mt-1 inline-flex min-h-9 items-center text-sm font-semibold text-slate-600 hover:text-tlink-blue" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? 'Voir moins' : 'Voir plus' }}</button>
+  <button v-if="isLong" type="button" class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-tlink-blue" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? 'Voir moins' : 'Voir plus' }}</button>
 </template>

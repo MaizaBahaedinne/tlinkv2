@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Comment;
-use App\Models\PostReaction;
-use App\Models\UserBadge;
+use App\Support\MemberProfile;
 use App\Support\ProfileOrganizations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -32,7 +29,7 @@ class ProfileController extends Controller
         $profile->privacy_settings = $settings;
         $profile->save();
 
-        return redirect()->to(route('profile.show').'#parcours')->with('status', 'Bloc supprime de ton parcours.');
+        return redirect()->to(route('profile.show').'#parcours')->with('status', 'Bloc supprimé de ton parcours.');
     }
 
     public function show(Request $request): View
@@ -40,68 +37,14 @@ class ProfileController extends Controller
         $user = $request->user()->loadMissing('profile');
         $profile = $user->profile()->firstOrCreate([]);
 
-        $skills = collect(explode(',', (string) $profile->skills))
-            ->map(fn (string $item) => trim($item))
-            ->filter()
-            ->values();
-
-        $languages = collect(explode(',', (string) $profile->languages))
-            ->map(fn (string $item) => trim($item))
-            ->filter()
-            ->values();
-
-        $educationItems = collect(preg_split('/\r\n|\r|\n/', (string) $profile->education))
-            ->map(fn (string $item) => trim($item))
-            ->filter()
-            ->values();
-
-        $experienceItems = collect(preg_split('/\r\n|\r|\n/', (string) $profile->experience))
-            ->map(fn (string $item) => trim($item))
-            ->filter()
-            ->values();
-
         $organizations = new ProfileOrganizations;
-        $sections = $organizations->sections($profile);
-
-        $recentPosts = $user->posts()
-            ->withCount(['comments', 'reactions'])
-            ->latest('published_at')
-            ->latest('id')
-            ->take(5)
-            ->get(['id', 'content', 'visibility', 'published_at']);
 
         return view('profile.show', [
             'user' => $user,
-            'profile' => $profile,
-            'avatarUrl' => $profile->photo_path && Storage::disk('public')->exists($profile->photo_path)
-                ? Storage::disk('public')->url($profile->photo_path)
-                : null,
-            'coverUrl' => $profile->cover_path && Storage::disk('public')->exists($profile->cover_path)
-                ? Storage::disk('public')->url($profile->cover_path)
-                : null,
-            'skills' => $skills,
-            'languages' => $languages,
-            'educationItems' => $educationItems,
-            'experienceItems' => $experienceItems,
-            ...$sections,
+            ...MemberProfile::for($user, $profile, $user),
             'companyOptions' => $organizations->companyOptions(),
             'schoolOptions' => $organizations->schoolOptions(),
             'clubOptions' => $organizations->clubOptions(),
-            'recentPosts' => $recentPosts,
-            'earnedBadges' => UserBadge::earnedBy($user->id),
-            'stats' => [
-                'posts_count' => $user->posts()->count(),
-                'comments_count' => Comment::query()->where('user_id', $user->id)->count(),
-                'reactions_count' => PostReaction::query()->where('user_id', $user->id)->count(),
-            ],
-            'avatarInitials' => Str::upper(Str::substr(
-                collect(explode(' ', $user->name))
-                    ->filter()
-                    ->map(fn (string $part) => Str::substr($part, 0, 1))
-                    ->join(''),
-                0,
-                2
-            )),
         ]);
     }
 

@@ -6,6 +6,7 @@ import '../css/dark.css';
 import './page-progress';
 import './confetti';
 import App from './ui/App.vue';
+import ProfilePosts from './ui/ProfilePosts.vue';
 
 // Lien « Aller au contenu » : le premier <main> de la page reçoit le focus, quel que soit son identifiant.
 document.querySelector('[data-skip-link]')?.addEventListener('click', (event) => {
@@ -16,4 +17,9 @@ document.querySelector('[data-skip-link]')?.addEventListener('click', (event) =>
   main.focus();
 });
 
-createApp(App).use(createPinia()).mount('#tlink-app');
+if (document.querySelector('#tlink-app')) createApp(App).use(createPinia()).mount('#tlink-app');
+
+// Publications de la page d'un membre : mêmes cartes que le fil.
+const profilePosts = document.querySelector('#profile-posts');
+const profilePostsData = document.querySelector('#profile-posts-data')?.textContent;
+if (profilePosts && profilePostsData) createApp(ProfilePosts, JSON.parse(profilePostsData)).mount(profilePosts);

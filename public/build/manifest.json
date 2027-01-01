@@ -115,7 +115,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-ZzKdwePj.css",
+    "file": "assets/app-Dnpbruj4.css",
     "name": "app",
     "names": [
       "app.css"
@@ -124,7 +124,7 @@
     "isEntry": true
   },
   "resources/css/site.css": {
-    "file": "assets/site-D8j80why.css",
+    "file": "assets/site-Cjph0D7J.css",
     "name": "site",
     "names": [
       "site.css"
@@ -167,13 +167,13 @@
     "isEntry": true
   },
   "resources/js/main.ts": {
-    "file": "assets/main-CJ0SRbCd.js",
+    "file": "assets/main-9ZKBU9jM.js",
     "name": "main",
     "src": "resources/js/main.ts",
     "isEntry": true,
     "css": [
       "assets/main-BeCSYI8u.css",
-      "assets/app-ZzKdwePj.css"
+      "assets/app-Dnpbruj4.css"
     ],
     "assets": [
       "assets/fa-brands-400-Bs6tcqqs.woff2",

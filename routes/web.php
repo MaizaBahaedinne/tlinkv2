@@ -303,6 +303,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/quiz/tentatives/{attempt}', [AcademyQuizController::class, 'submit'])->whereNumber('attempt')->middleware('throttle:academy-quiz')->name('attempts.submit');
     });
     Route::get('/membres/{user}', [MemberProfileController::class, 'show'])->whereNumber('user')->name('member.show');
+    Route::get('/membres/{user}/publications', [MemberProfileController::class, 'posts'])->whereNumber('user')->middleware('throttle:60,1')->name('member.posts');
 
     // Page profil d'un club : onglets chargés à la demande, actualités publiées par le club.
     Route::get('/clubs', [ClubController::class, 'index'])->name('club.index');

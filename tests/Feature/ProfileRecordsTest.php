@@ -66,12 +66,11 @@ class ProfileRecordsTest extends TestCase
 
         $this->actingAs($member)->get('/profil')
             ->assertOk()
-            ->assertSee('Adhésion validée Tunivisions')
-            ->assertSee('Membre · Club Tunivisions ESPRIT', false)
-            ->assertSee('/storage/clubs/logos/esprit.png', false)
-            ->assertDontSee('Membre · ISET', false);
+            ->assertSee('Adhésions validées par Tunivisions')
+            ->assertSee('Club Tunivisions ESPRIT')
+            ->assertSee('/storage/clubs/logos/esprit.png', false);
 
-        $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk()->assertSee('Adhésion validée Tunivisions')->assertSee('ESPRIT');
+        $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk()->assertSee('Adhésions validées par Tunivisions')->assertSee('ESPRIT')->assertDontSee('ISET');
     }
 
     public function test_non_club_memberships_show_foundation_project_and_chapter(): void
@@ -92,7 +91,7 @@ class ProfileRecordsTest extends TestCase
         $this->assertSame('Manager', $byName['Alumni']['role']);
 
         $this->actingAs($member)->get('/profil')->assertOk()
-            ->assertSee('Membre · Fondation', false)->assertSee('Manager · Alumni', false)
+            ->assertSeeInOrder(['Alumni', 'Manager', 'Fondation', 'Membre'])
             ->assertSee('Chef de projet We Are Carthage')->assertDontSee('High School');
     }
 
@@ -111,7 +110,7 @@ class ProfileRecordsTest extends TestCase
         $this->assertSame('Trésorier', $rows[0]['role']);
         $this->assertSame('Mandat 2023-2024', $rows[0]['mandate']);
 
-        $this->actingAs($member)->get('/profil')->assertSee('Trésorier')->assertSee('Mandat Mandat 2023-2024', false)->assertDontSee('Président ·', false);
+        $this->actingAs($member)->get('/profil')->assertSee('Trésorier')->assertSee('Mandat 2023-2024')->assertDontSee('Mandat Mandat')->assertDontSee('Président');
     }
 
     public function test_external_experience_is_kept_and_marked_external(): void
@@ -124,7 +123,7 @@ class ProfileRecordsTest extends TestCase
             ['club_name' => 'Croissant Rouge', 'role' => 'Bénévole', 'start_date' => '2022-01-01'],
         ]])->assertRedirect();
 
-        $this->actingAs($member)->get('/profil')->assertOk()->assertSee('Croissant Rouge')->assertSee('Externe')->assertSee('Adhésion validée Tunivisions');
+        $this->actingAs($member)->get('/profil')->assertOk()->assertSee('Croissant Rouge')->assertSee('Externe')->assertSee('Adhésions validées par Tunivisions');
     }
 
     public function test_empty_state_explains_where_records_come_from(): void
@@ -135,7 +134,7 @@ class ProfileRecordsTest extends TestCase
             ->assertSee('Tes adhésions validées apparaîtront ici automatiquement')
             ->assertSee('Tes certificats Tunivisions Academy apparaîtront ici automatiquement');
 
-        $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk()->assertDontSee('Experience associatif');
+        $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk()->assertDontSee('Expérience associative');
     }
 
     public function test_completed_academy_courses_appear_as_certificates(): void

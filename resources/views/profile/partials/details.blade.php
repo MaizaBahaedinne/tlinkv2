@@ -1,121 +1,108 @@
-{{-- Parcours du membre : expériences, formations, certifications et engagements associatifs (logos inclus), en frise chronologique. --}}
+{{-- Parcours : engagements Tunivisions regroupés par structure, puis expériences, formations et certifications saisies par le membre. --}}
 @php
-    $editButton = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50';
-    $dot = 'absolute -left-[1.72rem] top-5 h-3 w-3 rounded-full border-2 border-white bg-tlink-blue';
-    $blocks = [
-        ['title' => 'Experience pro', 'icon' => 'fa-solid fa-briefcase', 'items' => $professionalExperiences, 'auto' => collect(), 'modal' => 'modal-professional', 'empty' => 'Aucune experience professionnelle ajoutee.', 'kind' => 'pro'],
-        ['title' => 'Formation', 'icon' => 'fa-solid fa-graduation-cap', 'items' => $educations, 'auto' => collect(), 'modal' => 'modal-education', 'empty' => 'Aucune formation ajoutee.', 'kind' => 'edu'],
-        ['title' => 'Certification', 'icon' => 'fa-solid fa-certificate', 'items' => $certifications, 'auto' => $academyCertificates ?? collect(), 'modal' => 'modal-certification', 'empty' => 'Aucune certification ajoutee.', 'kind' => 'cert'],
-        ['title' => 'Experience associatif', 'icon' => 'fa-solid fa-people-group', 'items' => $associativeExperiences, 'auto' => $foundationMemberships ?? collect(), 'modal' => 'modal-associative', 'empty' => 'Aucune experience associative ajoutee.', 'kind' => 'asso'],
-    ];
+    use App\Support\FrenchDate;
+
+    $editButton = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50';
+    $blocks = collect([
+        ['title' => 'Expérience associative', 'icon' => 'fa-solid fa-people-group', 'items' => $associativeExperiences, 'auto' => collect(), 'section' => 'associative_experiences', 'modal' => 'modal-associative', 'empty' => 'Aucune autre expérience associative.', 'logo' => 'fa-solid fa-people-group'],
+        ['title' => 'Expérience professionnelle', 'icon' => 'fa-solid fa-briefcase', 'items' => $professionalExperiences, 'auto' => collect(), 'section' => 'professional_experiences', 'modal' => 'modal-professional', 'empty' => 'Aucune expérience professionnelle.', 'logo' => 'fa-solid fa-building'],
+        ['title' => 'Formation', 'icon' => 'fa-solid fa-graduation-cap', 'items' => $educations, 'auto' => collect(), 'section' => 'educations', 'modal' => 'modal-education', 'empty' => 'Aucune formation.', 'logo' => 'fa-solid fa-graduation-cap'],
+        ['title' => 'Certifications', 'icon' => 'fa-solid fa-certificate', 'items' => $certifications, 'auto' => $academyCertificates, 'section' => 'certifications', 'modal' => 'modal-certification', 'empty' => 'Aucune certification. Tes certificats Tunivisions Academy apparaîtront ici automatiquement.', 'logo' => 'fa-solid fa-certificate'],
+    ])->filter(fn (array $block): bool => $editable || $block['items']->isNotEmpty() || $block['auto']->isNotEmpty());
 @endphp
 
-<section id="parcours" class="scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
-    <h2 class="font-display text-xl font-semibold text-slate-900">Parcours</h2>
+<section id="parcours" class="scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6" aria-labelledby="parcours-title">
+    <h2 id="parcours-title" class="font-display text-xl font-semibold text-slate-900">Parcours</h2>
 
     <div class="mt-5 space-y-8">
-        @foreach($blocks as $block)
-            @if($editable || $block['items']->isNotEmpty() || $block['auto']->isNotEmpty())
-                <div>
-                    <div class="flex items-center justify-between gap-3">
-                        <h3 class="flex items-center gap-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-tlink-blue"><i class="{{ $block['icon'] }}"></i></span>
-                            {{ $block['title'] }}
-                        </h3>
-                        @if($editable)<button type="button" class="{{ $editButton }}" onclick="openProfileModal('{{ $block['modal'] }}')"><i class="fa-solid fa-pen text-[10px]"></i> Modifier</button>@endif
-                    </div>
+        @if($editable || $structures->isNotEmpty())
+            <div>
+                <h3 class="flex items-center gap-3 text-base font-semibold text-slate-900">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-tlink-blue" aria-hidden="true"><i class="fa-solid fa-route"></i></span>
+                    Tunivisions
+                </h3>
+                @if($structures->isEmpty())
+                    <p class="mt-3 text-sm text-slate-600">Tes adhésions validées apparaîtront ici automatiquement : <a href="{{ route('memberships.index') }}" class="font-semibold text-tlink-blue underline">mes adhésions</a>.</p>
+                @else
+                    <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Adhésions validées par Tunivisions</p>
+                    <ul class="mt-3 space-y-3">
+                        @foreach($structures as $structure)
+                            <li class="flex gap-3 rounded-2xl bg-slate-50 p-3 sm:p-4">
+                                <x-org-logo :url="$structure['logo_url']" :name="$structure['name']" icon="fa-solid fa-people-group" size="sm" class="!h-12 !w-12 !text-base" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-slate-900">{{ $structure['name'] }}</p>
+                                    @if(filled($structure['info']))<p class="text-xs text-slate-600">{{ $structure['info'] }}</p>@endif
+                                    <ul class="mt-2 space-y-2">
+                                        @foreach($structure['entries'] as $entry)
+                                            <li class="border-l-2 border-tlink-blue pl-3 text-sm text-slate-700">
+                                                <span class="font-medium">{{ $entry['role'] }}</span>@if(filled($entry['department'])) · {{ $entry['department'] }}@endif
+                                                @if($entry['period'] !== '')<span class="block text-xs text-slate-600">{{ \Illuminate\Support\Str::ucfirst($entry['period']) }}</span>@endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
 
-                    <div class="mt-4 space-y-4 border-l-2 border-slate-200 pl-5">
-                        @foreach($block['auto'] as $auto)
-                            @if($block['kind'] === 'cert')
-                                <article class="relative flex gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 px-4 py-3">
-                                    <span class="{{ $dot }}"></span>
-                                    <x-org-logo :url="$auto['logo_url'] ?? null" :name="$auto['issuer']" icon="fa-solid fa-graduation-cap" />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-semibold text-slate-900">{{ $auto['name'] }}</p>
-                                        <p class="mt-1 text-xs text-slate-500">{{ $auto['issuer'] }} · {{ $auto['date_obtained'] }}</p>
-                                        <p class="mt-2 flex flex-wrap items-center gap-3 text-xs">
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Obtenu via Tunivisions Academy</span>
-                                            <a href="{{ $auto['url'] }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-700 hover:underline">Voir le certificat <span class="text-slate-400">({{ $auto['code'] }})</span></a>
-                                        </p>
-                                    </div>
-                                </article>
-                            @else
-                                <article class="relative flex gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 px-4 py-3" data-logo="{{ $auto['logo_url'] ?? '' }}">
-                                    <span class="{{ $dot }}"></span>
-                                    <x-org-logo :url="$auto['logo_url'] ?? null" :name="$auto['club_name'] ?? ''" icon="fa-solid fa-people-group" />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-semibold text-slate-900">{{ $auto['role'] }} · {{ $auto['club_name'] }}</p>
-                                        @if(! empty($auto['department']))<p class="mt-1 text-xs text-slate-500">{{ $auto['department'] }}</p>@endif
-                                        @if(! empty($auto['info']))<p class="mt-1 text-xs text-slate-500">{{ $auto['info'] }}</p>@endif
-                                        <p class="mt-1 text-xs text-slate-500">@if($auto['mandate'])Mandat {{ $auto['mandate'] }}@else{{ $auto['start_date'] ?? '-' }} - {{ ($auto['end_date'] ?? '') !== '' ? $auto['end_date'] : 'En cours' }}@endif</p>
-                                        <p class="mt-2 flex flex-wrap items-center gap-2">
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Adhésion validée Tunivisions</span>
-                                            @if(! empty($auto['kind_label']))<span class="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{{ $auto['kind_label'] }}</span>@endif
-                                        </p>
-                                    </div>
-                                </article>
-                            @endif
-                        @endforeach
-                        @foreach ($block['items'] as $item)
-                            @if($block['kind'] === 'pro')
-                                <article class="relative flex gap-3 rounded-2xl bg-slate-50 px-4 py-3" data-logo="{{ $item['logo_url'] ?? '' }}">
-                                    <span class="{{ $dot }}"></span>
-                                    @include('profile.partials.journey-delete', ['section' => 'professional_experiences'])
-                                    <x-org-logo :url="$item['logo_url'] ?? null" :name="$item['company'] ?? ''" icon="fa-solid fa-building" />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-semibold text-slate-900">{{ $item['role'] ?? 'Poste' }} · {{ $item['company'] ?? 'Societe' }}</p>
-                                        @if(! empty($item['url']))<a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" class="mt-1 block truncate text-xs text-sky-700 hover:underline">{{ $item['url'] }}</a>@endif
-                                        <p class="mt-1 text-xs text-slate-500">{{ $item['start_date'] ?? '-' }} - {{ ($item['end_date'] ?? '') !== '' ? $item['end_date'] : 'En cours' }}</p>
-                                        @if(($item['description'] ?? '') !== '')<p class="mt-2 text-sm text-slate-700">{{ $item['description'] }}</p>@endif
-                                    </div>
-                                </article>
-                            @elseif($block['kind'] === 'edu')
-                                <article class="relative flex gap-3 rounded-2xl bg-slate-50 px-4 py-3" data-logo="{{ $item['logo_url'] ?? '' }}">
-                                    <span class="{{ $dot }}"></span>
-                                    @include('profile.partials.journey-delete', ['section' => 'educations'])
-                                    <x-org-logo :url="$item['logo_url'] ?? null" :name="$item['school'] ?? ''" icon="fa-solid fa-graduation-cap" />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-semibold text-slate-900">{{ $item['degree_type'] ?? 'Diplome' }} · {{ $item['diploma_name'] ?? 'Intitule' }}</p>
-                                        <p class="mt-1 text-xs text-slate-500">{{ $item['school'] ?? 'Ecole' }}</p>
-                                        @if(! empty($item['info']))<p class="mt-1 text-xs text-slate-500">{{ $item['info'] }}</p>@endif
-                                        @if(! empty($item['url']))<a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" class="mt-1 block truncate text-xs text-sky-700 hover:underline">{{ $item['url'] }}</a>@endif
-                                        <p class="mt-1 text-xs text-slate-500">{{ $item['start_date'] ?? '-' }} - {{ ($item['end_date'] ?? '') !== '' ? $item['end_date'] : 'En cours' }}</p>
-                                    </div>
-                                </article>
-                            @elseif($block['kind'] === 'cert')
-                                <article class="relative rounded-2xl bg-slate-50 px-4 py-3">
-                                    <span class="{{ $dot }}"></span>
-                                    @include('profile.partials.journey-delete', ['section' => 'certifications'])
-                                    <p class="text-sm font-semibold text-slate-900">{{ $item['name'] ?? 'Certification' }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">{{ $item['issuer'] ?? 'Organisme' }} · {{ $item['date_obtained'] ?? '-' }}</p>
-                                    <p class="mt-2 flex flex-wrap items-center gap-3 text-xs">
-                                        <span class="rounded-full bg-slate-200 px-2 py-0.5 font-semibold text-slate-700">Externe</span>
-                                        @if(preg_match('#^https?://#i', (string) ($item['url'] ?? '')) === 1)<a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer nofollow" class="font-semibold text-sky-700 hover:underline">Voir la certification</a>@endif
-                                    </p>
-                                </article>
-                            @else
-                                <article class="relative flex gap-3 rounded-2xl bg-slate-50 px-4 py-3" data-logo="{{ $item['logo_url'] ?? '' }}">
-                                    <span class="{{ $dot }}"></span>
-                                    @include('profile.partials.journey-delete', ['section' => 'associative_experiences'])
-                                    <x-org-logo :url="$item['logo_url'] ?? null" :name="$item['club_name'] ?? ''" icon="fa-solid fa-people-group" />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-sm font-semibold text-slate-900">{{ $item['role'] ?? 'Poste' }} · {{ $item['club_name'] ?? 'Club' }}</p>
-                                        @if(($item['department'] ?? '') !== '')<p class="mt-1 text-xs text-slate-500">{{ $item['department'] }}</p>@endif
-                                        @if(! empty($item['info']))<p class="mt-1 text-xs text-slate-500">{{ $item['info'] }}</p>@endif
-                                        <p class="mt-1 text-xs text-slate-500">{{ $item['start_date'] ?? '-' }} - {{ ($item['end_date'] ?? '') !== '' ? $item['end_date'] : 'En cours' }}</p>
-                                        @if(($item['description'] ?? '') !== '')<p class="mt-2 text-sm text-slate-700">{{ $item['description'] }}</p>@endif
-                                        <p class="mt-2"><span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">Externe</span></p>
-                                    </div>
-                                </article>
-                            @endif
-                        @endforeach
-                        @if($block['items']->isEmpty() && $block['auto']->isEmpty())
-                            <p class="text-sm text-slate-500">{{ $block['empty'] }}@if($editable && $block['kind'] === 'asso') Tes adhésions validées apparaîtront ici automatiquement : <a href="{{ route('memberships.index') }}" class="font-semibold text-sky-700 hover:underline">demander une adhésion</a>.@elseif($editable && $block['kind'] === 'cert') Tes certificats Tunivisions Academy apparaîtront ici automatiquement{!! \App\Support\Domains::reachableFrom(\App\Support\Domains::sectionOf(request()), 'academy') ? ' : <a href="'.e(route('academy.index')).'" class="font-semibold text-sky-700 hover:underline">voir les cours</a>' : '' !!}.@endif</p>
-                        @endif
-                    </div>
+        @foreach($blocks as $block)
+            <div>
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="flex items-center gap-3 text-base font-semibold text-slate-900">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-tlink-blue" aria-hidden="true"><i class="{{ $block['icon'] }}"></i></span>
+                        {{ $block['title'] }}
+                    </h3>
+                    @if($editable)<button type="button" class="{{ $editButton }}" aria-label="Modifier : {{ $block['title'] }}" onclick="openProfileModal('{{ $block['modal'] }}')"><i class="fa-solid fa-pen text-[10px]" aria-hidden="true"></i> Modifier</button>@endif
                 </div>
-            @endif
+
+                @if($block['items']->isEmpty() && $block['auto']->isEmpty())
+                    <p class="mt-3 text-sm text-slate-600">{{ $block['empty'] }}</p>
+                @else
+                    <ul class="mt-3 space-y-3">
+                        @foreach($block['auto'] as $certificate)
+                            <li class="flex gap-3 rounded-2xl bg-slate-50 p-3 sm:p-4">
+                                <x-org-logo :url="$certificate['logo_url'] ?? null" :name="$certificate['issuer']" icon="fa-solid fa-graduation-cap" size="sm" class="!h-12 !w-12 !text-base" />
+                                <div class="min-w-0 flex-1 text-sm">
+                                    <p class="font-semibold text-slate-900">{{ $certificate['name'] }}</p>
+                                    <p class="text-xs text-slate-600">{{ $certificate['issuer'] }} · {{ FrenchDate::month($certificate['date_obtained']) }}</p>
+                                    <p class="mt-1 flex flex-wrap items-center gap-x-3 text-xs">
+                                        <span class="font-semibold text-emerald-800"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Obtenu via Tunivisions Academy</span>
+                                        <a href="{{ $certificate['url'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center font-semibold text-tlink-blue underline">Voir le certificat ({{ $certificate['code'] }})</a>
+                                    </p>
+                                </div>
+                            </li>
+                        @endforeach
+                        @foreach($block['items'] as $item)
+                            @php
+                                [$title, $place] = match ($block['section']) {
+                                    'educations' => [trim(implode(' · ', array_filter([$item['degree_type'] ?? null, $item['diploma_name'] ?? null]))) ?: 'Formation', $item['school'] ?? null],
+                                    'professional_experiences' => [$item['role'] ?? 'Poste', $item['company'] ?? null],
+                                    'certifications' => [$item['name'] ?? 'Certification', $item['issuer'] ?? null],
+                                    default => [$item['role'] ?? 'Membre', $item['club_name'] ?? null],
+                                };
+                                $when = $block['section'] === 'certifications' ? FrenchDate::month($item['date_obtained'] ?? null) : FrenchDate::period($item['start_date'] ?? null, $item['end_date'] ?? null);
+                                $link = preg_match('#^https?://#i', (string) ($item['url'] ?? '')) === 1 ? $item['url'] : null;
+                            @endphp
+                            <li class="relative flex gap-3 rounded-2xl bg-slate-50 p-3 sm:p-4 {{ $editable ? 'pr-14 sm:pr-16' : '' }}">
+                                @include('profile.partials.journey-delete', ['section' => $block['section']])
+                                <x-org-logo :url="$item['logo_url'] ?? null" :name="$place ?? ''" :icon="$block['logo']" size="sm" class="!h-12 !w-12 !text-base" />
+                                <div class="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+                                    <p class="font-semibold text-slate-900">{{ $title }}</p>
+                                    @if(filled($place))<p class="text-slate-700">{{ $place }}@if(filled($item['department'] ?? null)) · {{ $item['department'] }}@endif</p>@endif
+                                    @if(filled($item['info'] ?? null))<p class="text-xs text-slate-600">{{ $item['info'] }}</p>@endif
+                                    @if($when !== '')<p class="text-xs text-slate-600">{{ \Illuminate\Support\Str::ucfirst($when) }}</p>@endif
+                                    @if(filled($item['description'] ?? null))<p class="mt-2 whitespace-pre-line text-slate-700">{{ $item['description'] }}</p>@endif
+                                    @if($link)<a href="{{ $link }}" target="_blank" rel="noopener noreferrer nofollow" class="inline-flex min-h-11 items-center text-xs font-semibold text-tlink-blue underline">{{ $block['section'] === 'certifications' ? 'Voir la certification' : 'Voir le site' }}</a>@endif
+                                    @if(in_array($block['section'], ['associative_experiences', 'certifications'], true))<p class="mt-1 text-xs font-medium text-slate-600">Externe</p>@endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
         @endforeach
     </div>
 </section>

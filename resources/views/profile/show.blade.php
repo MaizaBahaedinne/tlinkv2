@@ -10,8 +10,8 @@
 <dialog id="modal-about" class="profile-modal profile-modal-md rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier a propos</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier À propos</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
@@ -24,9 +24,9 @@
         </div>
         <div>
             <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" for="bio">À propos</label>
-            <textarea id="bio" name="bio" rows="6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ton resume professionnel">{{ old('bio', $profile?->bio) }}</textarea>
+            <textarea id="bio" name="bio" rows="6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ton résumé professionnel">{{ old('bio', $profile?->bio) }}</textarea>
         </div>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
@@ -42,8 +42,8 @@
 <dialog id="modal-media" class="profile-modal rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <div class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between gap-3">
-            <h3 id="media-title" class="text-lg font-semibold text-slate-900">Modifier media</h3>
-            <button type="button" class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100" onclick="closeMediaModal()">Fermer</button>
+            <h3 id="media-title" class="text-lg font-semibold text-slate-900">Modifier l’image</h3>
+            <button type="button" class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100" onclick="closeMediaModal()">Fermer</button>
         </div>
     </div>
     <div class="space-y-4 px-5 py-5">
@@ -73,8 +73,8 @@
 <dialog id="modal-professional" class="profile-modal rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier experience pro</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier l’expérience professionnelle</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
@@ -84,7 +84,7 @@
         <div id="professional-list" class="space-y-3" data-row-kind="professional">
             @foreach($professionalExperiences as $index => $item)
                 <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
-                    <input name="items[{{ $index }}][company]" value="{{ $item['company'] ?? '' }}" list="company-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de societe">
+                    <input name="items[{{ $index }}][company]" value="{{ $item['company'] ?? '' }}" list="company-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de la société">
                     <input name="items[{{ $index }}][role]" value="{{ $item['role'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Poste">
                     <input type="date" name="items[{{ $index }}][start_date]" value="{{ $item['start_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <input type="date" name="items[{{ $index }}][end_date]" value="{{ $item['end_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -92,17 +92,17 @@
                 </div>
             @endforeach
         </div>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('professional-list')">Ajouter experience</button>
+        <button type="button" class="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold" onclick="addProfileRow('professional-list')">Ajouter une expérience</button>
         <p class="text-xs text-slate-500">Choisis ta société dans la liste ; si elle n'existe pas encore, elle sera ajoutée à la base et son logo s'affichera dès qu'il sera renseigné.</p>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
 <dialog id="modal-education" class="profile-modal rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier formation</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier la formation</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
@@ -117,24 +117,24 @@
                             <option value="{{ $degree }}" @selected(($item['degree_type'] ?? '') === $degree)>{{ ucfirst($degree) }}</option>
                         @endforeach
                     </select>
-                    <input name="items[{{ $index }}][diploma_name]" value="{{ $item['diploma_name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de diplome">
-                    <input name="items[{{ $index }}][school]" value="{{ $item['school'] ?? '' }}" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Ecole (choisis dans la liste)">
+                    <input name="items[{{ $index }}][diploma_name]" value="{{ $item['diploma_name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom du diplôme">
+                    <input name="items[{{ $index }}][school]" value="{{ $item['school'] ?? '' }}" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="École (choisis dans la liste)">
                     <input type="date" name="items[{{ $index }}][start_date]" value="{{ $item['start_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <input type="date" name="items[{{ $index }}][end_date]" value="{{ $item['end_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>
             @endforeach
         </div>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('education-list')">Ajouter formation</button>
+        <button type="button" class="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold" onclick="addProfileRow('education-list')">Ajouter une formation</button>
         <p class="text-xs text-slate-500">Les écoles de la liste proviennent des clubs de la Fondation : leur logo s'affiche sur ton profil.</p>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
 <dialog id="modal-certification" class="profile-modal rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier certifications</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier les certifications</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
@@ -144,24 +144,24 @@
         <div id="certification-list" class="space-y-3" data-row-kind="certification">
             @foreach($certifications as $index => $item)
                 <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
-                    <input name="items[{{ $index }}][name]" value="{{ $item['name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom certification">
+                    <input name="items[{{ $index }}][name]" value="{{ $item['name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de la certification">
                     <input name="items[{{ $index }}][issuer]" value="{{ $item['issuer'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Organisme">
                     <input type="date" name="items[{{ $index }}][date_obtained]" value="{{ $item['date_obtained'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <input type="url" name="items[{{ $index }}][url]" value="{{ $item['url'] ?? '' }}" maxlength="300" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Lien de vérification (https://…)">
                 </div>
             @endforeach
         </div>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('certification-list')">Ajouter certification</button>
+        <button type="button" class="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold" onclick="addProfileRow('certification-list')">Ajouter une certification</button>
         <p class="text-xs text-slate-500">Ajoute ici tes certifications <strong>externes</strong>. Celles obtenues sur Tunivisions Academy s’affichent automatiquement.</p>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
 <dialog id="modal-associative" class="profile-modal rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier experience associatif</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier l’expérience associative</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
@@ -173,40 +173,40 @@
                 <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
                     <input name="items[{{ $index }}][club_name]" value="{{ $item['club_name'] ?? '' }}" list="club-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de club">
                     <input name="items[{{ $index }}][role]" value="{{ $item['role'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Poste">
-                    <input name="items[{{ $index }}][department]" value="{{ $item['department'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Departement">
+                    <input name="items[{{ $index }}][department]" value="{{ $item['department'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Département">
                     <input type="date" name="items[{{ $index }}][start_date]" value="{{ $item['start_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <input type="date" name="items[{{ $index }}][end_date]" value="{{ $item['end_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <textarea name="items[{{ $index }}][description]" rows="3" class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Description">{{ $item['description'] ?? '' }}</textarea>
                 </div>
             @endforeach
         </div>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('associative-list')">Ajouter experience</button>
+        <button type="button" class="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold" onclick="addProfileRow('associative-list')">Ajouter une expérience</button>
         <p class="text-xs text-slate-500">Ajoute ici tes expériences associatives <strong>externes</strong> (hors Tunivisions). Tes adhésions Tunivisions validées s’affichent automatiquement.</p>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
 <dialog id="modal-skills" class="profile-modal profile-modal-sm rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier competences</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier les compétences</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
         @csrf
         @method('PATCH')
         <input type="hidden" name="section" value="skill_keywords">
-        <textarea name="keywords" rows="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Mots cles separes par virgule">{{ implode(', ', $skillKeywords->toArray()) }}</textarea>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <textarea name="keywords" rows="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Compétences séparées par des virgules">{{ implode(', ', $skillKeywords->toArray()) }}</textarea>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
 <dialog id="modal-languages" class="profile-modal profile-modal-md rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
     <form method="dialog" class="border-b border-slate-200 px-5 py-3">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-slate-900">Modifier langues</h3>
-            <button class="rounded-lg px-3 py-1 text-sm hover:bg-slate-100">Fermer</button>
+            <h3 class="text-lg font-semibold text-slate-900">Modifier les langues</h3>
+            <button class="min-h-11 rounded-lg px-3 text-sm hover:bg-slate-100">Fermer</button>
         </div>
     </form>
     <form method="post" action="{{ route('profile.update') }}" class="space-y-4 px-5 py-5">
@@ -216,7 +216,7 @@
         <div id="language-list" class="space-y-3" data-row-kind="language">
             @foreach($languageItems as $index => $item)
                 <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
-                    <input name="items[{{ $index }}][name]" value="{{ $item['name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de langue">
+                    <input name="items[{{ $index }}][name]" value="{{ $item['name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Langue">
                     <select name="items[{{ $index }}][level]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                         @foreach(['A1','A2','B1','B2','C1','C2','Natif'] as $level)
                             <option value="{{ $level }}" @selected(($item['level'] ?? '') === $level)>{{ $level }}</option>
@@ -225,8 +225,8 @@
                 </div>
             @endforeach
         </div>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('language-list')">Ajouter langue</button>
-        <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
+        <button type="button" class="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold" onclick="addProfileRow('language-list')">Ajouter une langue</button>
+        <button class="min-h-11 w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
 
@@ -242,7 +242,7 @@
 
 <template id="tpl-professional">
     <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
-        <input name="items[__INDEX__][company]" list="company-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de societe">
+        <input name="items[__INDEX__][company]" list="company-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de la société">
         <input name="items[__INDEX__][role]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Poste">
         <input type="date" name="items[__INDEX__][start_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="date" name="items[__INDEX__][end_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -257,12 +257,12 @@
             <option value="licence">Licence</option>
             <option value="bts">BTS</option>
             <option value="master">Master</option>
-            <option value="ingenieur">Ingenieur</option>
+            <option value="ingenieur">Ingénieur</option>
             <option value="doctorat">Doctorat</option>
             <option value="autre">Autre</option>
         </select>
-        <input name="items[__INDEX__][diploma_name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de diplome">
-        <input name="items[__INDEX__][school]" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Ecole (choisis dans la liste)">
+        <input name="items[__INDEX__][diploma_name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom du diplôme">
+        <input name="items[__INDEX__][school]" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="École (choisis dans la liste)">
         <input type="date" name="items[__INDEX__][start_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="date" name="items[__INDEX__][end_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
     </div>
@@ -270,7 +270,7 @@
 
 <template id="tpl-certification">
     <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
-        <input name="items[__INDEX__][name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom certification">
+        <input name="items[__INDEX__][name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de la certification">
         <input name="items[__INDEX__][issuer]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Organisme">
         <input type="date" name="items[__INDEX__][date_obtained]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="url" name="items[__INDEX__][url]" maxlength="300" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Lien de vérification (https://…)">
@@ -281,7 +281,7 @@
     <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
         <input name="items[__INDEX__][club_name]" list="club-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de club">
         <input name="items[__INDEX__][role]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Poste">
-        <input name="items[__INDEX__][department]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Departement">
+        <input name="items[__INDEX__][department]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Département">
         <input type="date" name="items[__INDEX__][start_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="date" name="items[__INDEX__][end_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <textarea name="items[__INDEX__][description]" rows="3" class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Description"></textarea>
@@ -290,7 +290,7 @@
 
 <template id="tpl-language">
     <div class="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-2">
-        <input name="items[__INDEX__][name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de langue">
+        <input name="items[__INDEX__][name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Langue">
         <select name="items[__INDEX__][level]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="A1">A1</option>
             <option value="A2">A2</option>
@@ -343,7 +343,7 @@
         }
 
         stage.dataset.kind = kind;
-        title.textContent = kind === 'cover' ? 'Modifier cover' : 'Modifier avatar';
+        title.textContent = kind === 'cover' ? 'Modifier la couverture' : 'Modifier la photo de profil';
         hint.textContent = kind === 'cover'
             ? 'Recadre la cover dans une zone large.'
             : 'Recadre l avatar dans une zone carre.';
