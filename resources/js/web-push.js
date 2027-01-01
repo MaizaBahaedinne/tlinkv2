@@ -105,7 +105,7 @@
             var required = meta.dataset.required === '1';
             var dismissedAt = parseInt(localStorage.getItem('tlink.webpush.dismissed') || '0', 10);
 
-            if (box || document.querySelector('[data-web-push-popup]')) { return; }
+            if (box || meta.dataset.quiet === '1' || document.querySelector('[data-web-push-popup]')) { return; }
             if (required || Notification.permission !== 'default' || Date.now() - dismissedAt < 14 * 24 * 3600 * 1000) { return; }
 
             registration.pushManager.getSubscription().then(function (subscription) {

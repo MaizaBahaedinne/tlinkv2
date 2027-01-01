@@ -37,8 +37,8 @@ class LaunchGate
     /** Paramètre de /connexion qui affiche le formulaire malgré la fermeture (lien « Accès administrateur »). Ce n'est pas une protection : un membre connecté retrouve le compte à rebours. */
     public const LOGIN_PARAMETER = 'acces';
 
-    /** Chemins restant accessibles pendant la fermeture : connexion, liens de candidature et d'invitation aux postes, fiches d'inscrits à un événement et santé du serveur. */
-    private const OPEN_PATHS = ['up', 'robots.txt', 'deconnexion', 'auth/*', 'rejoindre/*', 'invitation/*', 'inscription-evenement/*', 'impersonation/quitter', 'api/v1/auth/login', 'api/v1/auth/logout', 'api/v1/auth/me', 'manifest.webmanifest', '.well-known/*'];
+    /** Chemins restant accessibles pendant la fermeture : connexion, mot de passe oublié, liens de candidature et d'invitation aux postes, fiches d'inscrits à un événement et santé du serveur. */
+    private const OPEN_PATHS = ['up', 'robots.txt', 'deconnexion', 'mot-de-passe-oublie', 'mot-de-passe-oublie/*', 'auth/*', 'rejoindre/*', 'invitation/*', 'inscription-evenement/*', 'impersonation/quitter', 'api/v1/auth/login', 'api/v1/auth/logout', 'api/v1/auth/me', 'manifest.webmanifest', '.well-known/*'];
 
     /**
      * @return array{enabled: bool, include_site: bool, include_app: bool, launch_at: string, title: string, message: string, allowed_user_ids: array<int, int>}
@@ -66,7 +66,7 @@ class LaunchGate
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     public static function save(array $values): Setting
     {

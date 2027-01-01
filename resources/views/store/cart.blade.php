@@ -17,12 +17,12 @@
                 @foreach($cart['lines'] as $line)
                     <article class="flex flex-wrap items-center gap-4 p-4">
                         @if($line['image'])
-                            <img src="{{ $line['image'] }}" alt="" class="h-16 w-16 rounded-xl object-cover">
+                            <img src="{{ $line['image'] }}" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover">
                         @else
-                            <div class="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><i class="fa-solid {{ $line['kind'] === 'pack' ? 'fa-box-open' : 'fa-shirt' }}" aria-hidden="true"></i></div>
+                            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><i class="fa-solid {{ $line['kind'] === 'pack' ? 'fa-box-open' : 'fa-shirt' }}" aria-hidden="true"></i></div>
                         @endif
 
-                        <div class="min-w-0 flex-1 space-y-0.5">
+                        <div class="min-w-0 flex-1 basis-40 space-y-0.5">
                             @if($line['url'])
                                 <a href="{{ $line['url'] }}" class="font-semibold text-slate-900 hover:underline">{{ $line['name'] }}</a>
                             @else
@@ -45,12 +45,12 @@
                             <button type="submit" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Mettre à jour</button>
                         </form>
 
-                        <p class="w-24 text-right text-sm font-semibold text-slate-900">{{ \App\Support\Store\StoreSettings::money($line['total']) }}</p>
+                        <p class="ml-auto text-right text-sm font-semibold sm:ml-0 sm:w-24 text-slate-900">{{ \App\Support\Store\StoreSettings::money($line['total']) }}</p>
 
                         <form method="post" action="{{ route('store.cart.remove', $line['id']) }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-rose-600 hover:text-rose-800" aria-label="Retirer"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                            <button type="submit" class="flex h-10 w-10 items-center justify-center rounded-xl text-rose-600 hover:bg-rose-50 hover:text-rose-800" aria-label="Retirer {{ $line['name'] }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                         </form>
                     </article>
                 @endforeach

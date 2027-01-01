@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\NativeAuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\BadgeController;
@@ -110,6 +111,12 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/inscription', [RegisterController::class, 'show'])->name('register');
     Route::post('/inscription', [RegisterController::class, 'store'])->middleware('throttle:register')->name('register.store');
+
+    // Mot de passe oublié : code à 6 chiffres envoyé par e-mail.
+    Route::get('/mot-de-passe-oublie', [PasswordResetController::class, 'show'])->name('password.request');
+    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'send'])->middleware('throttle:password-code')->name('password.email');
+    Route::get('/mot-de-passe-oublie/code', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/mot-de-passe-oublie/code', [PasswordResetController::class, 'update'])->middleware('throttle:password-change')->name('password.update');
 
     // Connexion / inscription via un compte Google.
     Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])->name('social.redirect');

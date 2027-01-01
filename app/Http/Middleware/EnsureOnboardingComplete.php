@@ -66,7 +66,13 @@ class EnsureOnboardingComplete
         }
 
         // L'intégration se fait dans T.Link : depuis le Store, l'Academy ou la messagerie, on y renvoie le membre.
-        return redirect()->to(Domains::url('app', route('integration.show', [], false)))
-            ->with('status', 'Termine d’abord ton intégration : cette page sera accessible une fois ton adhésion ou ton poste approuvé.');
+        $hub = redirect()->to(Domains::url('app', route('integration.show', [], false)));
+
+        // Arrivée normale après l'inscription ou la connexion : aucune page précise n'a été demandée, pas de message de refus.
+        if ($request->routeIs('home')) {
+            return $hub;
+        }
+
+        return $hub->with('status', 'Termine d’abord ton intégration : cette page sera accessible une fois ton adhésion ou ton poste approuvé.');
     }
 }

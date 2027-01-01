@@ -16,14 +16,25 @@
             <p class="mt-1 text-sm text-slate-600">Ces étapes se suivent dans l’ordre. Dernière étape : tu demandes à rejoindre {{ $user->member_origin === 'alumni' ? 'une entité, un club ou un poste' : 'un club' }} pour le mandat en cours, et l’application s’ouvre dès que l’un de tes supérieurs valide ta demande.</p>
         </div>
 
-        <ol class="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Étapes">
+        {{-- Au téléphone : l'avancement et la seule étape en cours, pour que le formulaire reste visible. --}}
+        @php $stepNumber = (int) array_search($step, $stepKeys, true) + 1; @endphp
+        <div class="mt-5 sm:hidden">
+            <p class="text-sm font-semibold text-slate-700">Étape {{ $stepNumber }} sur {{ count($steps) }}</p>
+            <div class="mt-2 flex gap-1" aria-hidden="true">
+                @foreach($stepKeys as $position => $key)
+                    <span class="h-1.5 flex-1 rounded-full {{ $position + 1 < $stepNumber ? 'bg-emerald-500' : ($position + 1 === $stepNumber ? 'bg-tlink-blue' : 'bg-slate-200') }}"></span>
+                @endforeach
+            </div>
+        </div>
+
+        <ol class="mt-3 grid gap-2 sm:mt-5 sm:grid-cols-3" aria-label="Étapes">
             @foreach($steps as $key => $label)
                 @php
                     $index = array_search($key, $stepKeys, true) + 1;
                     $isDone = (bool) $done[$key];
                     $isCurrent = ! $isDone && $key === $step;
                 @endphp
-                <li class="flex items-center gap-3 rounded-2xl border px-3 py-3 text-xs font-semibold sm:flex-col sm:items-start sm:gap-2 {{ $isDone ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($isCurrent ? 'border-tlink-blue bg-white text-tlink-blue' : 'border-slate-200 bg-slate-50 text-slate-400') }}" data-step="{{ $key }}" data-state="{{ $isDone ? 'done' : ($isCurrent ? 'current' : 'pending') }}" @if($isCurrent) aria-current="step" @endif>
+                <li class="{{ $isCurrent ? 'flex' : 'hidden sm:flex' }} items-center gap-3 rounded-2xl border px-3 py-3 text-xs font-semibold sm:flex-col sm:items-start sm:gap-2 {{ $isDone ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($isCurrent ? 'border-tlink-blue bg-white text-tlink-blue' : 'border-slate-200 bg-slate-50 text-slate-400') }}" data-step="{{ $key }}" data-state="{{ $isDone ? 'done' : ($isCurrent ? 'current' : 'pending') }}" @if($isCurrent) aria-current="step" @endif>
                     @if($isDone)
                         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white" aria-hidden="true">
                             <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
@@ -113,18 +124,18 @@
                 <form method="post" action="{{ route('integration.profile') }}" enctype="multipart/form-data" class="mt-5 space-y-6">
                     @csrf
 
-                    <fieldset class="space-y-3">
+                    <fieldset class="min-w-0 space-y-3">
                         <legend class="text-sm font-semibold text-slate-900">Photo de profil *</legend>
                         <div class="flex flex-wrap items-center gap-4">
                             @if($profile?->photo_path)
                                 <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profile->photo_path) }}" alt="Ta photo actuelle" class="h-16 w-16 rounded-full object-cover">
                             @endif
-                            <input type="file" name="avatar" accept="image/*" class="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
+                            <input type="file" name="avatar" accept="image/*" class="min-w-0 max-w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
                         </div>
                         @if($errors->has('avatar'))<p class="text-sm font-semibold text-rose-700">{{ $errors->first('avatar') }}</p>@endif
                     </fieldset>
 
-                    <fieldset class="space-y-3">
+                    <fieldset class="min-w-0 space-y-3">
                         <legend class="text-sm font-semibold text-slate-900">Identité et contact</legend>
                         <div class="grid gap-3 sm:grid-cols-2">
                             <div>
@@ -171,7 +182,7 @@
                         </div>
                     </fieldset>
 
-                    <fieldset class="space-y-3">
+                    <fieldset class="min-w-0 space-y-3">
                         <legend class="text-sm font-semibold text-slate-900">Formation * <span class="font-normal text-slate-500">(au moins une)</span></legend>
                         <div id="education-list" class="space-y-3">
                             @foreach($educationRows as $i => $row)
@@ -192,13 +203,13 @@
                         @if($errors->has('educations'))<p class="text-sm font-semibold text-rose-700">{{ $errors->first('educations') }}</p>@endif
                     </fieldset>
 
-                    <fieldset class="space-y-3">
+                    <fieldset class="min-w-0 space-y-3">
                         <legend class="text-sm font-semibold text-slate-900">Compétences *</legend>
                         <textarea name="skills" rows="3" required maxlength="2000" placeholder="Mots-clés séparés par des virgules (ex. gestion de projet, Laravel, communication)" class="{{ $inputClass }}">{{ old('skills', $skillKeywords) }}</textarea>
                         @if($errors->has('skills'))<p class="text-sm font-semibold text-rose-700">{{ $errors->first('skills') }}</p>@endif
                     </fieldset>
 
-                    <fieldset class="space-y-3">
+                    <fieldset class="min-w-0 space-y-3">
                         <legend class="text-sm font-semibold text-slate-900">Langues * <span class="font-normal text-slate-500">(au moins une)</span></legend>
                         <div id="language-list" class="space-y-3">
                             @foreach($languageList as $i => $row)
@@ -322,7 +333,7 @@
                             </div>
                             <div>
                                 <label for="logo" class="text-sm font-semibold text-slate-700">Logo de la société *</label>
-                                <input id="logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="mt-1 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
+                                <input id="logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="mt-1 max-w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
                                 @if($errors->has('logo'))<p class="mt-1 text-sm font-semibold text-rose-700">{{ $errors->first('logo') }}</p>@endif
                             </div>
                         </div>

@@ -215,7 +215,8 @@ class OnboardingFlowTest extends TestCase
         $user = User::query()->where('email', 'jean@example.com')->firstOrFail();
         Notification::assertSentTo($user, EmailVerificationCode::class);
         $this->assertNull($user->onboarding_done_at);
-        $this->get('/feed')->assertRedirect(route('integration.show'));
+        $this->get('/feed')->assertRedirect(route('integration.show'))->assertSessionMissing('status');
+        $this->get('/clubs')->assertRedirect(route('integration.show'))->assertSessionHas('status');
     }
 
     public function test_the_profile_step_requires_a_photo_and_a_cv(): void

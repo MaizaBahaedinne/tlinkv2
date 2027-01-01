@@ -9,6 +9,10 @@
     <h1 class="font-display text-2xl font-semibold text-slate-900 sm:text-3xl">Connexion</h1>
     <p class="mt-2 text-sm text-slate-500">Accède à l'espace social de la Fondation Tunivisions.</p>
 
+    @if(session('status'))
+        <p class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ session('status') }}</p>
+    @endif
+
     @include('auth.partials.social-buttons', ['socialVerb' => 'Se connecter'])
 
     <form class="space-y-5" method="post" action="{{ route('login.store') }}">
@@ -25,10 +29,13 @@
 
         @include('auth.partials.password-field')
 
-        <label class="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-slate-300 accent-[#d00031]">
-            Rester connecté
-        </label>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+            <label class="flex items-center gap-2 text-slate-600">
+                <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-slate-300 accent-[#d00031]">
+                Rester connecté
+            </label>
+            <a class="py-1 font-semibold text-tlink-blue hover:underline" href="{{ route('password.request') }}">Mot de passe oublié ?</a>
+        </div>
 
         <button type="submit" class="w-full rounded-xl bg-tlink-blue px-4 py-3.5 text-base font-semibold text-white shadow-lg shadow-tlink-blue/25 transition hover:bg-tlink-blue-700 sm:py-3 sm:text-sm">Se connecter</button>
     </form>

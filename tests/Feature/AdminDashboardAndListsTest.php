@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Governorate;
+use App\Models\Mandate;
 use App\Models\Membership;
 use App\Models\OrgNode;
 use App\Models\User;
@@ -43,7 +44,10 @@ class AdminDashboardAndListsTest extends TestCase
     public function test_the_dashboard_lists_only_what_needs_an_action(): void
     {
         $this->actingAs($admin = $this->admin());
-        $this->get('/admin')->assertOk()->assertSee('Rien à traiter')->assertDontSee('à examiner');
+        $this->get('/admin')->assertOk()->assertSee('mandat en cours à définir');
+
+        Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Bureau national', 'status' => Mandate::STATUS_CURRENT]);
+        $this->get('/admin')->assertOk()->assertSee('Rien à traiter')->assertDontSee('mandat en cours à définir')->assertDontSee('à examiner');
 
         Membership::query()->create(['user_id' => $admin->id, 'scope' => 'university', 'status' => 'pending']);
         User::factory()->create(['name' => 'Gagnez 500 euros']);

@@ -109,7 +109,7 @@
             @php($webPushKey = in_array(\App\Support\Domains::keyForHost(request()->getHost()), [null, 'app', 'messenger'], true) ? \App\Support\Push\WebPush::publicKey() : null)
             @if ($webPushKey)
                 {{-- Notifications push du navigateur (T.Link et Messenger, chacun sur son origine et ses propres abonnements) ; sans effet dans les applications mobiles. --}}
-                <meta name="web-push" content="{{ route('devices.web.store', [], false) }}" data-key="{{ $webPushKey }}" data-logout="{{ route('logout', [], false) }}" data-test="{{ route('devices.web.test', [], false) }}" data-required="{{ request()->routeIs('home') ? '1' : '0' }}">
+                <meta name="web-push" content="{{ route('devices.web.store', [], false) }}" data-key="{{ $webPushKey }}" data-logout="{{ route('logout', [], false) }}" data-test="{{ route('devices.web.test', [], false) }}" data-required="{{ request()->routeIs('home') ? '1' : '0' }}" data-quiet="{{ \App\Support\Onboarding::inProgress(auth()->user()) ? '1' : '0' }}">
                 @vite(['resources/js/web-push.js'])
             @endif
             @if (request()->routeIs('home'))

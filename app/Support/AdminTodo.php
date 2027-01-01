@@ -32,6 +32,11 @@ class AdminTodo
             }
         };
 
+        // Sans mandat en cours, l'étape « adhésion » de l'intégration est dispensée : tout nouveau compte entre sans validation.
+        if ($context->isGlobal('entity.manage') && $context->allowsModule(['entity.manage'], 'organization.mandates') && Onboarding::currentMandate() === null) {
+            $add(1, 'mandat en cours à définir : sans lui, les nouveaux comptes entrent sans validation', 'calendar', route('admin.mandates.index'));
+        }
+
         foreach (AdminMenu::pending($context) as $type => $pending) {
             [$label, $icon] = self::LABELS[$type];
             $add($pending['count'], $label, $icon, route($pending['route'], $type === 'memberships' ? ['status' => 'pending'] : []));

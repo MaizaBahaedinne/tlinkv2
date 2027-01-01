@@ -103,6 +103,19 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Mot de passe oublié : peu d'envois par adresse e-mail (boîte du membre épargnée, codes impossibles à deviner), davantage par connexion.
+        RateLimiter::for('password-code', function (Request $request): array {
+            $email = $request->input('email');
+            $account = is_string($email) ? Str::lower(trim($email)) : '';
+            $refuse = fn (Request $request, array $headers) => redirect()->route('password.request')->withInput($request->only('email'))
+                ->withErrors(['email' => 'Trop de demandes. Réessaie dans '.max(1, (int) ceil(($headers['Retry-After'] ?? 60) / 60)).' min.']);
+
+            return [
+                Limit::perHour(5)->by('password-account:'.$account)->response($refuse),
+                Limit::perHour(60)->by('password-ip:'.$request->ip())->response($refuse),
+            ];
+        });
+
         // Inscription (formulaire et API) : freine les créations de comptes en série. Limite par adresse IP assez large pour un stand ou un campus.
         RateLimiter::for('register', function (Request $request): array {
             $refuse = function (Request $request, array $headers) {
@@ -133,6 +146,7 @@ class AppServiceProvider extends ServiceProvider
             'store-action' => 60,
             'certificate-check' => 60,
             'office-assign' => 30,
+            'password-change' => 30,
         ] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)
                 ->by($request->user()?->id ? 'user:'.$request->user()->id : 'ip:'.$request->ip()));

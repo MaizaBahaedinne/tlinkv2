@@ -44,6 +44,25 @@ final class MailTemplates
             ],
             'sample' => ['prenom' => 'Amel', 'code' => '482913', 'minutes' => '15'],
         ],
+        'password_code' => [
+            'label' => 'Code de changement de mot de passe',
+            'description' => 'Envoyé au membre qui a oublié son mot de passe (code à 6 chiffres).',
+            'variables' => [
+                'prenom' => 'Prénom du membre',
+                'code' => 'Code à 6 chiffres',
+                'minutes' => 'Durée de validité du code, en minutes',
+            ],
+            'required' => ['code'],
+            'button' => false,
+            'defaults' => [
+                'subject' => 'Votre code pour changer de mot de passe | T.Link',
+                'greeting' => 'Bonjour {prenom},',
+                'body' => "Saisissez ce code dans T.Link pour choisir un nouveau mot de passe :\n**{code}**\nCe code est valable {minutes} minutes. Ne le donnez à personne. Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.",
+                'button_label' => '',
+                'salutation' => 'L’équipe Tunivisions',
+            ],
+            'sample' => ['prenom' => 'Amel', 'code' => '482913', 'minutes' => '15'],
+        ],
         'position_invitation' => [
             'label' => 'Invitation à candidater à un poste',
             'description' => 'Envoyé depuis l’organigramme aux personnes invitées à candidater à un poste vacant.',
@@ -96,7 +115,7 @@ final class MailTemplates
     }
 
     /**
-     * @param array<string, string> $values
+     * @param  array<string, string>  $values
      */
     public static function save(string $key, array $values): void
     {
@@ -118,7 +137,7 @@ final class MailTemplates
     /**
      * Construit le message à partir du modèle et des valeurs de variables.
      *
-     * @param array<string, string> $variables
+     * @param  array<string, string>  $variables
      */
     public static function message(string $key, array $variables, ?string $actionUrl = null, ?array $template = null): MailMessage
     {
@@ -131,7 +150,7 @@ final class MailTemplates
 
         $fill = fn (string $text): string => strtr($text, $map);
 
-        $mail = (new MailMessage())
+        $mail = (new MailMessage)
             ->subject($fill($template['subject']))
             ->greeting($fill($template['greeting']))
             ->salutation($fill($template['salutation']))
@@ -189,7 +208,7 @@ final class MailTemplates
     }
 
     /**
-     * @param array<string, array<string, string>> $all
+     * @param  array<string, array<string, string>>  $all
      */
     private static function store(array $all): void
     {

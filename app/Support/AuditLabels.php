@@ -29,6 +29,7 @@ class AuditLabels
         'admin.club.updated' => 'Club modifié',
         'admin.club.deleted' => 'Club supprimé',
         'admin.user.updated' => 'Utilisateur modifié',
+        'auth.password.reset' => 'Mot de passe oublié changé par le membre',
         'admin.user.deleted' => 'Utilisateur supprimé',
         'admin.event.created' => 'Événement créé',
         'admin.event.updated' => 'Événement modifié',
