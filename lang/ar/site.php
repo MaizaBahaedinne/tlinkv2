@@ -285,6 +285,7 @@ return [
     ],
 
     'footer' => [
+        'top' => 'أعلى الصفحة',
         'rights' => 'جميع الحقوق محفوظة.',
         'powered' => 'بدعم من T.Link',
         'navigation' => 'التنقل',

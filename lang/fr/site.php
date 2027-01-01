@@ -285,6 +285,7 @@ return [
     ],
 
     'footer' => [
+        'top' => 'Haut de page',
         'rights' => 'Tous droits réservés.',
         'powered' => 'Propulsé par T.Link',
         'navigation' => 'Navigation',

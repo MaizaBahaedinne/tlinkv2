@@ -48,7 +48,7 @@ class HomeRedesignTest extends TestCase
         $this->get('/fr')->assertOk()
             ->assertSee('La Fondation')
             ->assertSee('Communauté')
-            ->assertSee('Propulsé par Persomy.com');
+            ->assertSeeTextInOrder(['Made with', 'love by', 'persomy.com']);
     }
 
     public function test_an_admin_replaces_a_mission_photo_and_removes_it_again(): void
