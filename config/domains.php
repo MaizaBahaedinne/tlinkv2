@@ -30,6 +30,7 @@ return [
     // introuvables (404) depuis les autres hôtes : voir App\Http\Middleware\IsolateSections.
     'shared_routes' => [
         'app.root',
+        'seo.*',
         'media.*',
         'devices.*',
         'native.*',

@@ -75,7 +75,7 @@ class PositionJoinController extends Controller
         if ($invalid === null && ! $user && User::query()->where('email', $invitation->email)->exists()) {
             $request->session()->put('url.intended', $request->url());
 
-            return redirect()->route('login')->with('status', 'Un compte existe déjà avec l’adresse '.$invitation->email.' : connectez-vous pour candidater au poste « '.$node->title.' ».');
+            return redirect()->to(LaunchGate::loginUrl())->with('status', 'Un compte existe déjà avec l’adresse '.$invitation->email.' : connectez-vous pour candidater au poste « '.$node->title.' ».');
         }
 
         return view('position-join', [

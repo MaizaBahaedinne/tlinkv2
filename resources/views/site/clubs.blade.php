@@ -1,6 +1,7 @@
 @extends('site.layouts.site')
 
 @section('title', __('site.clubs.title'))
+@section('description', __('site.seo.clubs'))
 
 @section('content')
     @include('site.partials.page-header', ['title' => __('site.clubs.title'), 'intro' => __('site.clubs.intro')])

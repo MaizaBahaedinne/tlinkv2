@@ -74,21 +74,38 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @include('partials.favicons')
+    @php
+        $seoDescription = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(strip_tags($metaDescription)), 160);
+        $seoLocales = $seoLocales ?? array_keys($locales);
+        $seoDefaultLocale = in_array(config('site.default_locale'), $seoLocales, true) ? config('site.default_locale') : $seoLocales[0];
+        // Page non traduite : son adresse de référence est celle de la langue dont elle affiche le texte.
+        $canonicalUrl = $isSiteRoute ? \App\Support\Seo::localizedUrl(request(), in_array($locale, $seoLocales, true) ? $locale : $seoDefaultLocale) : url()->current();
+        $ogImage = trim($__env->yieldContent('og_image')) ?: asset('hero/hero-main.webp');
+    @endphp
     <title>{{ $pageTitle }}</title>
-    <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDescription), 160) }}">
-    <meta property="og:title" content="{{ $pageTitle }}">
-    <meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDescription), 160) }}">
-    <meta property="og:type" content="{{ trim($__env->yieldContent('og_type')) ?: 'website' }}">
-    <meta property="og:url" content="{{ url()->current() }}">
-    @if(trim($__env->yieldContent('og_image')) !== '')
-        <meta property="og:image" content="{{ url(trim($__env->yieldContent('og_image'))) }}">
-        <meta name="twitter:card" content="summary_large_image">
+    <meta name="description" content="{{ $seoDescription }}">
+    @hasSection('noindex')
+        <meta name="robots" content="noindex, nofollow">
+    @else
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+        <link rel="canonical" href="{{ $canonicalUrl }}">
     @endif
-    <meta property="og:locale" content="{{ $locale }}">
-    @if($routeName && $isSiteRoute)
-        @foreach($locales as $code => $meta)
-            <link rel="alternate" hreflang="{{ $code }}" href="{{ route($routeName, ['locale' => $code] + $route->parameters() + request()->query()) }}">
-        @endforeach
+    <meta property="og:site_name" content="{{ __('site.name') }}">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:type" content="{{ trim($__env->yieldContent('og_type')) ?: 'website' }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="{{ url($ogImage) }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:locale" content="{{ \App\Support\Seo::OG_LOCALES[$locale] ?? $locale }}">
+    @if($isSiteRoute)
+        @sectionMissing('noindex')
+            @foreach($seoLocales as $code)
+                <link rel="alternate" hreflang="{{ $code }}" href="{{ \App\Support\Seo::localizedUrl(request(), $code) }}">
+            @endforeach
+            <link rel="alternate" hreflang="x-default" href="{{ \App\Support\Seo::localizedUrl(request(), $seoDefaultLocale) }}">
+            <script type="application/ld+json">{!! \App\Support\Seo::jsonLd($site, $schema ?? []) !!}</script>
+        @endif
     @endif
     @if (file_exists(public_path('hot')))
         @vite(['resources/css/site.css'])

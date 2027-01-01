@@ -18,6 +18,7 @@ use App\Models\SiteNews;
 use App\Models\SiteProject;
 use App\Support\OrgScopes;
 use App\Support\PublicOrgChart;
+use App\Support\Seo;
 use App\Support\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,8 @@ class SiteController extends Controller
     {
         $locale = $request->getPreferredLanguage(array_keys(config('site.locales'))) ?? config('site.default_locale');
 
-        return redirect()->route('site.home', ['locale' => $locale]);
+        // La destination dépend de la langue du navigateur : un cache ne doit pas servir la même à tous.
+        return redirect()->route('site.home', ['locale' => $locale])->setVary('Accept-Language', false);
     }
 
     public function home(): View
@@ -49,8 +51,13 @@ class SiteController extends Controller
             ->limit(3)
             ->get();
 
+        $stats = $this->stats();
+        $faq = Seo::faq($stats);
+
         return $this->render('site.home', [
-            'stats' => $this->stats(),
+            'stats' => $stats,
+            'faq' => $faq,
+            'schema' => [Seo::faqPage($faq)],
             'news' => $news,
             'events' => $events,
             'pastEvents' => $pastEvents,
@@ -65,6 +72,7 @@ class SiteController extends Controller
         $groups = PublicOrgChart::teamByScope();
 
         return $this->render('site.about', [
+            'schema' => [Seo::breadcrumbs([__('site.about.title') => route('site.about')])],
             'stats' => $this->stats(),
             'spaces' => $this->spaces($groups),
             'president' => PublicOrgChart::president(),
@@ -130,6 +138,7 @@ class SiteController extends Controller
         $scope = $this->scopeFilter($request);
 
         return $this->render('site.news.index', [
+            'schema' => [Seo::breadcrumbs([__('site.news.title') => route('site.news')])],
             'news' => $this->inScope(SiteNews::query()->visible(), $scope)->paginate(9)->withQueryString(),
             'scope' => $scope,
         ]);
@@ -143,6 +152,11 @@ class SiteController extends Controller
         $sameCategory = SiteNews::query()->visible()->inCategory($item->scope)->whereKeyNot($item->id)->limit(3)->get();
 
         return $this->render('site.news.show', [
+            'schema' => [
+                Seo::breadcrumbs([__('site.news.title') => route('site.news'), $item->text('title') => $item->publicUrl(app()->getLocale())]),
+                Seo::article($item),
+            ],
+            'seoLocales' => $item->availableLocales(),
             'item' => $item,
             'related' => $sameCategory->isNotEmpty() ? $sameCategory : SiteNews::query()->visible()->whereKeyNot($item->id)->limit(3)->get(),
             'relatedInCategory' => $sameCategory->isNotEmpty(),
@@ -185,6 +199,7 @@ class SiteController extends Controller
         $scope = $this->scopeFilter($request);
 
         return $this->render('site.events.index', [
+            'schema' => [Seo::breadcrumbs([__('site.events.title') => route('site.events')])],
             'upcoming' => $this->inScope($this->upcomingEvents(), $scope)->get(),
             'past' => $this->inScope($this->publicEvents(), $scope)
                 ->where('starts_at', '<', now()->startOfDay())
@@ -199,12 +214,21 @@ class SiteController extends Controller
     {
         $event = $this->publicEvents()->findOrFail($event);
 
-        return $this->render('site.events.show', ['event' => $event]);
+        return $this->render('site.events.show', [
+            'event' => $event,
+            'schema' => [
+                Seo::breadcrumbs([__('site.events.title') => route('site.events'), $event->title => route('site.events.show', ['event' => $event->id])]),
+                Seo::event($event),
+            ],
+        ]);
     }
 
     public function projects(): View
     {
-        return $this->render('site.projects.index', ['projects' => SiteProject::publicPages()]);
+        return $this->render('site.projects.index', [
+            'projects' => SiteProject::publicPages(),
+            'schema' => [Seo::breadcrumbs([__('site.projects.title') => route('site.projects')])],
+        ]);
     }
 
     public function projectShow(string $slug): View
@@ -219,6 +243,10 @@ class SiteController extends Controller
         $teamGroups = PublicOrgChart::teamByScope();
 
         return $this->render('site.projects.show', [
+            'schema' => [
+                Seo::breadcrumbs([__('site.projects.title') => route('site.projects'), $project->text('name') => route('site.projects.show', ['slug' => $slug])]),
+                Seo::project($project),
+            ],
             'project' => $project,
             'others' => $pages->where('scope', '!=', $slug)->take(3)->values(),
             'team' => collect($scopes)->flatMap(fn (string $scope) => $teamGroups[$scope] ?? collect())->values(),
@@ -299,6 +327,7 @@ class SiteController extends Controller
         $clubScopes = $this->activeClubs()->whereNotNull('scope')->distinct()->pluck('scope')->all();
 
         return $this->render('site.clubs', [
+            'schema' => [Seo::breadcrumbs([__('site.clubs.title') => route('site.clubs')])],
             'clubs' => $clubs,
             'filters' => $filters,
             'markers' => $markers,
@@ -312,7 +341,7 @@ class SiteController extends Controller
 
     public function contact(): View
     {
-        return $this->render('site.contact', []);
+        return $this->render('site.contact', ['schema' => [Seo::breadcrumbs([__('site.contact.title') => route('site.contact')])]]);
     }
 
     public function contactStore(Request $request): RedirectResponse
@@ -377,7 +406,7 @@ class SiteController extends Controller
 
         // Même réponse que l'adresse soit nouvelle ou déjà connue : on ne révèle pas qui est abonné.
         // Site fermé : le visiteur revient sur le compte à rebours, le reste du site lui est inaccessible.
-        if (LaunchGate::isClosed() && ! LaunchGate::bypasses($request)) {
+        if (LaunchGate::isSiteClosed() && ! LaunchGate::bypasses($request)) {
             return redirect()->route('site.root')->with('newsletter_sent', true);
         }
 

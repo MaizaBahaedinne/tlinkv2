@@ -1,6 +1,7 @@
 @extends('site.layouts.site')
 
 @section('title', __('site.newsletter.unsubscribe_title'))
+@section('noindex', '1')
 
 @section('content')
     @include('site.partials.page-header', ['title' => __('site.newsletter.unsubscribe_title')])

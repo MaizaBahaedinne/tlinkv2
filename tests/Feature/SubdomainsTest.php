@@ -59,6 +59,31 @@ class SubdomainsTest extends TestCase
         $this->get('http://link.example.test/de')->assertNotFound();
     }
 
+    public function test_www_redirects_permanently_to_the_website_host(): void
+    {
+        $this->get('http://www.example.test/')->assertStatus(301)->assertRedirect(Domains::url('site', '/'));
+        $this->get('http://www.example.test/fr/clubs?gov=1')->assertStatus(301)->assertRedirect(Domains::url('site', '/fr/clubs?gov=1'));
+    }
+
+    public function test_each_host_has_its_own_robots_file(): void
+    {
+        $this->get('http://example.test/robots.txt')->assertOk()->assertSee('Sitemap: '.Domains::url('site', '/sitemap.xml'));
+        $this->get('http://link.example.test/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertDontSee('Sitemap');
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('http://webmail.example.test/robots.txt')->getContent());
+        $this->get('http://link.example.test/sitemap.xml')->assertNotFound();
+    }
+
+    public function test_closing_tlink_alone_leaves_the_website_host_open(): void
+    {
+        LaunchGate::save(['enabled' => true, 'include_site' => false, 'include_app' => true, 'launch_at' => now()->addDays(5)->format('Y-m-d\TH:i')]);
+
+        $this->get('http://example.test/fr')->assertOk();
+        $this->get('http://example.test/boutique')->assertStatus(301);
+        $this->get('http://store.example.test/')->assertOk();
+        $this->get('http://link.example.test/connexion')->assertStatus(503)->assertSee('T.Link arrive bientôt');
+        $this->actingAs(User::factory()->create())->get('http://messenger.example.test/messagerie')->assertStatus(503);
+    }
+
     public function test_legacy_paths_redirect_from_the_site_host_but_are_not_found_from_another_application(): void
     {
         $this->get('http://example.test/boutique/panier?x=1')->assertStatus(301)->assertRedirect(Domains::url('store', '/boutique/panier?x=1'));

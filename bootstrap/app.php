@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->prepend(\App\Http\Middleware\CanonicalSiteHost::class);
         // Compte a rebours de lancement : ferme le site (web + API) aux non-administrateurs globaux jusqu'a la date choisie.
         $middleware->web(append: [\App\Http\Middleware\IsolateSections::class, \App\Http\Middleware\ApplyRoleSimulation::class, LaunchCountdown::class, \App\Http\Middleware\EnsureOnboardingComplete::class]);
         // Le cloisonnement passe avant l'authentification : un visiteur non connecté ne doit pas être renvoyé vers /connexion depuis une page qui n'existe pas sur cet hôte.

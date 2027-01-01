@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Tant que le lancement n'a pas eu lieu, affiche le compte à rebours du site de la Fondation (503) à tout le monde sauf aux administrateurs globaux.
+ * Tant que le lancement n'a pas eu lieu, affiche le compte à rebours du site ou de T.Link (503) à tout le monde sauf aux administrateurs globaux.
  */
 class LaunchCountdown
 {
@@ -20,19 +20,22 @@ class LaunchCountdown
             return $next($request);
         }
 
+        $appOnly = LaunchGate::target($settings) === 'app';
+        $title = $settings['title'] ?: ($appOnly ? LaunchGate::DEFAULT_APP_TITLE : LaunchGate::DEFAULT_TITLE);
         $launchAt = LaunchGate::launchAt($settings);
         $retryAfter = $launchAt ? max(60, (int) now()->diffInSeconds($launchAt, false)) : 3600;
 
         if ($request->is('api/*') || $request->expectsJson()) {
             return response()->json([
-                'message' => $settings['title'] ?: LaunchGate::DEFAULT_TITLE,
+                'message' => $title,
                 'launch_at' => $launchAt?->toIso8601String(),
             ], 503, ['Retry-After' => $retryAfter]);
         }
 
         return response()->view('launch.countdown', [
-            'title' => $settings['title'] ?: LaunchGate::DEFAULT_TITLE,
-            'message' => $settings['message'] ?: LaunchGate::DEFAULT_MESSAGE,
+            'title' => $title,
+            'message' => $settings['message'] ?: ($appOnly ? LaunchGate::DEFAULT_APP_MESSAGE : LaunchGate::DEFAULT_MESSAGE),
+            'appOnly' => $appOnly,
             'launchAt' => $launchAt,
             'serverNow' => now()->getTimestampMs(),
         ], 503, ['Retry-After' => $retryAfter]);

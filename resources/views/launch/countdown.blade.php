@@ -66,7 +66,7 @@
         @php($newsletterError = session('errors')?->first('email'))
         <section class="news" id="newsletter" aria-labelledby="news-title">
             <h2 id="news-title">Restez informé(e)</h2>
-            <p>Recevez la newsletter de la Fondation Tunivisions et soyez prévenu(e) dès l’ouverture du site.</p>
+            <p>Recevez la newsletter de la Fondation Tunivisions et soyez prévenu(e) dès l’ouverture{{ $appOnly ? ' de T.Link' : ' du site' }}.</p>
             @if (session('newsletter_sent'))
                 <p class="ok" role="status" style="margin-top:14px">Merci ! Votre adresse est enregistrée.</p>
             @else
@@ -90,8 +90,11 @@
             <span>{{ auth()->user()->name }}</span>
             <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Se déconnecter</button></form>
         @else
-            <a href="{{ route('login') }}">Accès administrateur</a>
+            <a href="{{ \App\Support\LaunchGate::loginUrl() }}">Accès administrateur</a>
         @endauth
+        @if ($appOnly)
+            <a href="{{ route('site.root') }}">Découvrir la Fondation</a>
+        @endif
         <span>Propulsé par Persomy.com</span>
     </footer>
 

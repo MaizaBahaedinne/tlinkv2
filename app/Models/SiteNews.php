@@ -96,6 +96,19 @@ class SiteNews extends Model
         return '';
     }
 
+    /**
+     * Langues dans lesquelles l'article a réellement un titre ; les autres affichent le français.
+     *
+     * @return array<int, string>
+     */
+    public function availableLocales(): array
+    {
+        $titles = (array) ($this->title ?? []);
+        $locales = array_values(array_filter(array_keys(config('site.locales')), fn (string $locale): bool => trim((string) ($titles[$locale] ?? '')) !== ''));
+
+        return $locales !== [] ? $locales : [config('site.default_locale')];
+    }
+
     /** Résumé affiché sur les cartes : celui saisi, sinon le début du texte. */
     public function summary(?string $locale = null): string
     {

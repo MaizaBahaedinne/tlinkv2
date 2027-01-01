@@ -196,7 +196,7 @@
 
         <p class="mt-6 text-center text-sm text-slate-600">
             Déjà un compte ?
-            <a class="font-semibold text-tlink-blue hover:underline" href="{{ route('login') }}">Connectez-vous</a>
+            <a class="font-semibold text-tlink-blue hover:underline" href="{{ \App\Support\LaunchGate::loginUrl() }}">Connectez-vous</a>
             pour candidater avec votre profil.
         </p>
 

@@ -12,6 +12,26 @@ return [
     'empty' => 'Nothing to show yet.',
     'all_scopes' => 'All',
 
+    'seo' => [
+        'about' => 'Mission, vision, values and team of the Tunivisions Foundation, supporting Tunisian youth through its clubs, projects and events.',
+        'clubs' => 'Find a Tunivisions club near you: map and directory of active university and high-school clubs across the governorates of Tunisia.',
+        'news' => 'All the news from the Tunivisions Foundation: partnerships, awards, projects and youth initiatives in Tunisia.',
+        'events' => 'Tunivisions Foundation calendar: upcoming and past youth forums, training sessions and gatherings in Tunisia.',
+        'contact' => 'Contact the Tunivisions Foundation with a question, a partnership proposal or to join a club: form, email and social media.',
+    ],
+
+    'faq' => [
+        'kicker' => 'Frequently asked questions',
+        'title' => 'All about Tunivisions',
+        'items' => [
+            'what' => ['question' => 'What is the Tunivisions Foundation?', 'answer' => 'The Tunivisions Foundation supports Tunisian youth through a network of university and high-school clubs, projects and events. It promotes civic engagement, leadership and a spirit of initiative.'],
+            'clubs' => ['question' => 'How many Tunivisions clubs are there in Tunisia?', 'answer' => 'The Foundation has :clubs active clubs and :members members across :governorates governorates. The club map helps you find the nearest one.'],
+            'who' => ['question' => 'Who can join Tunivisions?', 'answer' => 'Students join the University clubs at their university or institute, high-school pupils join the High School clubs, and former members meet in the Alumni network.'],
+            'join' => ['question' => 'How do I join a Tunivisions club?', 'answer' => 'Create a free account on T.Link, the community platform, choose the club at your university or high school, then send your request.'],
+            'partner' => ['question' => 'How can my organisation become a partner?', 'answer' => 'Write to the Foundation from the Contact page, introducing your organisation and your partnership proposal.'],
+        ],
+    ],
+
     'nav' => [
         'home' => 'Home',
         'about' => 'About',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SiteController;
 use App\Http\Middleware\SetSiteLocale;
 use App\Support\Domains;
@@ -11,10 +12,15 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Servi par l'hote DOMAIN_SITE quand il est configure (voir config/domains.php), sinon a la racine de l'hote principal.
 */
+// Servi sur tous les hôtes : chaque application a ses propres règles d'exploration.
+Route::get('robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+
 Domains::group('site', function (): void {
     $locales = implode('|', array_keys(config('site.locales')));
 
     Route::get('/', [SiteController::class, 'root'])->name('site.root');
+    Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('site.sitemap');
+    Route::get('llms.txt', [SeoController::class, 'llms'])->name('site.llms');
 
     Route::prefix('{locale}')
         ->where(['locale' => $locales])

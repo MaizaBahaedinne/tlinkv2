@@ -221,7 +221,23 @@
         </section>
     @endif
 
-    <section class="bg-white px-4 pb-16 md:pb-24">
+    {{-- 7. Questions fréquentes (mêmes textes que les données structurées FAQPage) --}}
+    <section class="bg-brand-50 py-16 md:py-24" aria-labelledby="faq-title">
+        <div class="mx-auto max-w-3xl px-4">
+            <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.faq.kicker') }}</p>
+            <h2 id="faq-title" class="mt-3 font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.faq.title') }}</h2>
+            <div class="mt-10 grid gap-4">
+                @foreach($faq as $item)
+                    <details class="site-card p-6" @if($loop->first) open @endif>
+                        <summary class="cursor-pointer font-display text-xl font-bold text-ink">{{ $item['question'] }}</summary>
+                        <p class="mt-3 text-slate-700">{{ $item['answer'] }}</p>
+                    </details>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    <section class="bg-white px-4 py-16 md:py-24">
         <div class="cta-band mx-auto max-w-6xl overflow-hidden rounded-3xl p-8 text-center text-white md:p-14">
             <h2 class="mx-auto max-w-2xl font-display text-3xl font-extrabold md:text-5xl">{{ __('site.home.join_title') }}</h2>
             <p class="mx-auto mt-4 max-w-xl text-lg text-slate-100">{{ __('site.home.join_text') }}</p>
@@ -234,6 +250,7 @@
 @endsection
 
 @push('head')
+    <link rel="preload" as="image" href="{{ $site->heroImage('hero_bg_main', asset('hero/hero-main.webp')) }}" fetchpriority="high">
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/js/site-map.js'])
     @endif

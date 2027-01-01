@@ -7,6 +7,7 @@ use App\Support\LaunchGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -24,6 +25,7 @@ class LaunchController extends AdminController
             'settings' => $settings,
             'launchAt' => LaunchGate::launchAt($settings),
             'closed' => LaunchGate::isClosed($settings),
+            'target' => LaunchGate::target($settings),
             'allowedEmails' => User::query()->whereIn('id', $settings['allowed_user_ids'])->orderBy('email')->pluck('email')->implode("\n"),
             'defaults' => ['title' => LaunchGate::DEFAULT_TITLE, 'message' => LaunchGate::DEFAULT_MESSAGE],
             'timezone' => config('app.timezone'),
@@ -36,7 +38,7 @@ class LaunchController extends AdminController
 
         $data = $request->validate([
             'enabled' => ['nullable', 'boolean'],
-            'include_app' => ['nullable', 'boolean'],
+            'target' => ['nullable', Rule::in(array_keys(LaunchGate::TARGETS))],
             'launch_at' => ['nullable', 'date_format:Y-m-d\TH:i', 'required_if:enabled,1'],
             'title' => ['nullable', 'string', 'max:120'],
             'message' => ['nullable', 'string', 'max:1000'],
@@ -56,10 +58,13 @@ class LaunchController extends AdminController
             return back()->withInput()->withErrors(['allowed_emails' => 'Aucun compte pour : '.$unknown->implode(', ').'.']);
         }
 
+        $target = $data['target'] ?? 'site';
+        $closes = ['include_site' => $target !== 'app', 'include_app' => $target !== 'site'];
+
         $setting = LaunchGate::save([
             'allowed_user_ids' => $users->pluck('id')->map(fn ($id): int => (int) $id)->all(),
             'enabled' => $request->boolean('enabled'),
-            'include_app' => $request->boolean('include_app'),
+            ...$closes,
             'launch_at' => (string) ($data['launch_at'] ?? ''),
             'title' => trim((string) ($data['title'] ?? '')),
             'message' => trim((string) ($data['message'] ?? '')),
@@ -67,14 +72,14 @@ class LaunchController extends AdminController
 
         $this->audit($request, 'admin.launch.updated', $setting, [
             'enabled' => $request->boolean('enabled'),
-            'include_app' => $request->boolean('include_app'),
+            ...$closes,
             'launch_at' => $data['launch_at'] ?? null,
             'allowed_user_ids' => $users->pluck('id')->all(),
         ]);
 
         return back()->with('status', $request->boolean('enabled')
-            ? 'Compte à rebours activé : le site est fermé au public jusqu’à la date d’ouverture.'
-            : 'Compte à rebours désactivé : le site est ouvert à tous.');
+            ? 'Compte à rebours activé jusqu’à la date d’ouverture.'
+            : 'Compte à rebours désactivé : le site et T.Link sont ouverts à tous.');
     }
 
     private function authorizeGlobal(Request $request): void

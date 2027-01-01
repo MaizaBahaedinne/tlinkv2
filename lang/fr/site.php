@@ -12,6 +12,26 @@ return [
     'empty' => 'Rien à afficher pour le moment.',
     'all_scopes' => 'Tous',
 
+    'seo' => [
+        'about' => 'Mission, vision, valeurs et équipe de la Fondation Tunivisions, qui accompagne la jeunesse tunisienne à travers ses clubs, ses projets et ses événements.',
+        'clubs' => 'Trouvez un club Tunivisions près de chez vous : carte et annuaire des clubs universitaires et lycéens actifs dans les gouvernorats de Tunisie.',
+        'news' => 'Toutes les actualités de la Fondation Tunivisions : partenariats, distinctions, projets et initiatives des jeunes en Tunisie.',
+        'events' => 'Agenda de la Fondation Tunivisions : forums, formations et rencontres de la jeunesse en Tunisie, à venir et passés.',
+        'contact' => 'Contactez la Fondation Tunivisions pour une question, un partenariat ou rejoindre un club : formulaire, e-mail et réseaux sociaux.',
+    ],
+
+    'faq' => [
+        'kicker' => 'Questions fréquentes',
+        'title' => 'Tout savoir sur Tunivisions',
+        'items' => [
+            'what' => ['question' => 'Qu’est-ce que la Fondation Tunivisions ?', 'answer' => 'La Fondation Tunivisions accompagne la jeunesse tunisienne à travers un réseau de clubs universitaires et lycéens, de projets et d’événements. Elle encourage l’engagement citoyen, le leadership et l’esprit d’initiative.'],
+            'clubs' => ['question' => 'Combien de clubs Tunivisions y a-t-il en Tunisie ?', 'answer' => 'La Fondation compte :clubs clubs actifs et :members membres, dans :governorates gouvernorats. La carte des clubs permet de trouver le plus proche.'],
+            'who' => ['question' => 'Qui peut rejoindre Tunivisions ?', 'answer' => 'Les étudiants rejoignent les clubs University de leur université ou institut, les lycéens les clubs High School, et les anciens membres se retrouvent dans le réseau Alumni.'],
+            'join' => ['question' => 'Comment rejoindre un club Tunivisions ?', 'answer' => 'Créez un compte gratuit sur T.Link, la plateforme de la communauté, choisissez le club de votre université ou de votre lycée, puis envoyez votre demande.'],
+            'partner' => ['question' => 'Comment devenir partenaire de la Fondation ?', 'answer' => 'Écrivez à la Fondation depuis la page Contact en présentant votre organisation et votre proposition de partenariat.'],
+        ],
+    ],
+
     'nav' => [
         'home' => 'Accueil',
         'about' => 'À propos',

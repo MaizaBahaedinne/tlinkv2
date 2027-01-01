@@ -13,10 +13,11 @@ class LaunchCountdownTest extends TestCase
     use GrantsAccess;
     use RefreshDatabase;
 
-    private function closeUntil(string $when = '+10 days', bool $includeApp = true): void
+    private function closeUntil(string $when = '+10 days', bool $includeApp = true, bool $includeSite = true): void
     {
         LaunchGate::save([
             'enabled' => true,
+            'include_site' => $includeSite,
             'include_app' => $includeApp,
             'launch_at' => now()->modify($when)->format('Y-m-d\TH:i'),
             'title' => 'Ouverture prochaine',
@@ -49,11 +50,60 @@ class LaunchCountdownTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/fr/a-propos')->assertStatus(503);
     }
 
-    public function test_login_page_stays_reachable_while_closed(): void
+    public function test_login_page_shows_the_countdown_with_an_administrator_access_link(): void
     {
         $this->closeUntil();
 
-        $this->get('/connexion')->assertOk();
+        $this->get('/connexion')->assertStatus(503)->assertSee(route('login', ['acces' => 1]), false);
+        $this->get('/connexion?acces=1')->assertOk()->assertSee('name="password"', false);
+    }
+
+    public function test_only_tlink_can_be_closed_while_the_website_stays_open(): void
+    {
+        $this->closeUntil('+10 days', true, false);
+
+        $this->get('/fr')->assertOk();
+        $this->get('/fr/a-propos')->assertOk();
+        $this->get('/sitemap.xml')->assertOk();
+        $this->get('/robots.txt')->assertOk();
+        $this->get('/boutique/presentation')->assertOk();
+        $this->post('/fr/newsletter', ['email' => 'a@example.test'])->assertRedirect(route('site.about', ['locale' => 'fr']).'#newsletter');
+
+        $this->get('/connexion')->assertStatus(503)->assertSee('Ouverture prochaine')->assertSee('de T.Link');
+        $this->get('/inscription')->assertStatus(503);
+        $this->get('/feed')->assertRedirect(route('login'));
+        $this->getJson('/api/v1/posts')->assertStatus(503);
+        $this->actingAs(User::factory()->create())->get('/feed')->assertStatus(503);
+    }
+
+    public function test_an_administrator_signs_in_through_the_countdown_while_a_member_stays_blocked(): void
+    {
+        $this->closeUntil('+10 days', true, false);
+        $admin = $this->globalAdmin();
+        $member = User::factory()->create();
+
+        $this->post('/connexion', ['email' => $member->email, 'password' => 'password'])->assertRedirect();
+        $this->get('/feed')->assertStatus(503);
+        $this->post('/deconnexion');
+
+        $this->from('/connexion?acces=1')->post('/connexion', ['email' => $admin->email, 'password' => 'faux'])->assertRedirect('/connexion?acces=1');
+        $this->post('/connexion', ['email' => $admin->email, 'password' => 'password'])->assertRedirect();
+        $this->assertAuthenticatedAs($admin);
+        $this->get('/feed')->assertOk();
+    }
+
+    public function test_the_admin_form_chooses_what_is_closed(): void
+    {
+        $this->actingAs($this->globalAdmin());
+        $payload = ['enabled' => '1', 'launch_at' => now()->addDay()->format('Y-m-d\TH:i')];
+
+        foreach (['site' => [true, false], 'app' => [false, true], 'all' => [true, true]] as $target => [$site, $app]) {
+            $this->put('/admin/lancement', $payload + ['target' => $target])->assertSessionHasNoErrors();
+            $this->assertSame([$site, $app], [LaunchGate::settings()['include_site'], LaunchGate::settings()['include_app']]);
+            $this->get('/admin/lancement')->assertOk();
+        }
+
+        $this->put('/admin/lancement', $payload + ['target' => 'autre'])->assertSessionHasErrors('target');
     }
 
     public function test_by_default_only_the_foundation_website_is_closed_and_tlink_stays_open(): void
@@ -200,7 +250,7 @@ class LaunchCountdownTest extends TestCase
         $allowed = User::factory()->create(['email' => 'testeur@exemple.tn']);
         $other = User::factory()->create();
 
-        $payload = ['enabled' => '1', 'include_app' => '1', 'launch_at' => now()->addDay()->format('Y-m-d\TH:i'), 'allowed_emails' => "Testeur@Exemple.tn\n"];
+        $payload = ['enabled' => '1', 'target' => 'all', 'launch_at' => now()->addDay()->format('Y-m-d\TH:i'), 'allowed_emails' => "Testeur@Exemple.tn\n"];
         $this->actingAs($this->globalAdmin())->put('/admin/lancement', $payload)->assertSessionHasNoErrors();
         $this->assertSame([$allowed->id], LaunchGate::settings()['allowed_user_ids']);
 
