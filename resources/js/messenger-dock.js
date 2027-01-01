@@ -160,7 +160,7 @@ import { connectRealtime } from './messenger-realtime.js';
     var scroller = el('div', 'min-h-0 flex-1 overflow-y-auto');
     var listBox = el('ul', 'divide-y divide-slate-100');
     listBox.setAttribute('aria-label', 'Conversations');
-    var listEmpty = el('p', 'p-5 text-center text-xs text-slate-500', 'Aucune conversation. Recherchez un membre pour lui écrire.');
+    var listEmpty = el('p', 'p-5 text-center text-xs text-slate-500', 'Aucune conversation. Recherche un membre pour lui écrire.');
     listEmpty.hidden = true;
     var membersTitle = el('p', 'border-y border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500', 'Membres');
     membersTitle.hidden = true;
@@ -464,8 +464,8 @@ import { connectRealtime } from './messenger-realtime.js';
         var input = el('textarea', 'max-h-24 min-h-[2.25rem] flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-tlink-blue');
         input.rows = 1;
         input.maxLength = 4000;
-        input.placeholder = 'Écrivez un message…';
-        input.setAttribute('aria-label', 'Votre message');
+        input.placeholder = 'Écris un message…';
+        input.setAttribute('aria-label', 'Ton message');
         var sendButton = el('button', 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tlink-blue text-white hover:opacity-90 disabled:opacity-50');
         sendButton.type = 'submit';
         sendButton.setAttribute('aria-label', 'Envoyer');
@@ -567,7 +567,7 @@ import { connectRealtime } from './messenger-realtime.js';
             }
 
             if (!messages.length) {
-                box.appendChild(el('p', 'py-8 text-center text-xs text-slate-400', 'Aucun message. Dites bonjour !'));
+                box.appendChild(el('p', 'py-8 text-center text-xs text-slate-400', 'Aucun message. Dis bonjour !'));
             }
 
             var day = null;
@@ -809,7 +809,7 @@ import { connectRealtime } from './messenger-realtime.js';
                 if (!result.ok) {
                     var errors = result.data && result.data.errors;
                     var first = errors ? (errors.body || errors.image || errors.audio || errors.audio_seconds || [])[0] : null;
-                    showError(first || (result.data && result.data.message) || 'Envoi impossible, réessayez.');
+                    showError(first || (result.data && result.data.message) || 'Envoi impossible, réessaie.');
                     return;
                 }
                 if (done) { done(); }
@@ -821,7 +821,7 @@ import { connectRealtime } from './messenger-realtime.js';
                 input.focus();
             }).catch(function () {
                 sendButton.disabled = false;
-                showError('Connexion indisponible, réessayez.');
+                showError('Connexion indisponible, réessaie.');
             });
         }
 

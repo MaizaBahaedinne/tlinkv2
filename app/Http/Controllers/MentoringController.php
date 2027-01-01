@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MentoringEvent;
 use App\Models\MentoringTicket;
 use App\Models\User;
 use App\Support\Mentoring\Mentoring;
@@ -49,16 +50,16 @@ class MentoringController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'description' => ['required', 'string', 'min:20', 'max:'.Mentoring::MAX_TEXT],
         ], [
-            'description.min' => 'Décrivez la situation en quelques phrases (20 caractères minimum).',
+            'description.min' => 'Décris la situation en quelques phrases (20 caractères minimum).',
         ]);
 
         if ($data['audience'] === 'collective' && empty($data['node_id']) && trim((string) ($data['collective_name'] ?? '')) === '') {
-            throw ValidationException::withMessages(['collective_name' => 'Indiquez le collectif concerné (club, projet, chapter…).']);
+            throw ValidationException::withMessages(['collective_name' => 'Indique le collectif concerné (club, projet, chapter…).']);
         }
 
         $ticket = Mentoring::submit($request->user(), $data);
 
-        return redirect()->route('mentoring.show', $ticket)->with('status', 'Votre demande '.$ticket->reference.' a été transmise aux managers mentors.');
+        return redirect()->route('mentoring.show', $ticket)->with('status', 'Ta demande '.$ticket->reference.' a été transmise aux managers mentors.');
     }
 
     // ───────────── Espaces mentor et manager ─────────────
@@ -94,7 +95,7 @@ class MentoringController extends Controller
         $ticket->load(['requester', 'mentor', 'node', 'rex.author']);
 
         $events = $ticket->events()->with('author')
-            ->when(! $staff, fn ($query) => $query->whereIn('kind', \App\Models\MentoringEvent::PUBLIC_KINDS))
+            ->when(! $staff, fn ($query) => $query->whereIn('kind', MentoringEvent::PUBLIC_KINDS))
             ->get();
 
         return view('mentoring.show', [
@@ -133,7 +134,7 @@ class MentoringController extends Controller
     public function reject(Request $request, MentoringTicket $ticket): RedirectResponse
     {
         $user = $this->managerActor($request, $ticket);
-        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']], ['reason.required' => 'Indiquez le motif communiqué au demandeur.']);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']], ['reason.required' => 'Indique le motif communiqué au demandeur.']);
 
         Mentoring::reject($ticket, $user, $data['reason']);
 
@@ -143,7 +144,7 @@ class MentoringController extends Controller
     public function assign(Request $request, MentoringTicket $ticket): RedirectResponse
     {
         $user = $this->managerActor($request, $ticket);
-        $data = $request->validate(['mentor_id' => ['required', 'integer']], ['mentor_id.required' => 'Choisissez un mentor.']);
+        $data = $request->validate(['mentor_id' => ['required', 'integer']], ['mentor_id.required' => 'Choisis un mentor.']);
 
         Mentoring::assign($ticket, $user, (int) $data['mentor_id']);
 

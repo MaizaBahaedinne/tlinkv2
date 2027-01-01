@@ -36,14 +36,14 @@ final class ClubReach
 
     public static function authorize(User $user, ?int $clubId): void
     {
-        abort_unless(self::allows($user, $clubId), 403, 'Cet élément est hors de votre périmètre.');
+        abort_unless(self::allows($user, $clubId), 403, 'Cet élément est hors de ton périmètre.');
     }
 
     /** Refuse un club hors portée dans un formulaire (erreur de validation sur $field). */
     public static function validate(User $user, ?int $clubId, string $field = 'club_id'): void
     {
         if (! self::allows($user, $clubId)) {
-            throw ValidationException::withMessages([$field => $clubId === null ? 'Choisissez un club.' : 'Ce club est hors de votre périmètre.']);
+            throw ValidationException::withMessages([$field => $clubId === null ? 'Choisis un club.' : 'Ce club est hors de ton périmètre.']);
         }
     }
 

@@ -12,7 +12,7 @@
 
         @if($evaluating->isNotEmpty())
             <section class="rounded-3xl border border-amber-200 bg-amber-50 p-5">
-                <h2 class="font-display text-lg font-semibold text-amber-900"><i class="fa-solid fa-clipboard-check mr-2" aria-hidden="true"></i>Vous êtes membre d’un comité d’évaluation</h2>
+                <h2 class="font-display text-lg font-semibold text-amber-900"><i class="fa-solid fa-clipboard-check mr-2" aria-hidden="true"></i>Tu es membre d’un comité d’évaluation</h2>
                 <div class="mt-3 flex flex-wrap gap-2">
                     @foreach($evaluating as $challenge)
                         <a href="{{ route('challenges.evaluation', $challenge) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-amber-900 shadow-sm hover:bg-amber-100">Évaluer « {{ $challenge->title }} »</a>
@@ -63,7 +63,7 @@
             <section>
                 <h2 class="font-display text-lg font-semibold text-slate-900">{{ $heading }}</h2>
                 @if($list->isEmpty())
-                    <x-empty-state class="mt-3" icon="fa-solid fa-trophy" tone="bg-amber-50 text-amber-700" title="Aucun défi ouvert" text="Une notification arrive dès qu’un chapitre ou un projet lance un défi ouvert à votre club." />
+                    <x-empty-state class="mt-3" icon="fa-solid fa-trophy" tone="bg-amber-50 text-amber-700" title="Aucun défi ouvert" text="Une notification arrive dès qu’un chapitre ou un projet lance un défi ouvert à ton club." />
                 @else
                     <div class="mt-3 grid gap-4 md:grid-cols-2">
                         @foreach($list as $challenge)

@@ -29,7 +29,7 @@
     </div>
 
     @if($office['team'] === [])
-        <p class="px-5 pb-4 text-sm text-slate-500">Aucun poste sous le vôtre.</p>
+        <p class="px-5 pb-4 text-sm text-slate-500">Aucun poste sous le tien.</p>
     @endif
 
     @if($office['team_truncated'])

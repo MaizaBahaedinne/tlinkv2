@@ -11,7 +11,7 @@
         @include('store._flash')
 
         @if($orders->isEmpty())
-            <p class="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Vous n’avez pas encore passé de commande.</p>
+            <p class="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Tu n’as pas encore passé de commande.</p>
         @else
             <section class="divide-y divide-slate-100 rounded-3xl border border-slate-200 bg-white shadow-soft">
                 @foreach($orders as $order)

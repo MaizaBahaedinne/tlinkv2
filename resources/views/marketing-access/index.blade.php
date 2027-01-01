@@ -7,7 +7,7 @@
     <div class="app-container space-y-6 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Mes accès réseaux sociaux</h1>
-            <p class="max-w-2xl text-sm text-slate-600">Demandes d’accès aux pages Facebook et Instagram de votre club, chapitre ou projet. Une fois la demande validée par le digital manager de la Fondation, signez la charte d’usage pour voir les accès.</p>
+            <p class="max-w-2xl text-sm text-slate-600">Demandes d’accès aux pages Facebook et Instagram de ton club, chapitre ou projet. Une fois la demande validée par le digital manager de la Fondation, signe la charte d’usage pour voir les accès.</p>
         </div>
 
         @if(session('status'))
@@ -22,7 +22,7 @@
                     <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{{ $item->statusLabel() }}</span>
                 </div>
                 <p class="mt-1 text-xs text-slate-500">
-                    @if($mine)Pour vous @else Pour {{ $item->beneficiary?->name }} @endif · demandé par {{ $item->requester?->name }} le {{ $item->created_at->format('d/m/Y') }}
+                    @if($mine)Pour toi @else Pour {{ $item->beneficiary?->name }} @endif · demandé par {{ $item->requester?->name }} le {{ $item->created_at->format('d/m/Y') }}
                 </p>
                 @if($item->review_note && in_array($item->status, ['approved', 'refused', 'revoked'], true))
                     <p class="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">{{ $item->review_note }}</p>
@@ -81,7 +81,7 @@
                     box.innerHTML = html;
                     setTimeout(function () { box.innerHTML = ''; box.classList.add('hidden'); }, 60000);
                 })
-                .catch(function () { alert('Consultation impossible. Réessayez.'); })
+                .catch(function () { alert('Consultation impossible. Réessaie.'); })
                 .finally(function () { btn.disabled = false; });
         });
     })();

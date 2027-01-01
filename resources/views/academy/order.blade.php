@@ -22,13 +22,13 @@
                     @if($instructions !== '')
                         <p class="mt-1 whitespace-pre-line">{{ $instructions }}</p>
                     @else
-                        <p class="mt-1">Les modalités de paiement vous seront communiquées par l’équipe.</p>
+                        <p class="mt-1">Les modalités de paiement te seront communiquées par l’équipe.</p>
                     @endif
-                    <p class="mt-2">Indiquez la référence <strong>{{ $order->reference }}</strong>. Votre accès s’ouvre dès que le paiement est validé par l’équipe.</p>
+                    <p class="mt-2">Indique la référence <strong>{{ $order->reference }}</strong>. Ton accès s’ouvre dès que le paiement est validé par l’équipe.</p>
                     @if($contactEmail !== '')<p class="mt-1">Une question : <a class="font-semibold underline" href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a></p>@endif
                 </div>
             @elseif($order->status === 'paid')
-                <p class="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">Paiement confirmé, merci ! Votre accès est ouvert.</p>
+                <p class="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">Paiement confirmé, merci ! Ton accès est ouvert.</p>
                 @if($order->course)
                     <a href="{{ route('academy.courses.show', $order->course->slug) }}" class="inline-block rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Accéder au cours</a>
                 @endif

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\AdminContext;
 use App\Support\AuditLogger;
 use App\Support\ModuleCatalog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -113,7 +114,7 @@ final class Mentoring
         return array_values(array_unique($actions));
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<OrgAssignment> */
+    /** @return Builder<OrgAssignment> */
     private static function matrixAssignments()
     {
         $today = now()->toDateString();
@@ -228,7 +229,7 @@ final class Mentoring
     /**
      * Le membre remonte un ticket : les managers mentors sont prévenus.
      *
-     * @param array{type: string, audience: string, title: string, description: string, collective_type?: ?string, collective_name?: ?string, node_id?: ?int} $data
+     * @param  array{type: string, audience: string, title: string, description: string, collective_type?: ?string, collective_name?: ?string, node_id?: ?int}  $data
      */
     public static function submit(User $user, array $data): MentoringTicket
     {
@@ -239,7 +240,7 @@ final class Mentoring
             $node = self::clubsOf($user)->firstWhere('id', (int) $data['node_id']);
 
             if ($node === null) {
-                throw ValidationException::withMessages(['node_id' => 'Ce club ne fait pas partie de vos collectifs.']);
+                throw ValidationException::withMessages(['node_id' => 'Ce club ne fait pas partie de tes collectifs.']);
             }
         }
 
@@ -286,7 +287,7 @@ final class Mentoring
 
         $summary = 'Qualifiée : '.MentoringTicket::CATEGORIES[$category].' · priorité '.mb_strtolower(MentoringTicket::PRIORITIES[$priority]).'.';
         self::log($ticket, $actor, 'qualification', $summary);
-        self::notify([$ticket->requester_id], $ticket, 'Votre demande a été qualifiée', $ticket->reference.' · '.$summary, $actor->id);
+        self::notify([$ticket->requester_id], $ticket, 'Ta demande a été qualifiée', $ticket->reference.' · '.$summary, $actor->id);
         self::audit($actor, 'mentoring.ticket.qualified', $ticket, ['category' => $category, 'priority' => $priority]);
     }
 
@@ -300,7 +301,7 @@ final class Mentoring
         $ticket->update(['status' => 'rejected', 'closed_at' => now()]);
 
         self::log($ticket, $actor, 'status', 'Demande non retenue : '.trim($reason));
-        self::notify([$ticket->requester_id], $ticket, 'Votre demande n’a pas été retenue', $ticket->reference.' · '.trim($reason), $actor->id);
+        self::notify([$ticket->requester_id], $ticket, 'Ta demande n’a pas été retenue', $ticket->reference.' · '.trim($reason), $actor->id);
         self::audit($actor, 'mentoring.ticket.rejected', $ticket, ['reason' => trim($reason)]);
     }
 
@@ -308,7 +309,7 @@ final class Mentoring
     public static function assign(MentoringTicket $ticket, User $actor, int $mentorUserId): void
     {
         if (! in_array($ticket->status, ['qualified', 'assigned', 'in_progress'], true) || $ticket->category === null) {
-            self::refuse('Qualifiez le ticket avant de l’affecter à un mentor.');
+            self::refuse('Qualifie le ticket avant de l’affecter à un mentor.');
         }
 
         $row = MentoringMentor::query()->with('user')->where('user_id', $mentorUserId)->where('is_active', true)->first();
@@ -331,8 +332,8 @@ final class Mentoring
         ]);
 
         self::log($ticket, $actor, 'assignment', 'Affectée à '.$row->user->name.'.', ['mentor_id' => $row->user_id]);
-        self::notify([$row->user_id], $ticket, 'Nouvel accompagnement à suivre', $ticket->reference.' · « '.$ticket->title.' » vous est confié.', $actor->id);
-        self::notify([$ticket->requester_id], $ticket, 'Un mentor vous accompagne', $ticket->reference.' · '.$row->user->name.' suit votre demande.', $actor->id);
+        self::notify([$row->user_id], $ticket, 'Nouvel accompagnement à suivre', $ticket->reference.' · « '.$ticket->title.' » t’est confié.', $actor->id);
+        self::notify([$ticket->requester_id], $ticket, 'Un mentor t’accompagne', $ticket->reference.' · '.$row->user->name.' suit ta demande.', $actor->id);
 
         if ($previous !== null && $previous !== (int) $row->user_id) {
             self::notify([$previous], $ticket, 'Accompagnement réaffecté', $ticket->reference.' · le ticket est désormais confié à '.$row->user->name.'.', $actor->id);
@@ -350,7 +351,7 @@ final class Mentoring
         $ticket->update(['status' => 'in_progress', 'started_at' => now()]);
 
         self::log($ticket, $actor, 'status', 'Accompagnement démarré.');
-        self::notify([$ticket->requester_id], $ticket, 'Votre accompagnement démarre', $ticket->reference.' · votre mentor a pris en charge votre demande.', $actor->id);
+        self::notify([$ticket->requester_id], $ticket, 'Ton accompagnement démarre', $ticket->reference.' · ton mentor a pris en charge ta demande.', $actor->id);
     }
 
     /** Message du fil : public (visible du demandeur) ou note interne (équipe de mentors). */
@@ -371,7 +372,7 @@ final class Mentoring
         if ($internal) {
             self::notify([$ticket->mentor_id], $ticket, 'Note interne sur un ticket', $ticket->reference.' · '.$actor->name.' a ajouté une note.', $actor->id);
         } elseif ($staff) {
-            self::notify([$ticket->requester_id], $ticket, 'Nouveau message de votre mentor', $ticket->reference.' · '.$actor->name.' vous a répondu.', $actor->id);
+            self::notify([$ticket->requester_id], $ticket, 'Nouveau message de ton mentor', $ticket->reference.' · '.$actor->name.' t’a répondu.', $actor->id);
         } else {
             self::notify($ticket->mentor_id !== null ? [$ticket->mentor_id] : self::managerIds(), $ticket, 'Nouveau message du demandeur', $ticket->reference.' · '.$actor->name.' a écrit sur « '.$ticket->title.' ».', $actor->id);
         }
@@ -382,7 +383,7 @@ final class Mentoring
     /**
      * Retour d'expérience : contexte, actions menées, résultat, enseignements et recommandations.
      *
-     * @param array{context: string, actions: string, outcome: string, lessons: string, recommendations?: ?string} $data
+     * @param  array{context: string, actions: string, outcome: string, lessons: string, recommendations?: ?string}  $data
      */
     public static function saveRex(MentoringTicket $ticket, User $actor, array $data): MentoringRex
     {
@@ -416,7 +417,7 @@ final class Mentoring
         }
 
         if (! MentoringRex::query()->where('ticket_id', $ticket->id)->exists()) {
-            self::refuse('Rédigez le REX avant de déclarer le ticket résolu.');
+            self::refuse('Rédige le REX avant de déclarer le ticket résolu.');
         }
 
         $ticket->update(['status' => 'resolved', 'resolved_at' => now()]);
@@ -505,7 +506,7 @@ final class Mentoring
         $open = MentoringTicket::query()->where('mentor_id', $row->user_id)->whereIn('status', ['assigned', 'in_progress'])->count();
 
         if ($open > 0) {
-            throw ValidationException::withMessages(['mentor' => 'Réaffectez d’abord les '.$open.' ticket(s) en cours de ce mentor.']);
+            throw ValidationException::withMessages(['mentor' => 'Réaffecte d’abord les '.$open.' ticket(s) en cours de ce mentor.']);
         }
     }
 
@@ -546,7 +547,7 @@ final class Mentoring
     }
 
     /**
-     * @param array<int, int|null> $userIds
+     * @param  array<int, int|null>  $userIds
      */
     private static function notify(array $userIds, MentoringTicket $ticket, string $title, string $body, ?int $exceptId): void
     {

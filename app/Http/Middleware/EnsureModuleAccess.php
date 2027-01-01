@@ -19,7 +19,7 @@ class EnsureModuleAccess
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user() && $request->route()?->getName() === 'admin.dashboard') {
-            abort_unless(AdminMenu::hasAccess(AdminContext::of($request)), 403, 'Les habilitations de votre poste ne donnent accès à aucun module de l’administration.');
+            abort_unless(AdminMenu::hasAccess(AdminContext::of($request)), 403, 'Les habilitations de ton poste ne donnent accès à aucun module de l’administration.');
         }
 
         $item = AdminMenu::itemFor($request->route()?->getName());
@@ -38,7 +38,7 @@ class EnsureModuleAccess
         abort_unless(
             AdminContext::of($request)->allowsModule($item['perms'], $item['module'], $actions) || $this->clubSheetAllowed($request, $actions),
             403,
-            'Les habilitations de votre poste ne couvrent pas cette action.'
+            'Les habilitations de ton poste ne couvrent pas cette action.'
         );
 
         return $next($request);

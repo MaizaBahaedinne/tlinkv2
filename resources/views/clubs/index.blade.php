@@ -7,7 +7,7 @@
     <main class="app-container space-y-5 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Les clubs</h1>
-            <p class="max-w-2xl text-sm text-slate-600">Découvrez les clubs du réseau, leur bureau, leurs activités et leurs actualités.</p>
+            <p class="max-w-2xl text-sm text-slate-600">Découvre les clubs du réseau, leur bureau, leurs activités et leurs actualités.</p>
         </div>
 
         <form method="get" action="{{ route('club.index') }}" class="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-soft">

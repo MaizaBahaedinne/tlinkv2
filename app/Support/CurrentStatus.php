@@ -115,21 +115,21 @@ final class CurrentStatus
         $kind = $profile?->status_kind;
 
         if (! is_string($kind) || ! isset(self::KINDS[$kind])) {
-            return ['votre statut actuel'];
+            return ['ton statut actuel'];
         }
 
         $missing = [];
 
         if (self::usesLevel($kind) && ! isset(self::levels($kind)[(string) $profile->status_level])) {
-            $missing[] = 'votre niveau';
+            $missing[] = 'ton niveau';
         }
 
         if ($kind === self::DIASPORA && ! in_array($profile->status_country, self::COUNTRIES, true)) {
-            $missing[] = 'le pays où vous vivez';
+            $missing[] = 'le pays où tu vis';
         }
 
         if ($kind === self::ENTREPRENEUR && blank($profile->status_company_id)) {
-            $missing[] = 'votre société';
+            $missing[] = 'ta société';
         }
 
         return $missing;

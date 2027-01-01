@@ -17,7 +17,7 @@
                     </div>
 
                     <div>
-                        <label for="target" class="text-sm font-semibold text-slate-700">Où souhaitez-vous adhérer ?</label>
+                        <label for="target" class="text-sm font-semibold text-slate-700">Où souhaites-tu adhérer ?</label>
                         <select id="target" name="target" required class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue">
                             <option value="">Choisir…</option>
                             <optgroup label="Entités de la Fondation">
@@ -39,25 +39,25 @@
 
                     <div>
                         <label for="motivation_letter" class="text-sm font-semibold text-slate-700">Lettre de motivation</label>
-                        <textarea id="motivation_letter" name="motivation_letter" rows="7" required minlength="{{ $motivationMin }}" maxlength="{{ $motivationMax }}" placeholder="Présentez-vous et expliquez pourquoi vous souhaitez nous rejoindre." class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue">{{ old('motivation_letter') }}</textarea>
+                        <textarea id="motivation_letter" name="motivation_letter" rows="7" required minlength="{{ $motivationMin }}" maxlength="{{ $motivationMax }}" placeholder="Présente-toi et explique pourquoi tu souhaites nous rejoindre." class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue">{{ old('motivation_letter') }}</textarea>
                         <p class="mt-1 text-xs text-slate-500">{{ $motivationMin }} caractères minimum.</p>
                         @error('motivation_letter')<p class="mt-1 text-xs font-semibold text-rose-700">{{ $message }}</p>@enderror
                     </div>
 
                     @if($missingCv !== [])
                         <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900">
-                            <p class="font-semibold">Votre CV est incomplet.</p>
-                            <p class="mt-1">Ajoutez dans votre profil : {{ implode(', ', $missingCv) }}.</p>
+                            <p class="font-semibold">Ton CV est incomplet.</p>
+                            <p class="mt-1">Ajoute dans ton profil : {{ implode(', ', $missingCv) }}.</p>
                             <a href="{{ route('profile.show') }}" class="mt-2 inline-block font-semibold text-tlink-blue underline">Compléter mon CV</a>
                         </div>
                     @else
-                        <p class="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Votre CV est complet : il sera transmis avec votre demande. <a href="{{ route('profile.show') }}" class="font-semibold underline">Le consulter</a></p>
+                        <p class="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Ton CV est complet : il sera transmis avec ta demande. <a href="{{ route('profile.show') }}" class="font-semibold underline">Le consulter</a></p>
                     @endif
                     @error('cv')<p class="text-xs font-semibold text-rose-700">{{ $message }}</p>@enderror
                     @error('membership')<p class="text-xs font-semibold text-rose-700">{{ $message }}</p>@enderror
 
                     <button type="submit" @disabled($missingCv !== []) class="w-full rounded-xl bg-tlink-blue px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Envoyer ma demande</button>
-                    <p class="text-xs text-slate-500">Vous serez prévenu(e) dans vos notifications dès que votre demande sera traitée.</p>
+                    <p class="text-xs text-slate-500">Tu seras prévenu(e) dans tes notifications dès que ta demande sera traitée.</p>
                 </form>
             </dialog>
         </div>
@@ -111,7 +111,7 @@
         <div>
             <label for="past-position" class="text-sm font-semibold text-slate-700">Poste de membre</label>
             <select id="past-position" name="position_id" disabled class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue disabled:bg-slate-50 disabled:text-slate-400">
-                <option value="">Choisissez d’abord la partie…</option>
+                <option value="">Choisis d’abord la partie…</option>
             </select>
             <p class="mt-1 text-xs text-slate-500">Les postes disponibles se chargent après le choix de la partie.</p>
             @if($pastBag->has('position_id'))<p class="mt-1 text-xs font-semibold text-rose-700">{{ $pastBag->first('position_id') }}</p>@endif
@@ -135,7 +135,7 @@
         var position = document.getElementById('past-position');
         var idInput = document.getElementById('past-mandate-id');
         var label = document.getElementById('past-mandate-label');
-        var placeholder = 'Choisissez d’abord la partie…';
+        var placeholder = 'Choisis d’abord la partie…';
 
         function setOptions(text, disabled) {
             position.innerHTML = '';

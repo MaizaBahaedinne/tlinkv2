@@ -6,6 +6,7 @@ use App\Models\AppNotification;
 use App\Models\Badge;
 use App\Models\User;
 use App\Models\UserBadge;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
@@ -20,7 +21,7 @@ final class GamificationEngine
     /**
      * Avancement d'un membre sur tous les badges actifs.
      *
-     * @return array<int, array{badge: Badge, earned: bool, awarded_at: ?\Illuminate\Support\Carbon, percent: int, done: int, total: int, missions: array<int, array<string, mixed>>}>
+     * @return array<int, array{badge: Badge, earned: bool, awarded_at: ?Carbon, percent: int, done: int, total: int, missions: array<int, array<string, mixed>>}>
      */
     public static function progress(int $userId): array
     {
@@ -227,7 +228,7 @@ final class GamificationEngine
             'user_id' => $userId,
             'type' => 'badge.awarded',
             'title' => 'Nouveau badge : '.$badge->name,
-            'body' => 'Bravo, vous avez obtenu le badge '.$badge->tierLabel().' « '.$badge->name.' ».',
+            'body' => 'Bravo, tu as obtenu le badge '.$badge->tierLabel().' « '.$badge->name.' ».',
             'data' => ['badge_id' => $badge->id, 'tier' => $badge->tier],
         ]);
     }

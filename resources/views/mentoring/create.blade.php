@@ -7,7 +7,7 @@
     <div class="app-container space-y-5 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Nouvelle demande</h1>
-            <p class="text-sm text-slate-600">Seuls les managers mentors et le mentor qui vous accompagnera peuvent lire votre demande.</p>
+            <p class="text-sm text-slate-600">Seuls les managers mentors et le mentor qui t’accompagnera peuvent lire ta demande.</p>
         </div>
 
         @include('mentoring.partials.tabs')
@@ -53,7 +53,7 @@
                 </div>
                 <div>
                     <label for="collective_name" class="text-sm font-semibold text-slate-700">Nom du collectif</label>
-                    <input id="collective_name" type="text" name="collective_name" value="{{ old('collective_name') }}" maxlength="160" placeholder="Si ce n’est pas l’un de vos clubs" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue">
+                    <input id="collective_name" type="text" name="collective_name" value="{{ old('collective_name') }}" maxlength="160" placeholder="Si ce n’est pas l’un de tes clubs" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue">
                 </div>
             </div>
 
@@ -73,8 +73,8 @@
             </div>
 
             <div>
-                <label for="description" class="text-sm font-semibold text-slate-700">Décrivez la situation</label>
-                <textarea id="description" name="description" rows="8" maxlength="{{ \App\Support\Mentoring\Mentoring::MAX_TEXT }}" required placeholder="Contexte, personnes ou équipes concernées, ce qui s’est passé, ce que vous avez déjà essayé, ce que vous attendez d’un mentor…" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm leading-relaxed outline-none focus:border-tlink-blue">{{ old('description') }}</textarea>
+                <label for="description" class="text-sm font-semibold text-slate-700">Décris la situation</label>
+                <textarea id="description" name="description" rows="8" maxlength="{{ \App\Support\Mentoring\Mentoring::MAX_TEXT }}" required placeholder="Contexte, personnes ou équipes concernées, ce qui s’est passé, ce que tu as déjà essayé, ce que tu attends d’un mentor…" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm leading-relaxed outline-none focus:border-tlink-blue">{{ old('description') }}</textarea>
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-3">

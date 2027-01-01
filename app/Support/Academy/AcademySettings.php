@@ -23,7 +23,7 @@ final class AcademySettings
         // Clé du prestataire de paiement (voir PaymentGateways).
         'gateway' => 'manual',
         // Consignes affichées au membre qui paie hors ligne (virement, espèces, etc.).
-        'manual_instructions' => "Réglez par virement ou en espèces auprès de l'équipe Tunivisions, en indiquant la référence de votre commande. Votre accès est activé dès que le paiement est validé.",
+        'manual_instructions' => "Règle par virement ou en espèces auprès de l'équipe Tunivisions, en indiquant la référence de ta commande. Ton accès est activé dès que le paiement est validé.",
         'contact_email' => '',
         // Certificat : logo du projet, signataires (nom, fonction, image de signature) — fichiers sur le disque public.
         'logo_path' => '',

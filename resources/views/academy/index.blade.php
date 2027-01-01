@@ -9,7 +9,7 @@
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 class="font-display text-2xl font-semibold text-slate-900">{{ $name }}</h1>
-                    <p class="mt-1 text-sm text-slate-600">Apprenez à votre rythme : chaque leçon vous rapporte des points, chaque module et chaque cours des badges.</p>
+                    <p class="mt-1 text-sm text-slate-600">Apprends à ton rythme : chaque leçon te rapporte des points, chaque module et chaque cours des badges.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center">

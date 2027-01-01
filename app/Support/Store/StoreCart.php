@@ -6,6 +6,7 @@ use App\Models\StoreCartItem;
 use App\Models\StorePack;
 use App\Models\StoreVariant;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /** Panier d'un membre : lignes (article ou pack), contrôle de stock et total. */
@@ -89,7 +90,7 @@ final class StoreCart
     }
 
     /**
-     * @param array<int|string, mixed> $choices variante choisie par ligne du pack (id de ligne => id de variante)
+     * @param  array<int|string, mixed>  $choices  variante choisie par ligne du pack (id de ligne => id de variante)
      */
     public static function addPack(User $user, StorePack $pack, int $quantity, array $choices): void
     {
@@ -106,7 +107,7 @@ final class StoreCart
             $variant = StoreVariant::query()->where('product_id', $packItem->product_id)->where('is_active', true)->find($variantId);
 
             if ($variant === null || ! $packItem->product?->is_active) {
-                throw ValidationException::withMessages(['choices' => 'Choisissez la couleur et la taille de chaque article du pack ('.$packItem->product?->name.').']);
+                throw ValidationException::withMessages(['choices' => 'Choisis la couleur et la taille de chaque article du pack ('.$packItem->product?->name.').']);
             }
 
             $selection[(string) $packItem->id] = $variant->id;
@@ -169,7 +170,7 @@ final class StoreCart
     }
 
     /**
-     * @param array<int|string, int> $selection
+     * @param  array<int|string, int>  $selection
      */
     private static function stockIssue(StorePack $pack, array $selection, int $quantity): ?string
     {
@@ -229,7 +230,7 @@ final class StoreCart
     }
 
     /**
-     * @param \Illuminate\Support\Collection<int, StoreVariant> $variants
+     * @param  Collection<int, StoreVariant>  $variants
      * @return array<string, mixed>
      */
     private static function packLine(StoreCartItem $item, ?StorePack $pack, $variants): array

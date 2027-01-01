@@ -27,7 +27,7 @@ class StoreOrderController extends Controller
         }
 
         if (! $cart['ok']) {
-            return redirect()->route('store.cart.index')->withErrors(['cart' => 'Ajustez les articles signalés avant de commander.']);
+            return redirect()->route('store.cart.index')->withErrors(['cart' => 'Ajuste les articles signalés avant de commander.']);
         }
 
         return view('store.checkout', [
@@ -86,7 +86,7 @@ class StoreOrderController extends Controller
 
         // Le membre n'annule que tant que la boutique n'a pas confirmé la commande.
         if ($order->status !== 'pending' || ! StoreOrders::cancel($order, $request->user())) {
-            return back()->withErrors(['order' => 'Cette commande est déjà prise en charge : contactez la boutique pour l’annuler.']);
+            return back()->withErrors(['order' => 'Cette commande est déjà prise en charge : contacte la boutique pour l’annuler.']);
         }
 
         return back()->with('status', 'Commande annulée.');
@@ -106,7 +106,7 @@ class StoreOrderController extends Controller
 
         $return = StoreReturns::request($request->user(), $order, $data['quantities'], $data['reason'], $data['details'] ?? null, $data['resolution']);
 
-        return back()->with('status', 'Demande de retour '.$return->reference.' envoyée : nous revenons vers vous rapidement.');
+        return back()->with('status', 'Demande de retour '.$return->reference.' envoyée : nous revenons vers toi rapidement.');
     }
 
     private function authorizeOrder(Request $request, StoreOrder $order): void

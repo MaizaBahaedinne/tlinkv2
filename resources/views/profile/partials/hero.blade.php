@@ -10,7 +10,7 @@
         <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent"></div>
         @if($editable)
             <button type="button" class="absolute right-4 top-4 inline-flex items-center gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-slate-800 shadow-soft hover:bg-white" onclick="openMediaModal('cover')">
-                <i class="fa-solid fa-camera"></i> Modifier la cover
+                <i class="fa-solid fa-camera"></i> Modifier la couverture
             </button>
         @endif
     </div>
@@ -32,7 +32,7 @@
                 @endif
             </div>
 
-            <div class="min-w-0 flex-1 sm:pb-1">
+            <div class="min-w-0 flex-1 sm:pb-1 sm:pt-5">
                 @php
                     $isVerified = $profile?->identity_verified_at !== null;
                     $verification = $editable && ! $isVerified ? \App\Support\IdentityVerifications::latestFor($person) : null;
@@ -47,7 +47,7 @@
                         <a href="{{ route('profile.verification') }}" class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Vérifier mon profil</a>
                     @endif
                 </div>
-                <p class="mt-1 text-sm text-slate-600">{{ $profile->headline ?: ($editable ? 'Ajoutez un titre professionnel impactant.' : 'Membre Tunivisions') }}</p>
+                <p class="mt-1 text-sm text-slate-600">{{ $profile->headline ?: ($editable ? 'Ajoute un titre professionnel impactant.' : 'Membre Tunivisions') }}</p>
                 @if($editable)
                     <p class="mt-1 truncate text-xs text-slate-500"><i class="fa-regular fa-envelope mr-1"></i>{{ $person->email }}</p>
                 @endif
@@ -72,7 +72,7 @@
 </section>
 
 <nav class="sticky top-2 z-20 -mx-1 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-soft backdrop-blur" aria-label="Sections du profil">
-    @foreach([['apropos', 'A propos', 'fa-regular fa-address-card'], ['badges', 'Badges', 'fa-solid fa-medal'], ['parcours', 'Parcours', 'fa-solid fa-route'], ['activite', 'Activité', 'fa-regular fa-newspaper']] as [$anchor, $text, $icon])
+    @foreach([['apropos', 'À propos', 'fa-regular fa-address-card'], ['badges', 'Badges', 'fa-solid fa-medal'], ['parcours', 'Parcours', 'fa-solid fa-route'], ['activite', 'Activité', 'fa-regular fa-newspaper']] as [$anchor, $text, $icon])
         <a href="#{{ $anchor }}" class="inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-rose-50 hover:text-tlink-blue"><i class="{{ $icon }} text-xs"></i>{{ $text }}</a>
     @endforeach
 </nav>

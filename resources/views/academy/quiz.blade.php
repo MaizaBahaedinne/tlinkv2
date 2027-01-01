@@ -14,8 +14,8 @@
 
             <ul class="space-y-1 text-sm text-slate-700">
                 <li><i class="fa-solid fa-shuffle mr-2 text-slate-400" aria-hidden="true"></i>{{ $quiz->drawSize($questionCount) }} question(s) dans un ordre aléatoire, réponses mélangées à chaque tentative.</li>
-                <li><i class="fa-solid fa-bullseye mr-2 text-slate-400" aria-hidden="true"></i>Score minimal pour réussir : {{ $quiz->pass_percent }} %. Votre niveau est évalué d’après votre score.</li>
-                <li><i class="fa-solid fa-rotate-right mr-2 text-slate-400" aria-hidden="true"></i>Vous pouvez recommencer autant de fois que nécessaire.</li>
+                <li><i class="fa-solid fa-bullseye mr-2 text-slate-400" aria-hidden="true"></i>Score minimal pour réussir : {{ $quiz->pass_percent }} %. Ton niveau est évalué d’après ton score.</li>
+                <li><i class="fa-solid fa-rotate-right mr-2 text-slate-400" aria-hidden="true"></i>Tu peux recommencer autant de fois que nécessaire.</li>
             </ul>
 
             @if($passed)
@@ -36,7 +36,7 @@
 
         @if($attempts->isNotEmpty())
             <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
-                <h2 class="font-display text-lg font-semibold text-slate-900">Vos dernières tentatives</h2>
+                <h2 class="font-display text-lg font-semibold text-slate-900">Tes dernières tentatives</h2>
                 <ul class="mt-2 divide-y divide-slate-100 text-sm">
                     @foreach($attempts as $past)
                         <li class="flex items-center justify-between gap-3 py-2">

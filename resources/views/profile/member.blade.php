@@ -28,7 +28,7 @@
             <div class="space-y-4 lg:col-span-8">
                 @if($profile->bio)
                     <section id="apropos" class="scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
-                        <h2 class="font-display text-xl font-semibold text-slate-900">A propos</h2>
+                        <h2 class="font-display text-xl font-semibold text-slate-900">À propos</h2>
                         <p class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $profile->bio }}</p>
                     </section>
                 @endif

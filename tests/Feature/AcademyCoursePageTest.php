@@ -43,7 +43,7 @@ class AcademyCoursePageTest extends TestCase
             ->assertSee('À propos de cette formation')->assertSee('Présentation détaillée.')
             ->assertSee('Objectifs de la formation')->assertSee('Comprendre la charte')->assertSee('Connaître les valeurs')
             ->assertSee('Prérequis')->assertSee('À qui s’adresse cette formation')
-            ->assertSee('Votre formateur')->assertSee('Amel Ben Salah')->assertSee('Directrice de la formation')->assertSee('Vingt ans d’expérience.')
+            ->assertSee('Ton formateur')->assertSee('Amel Ben Salah')->assertSee('Directrice de la formation')->assertSee('Vingt ans d’expérience.')
             ->assertSee('Informations')->assertSee('1 h 30')->assertSee('Avis des apprenants')->assertSee('Aucun avis pour le moment.');
     }
 
@@ -53,7 +53,7 @@ class AcademyCoursePageTest extends TestCase
         $this->course(['objectives' => null, 'prerequisites' => null, 'audience' => null, 'instructor_name' => null, 'description' => null]);
 
         $this->actingAs($user)->get('/academy/cours/charte-tunivisions')->assertOk()
-            ->assertDontSee('Objectifs de la formation')->assertDontSee('Prérequis')->assertDontSee('Votre formateur')->assertDontSee('À propos de cette formation');
+            ->assertDontSee('Objectifs de la formation')->assertDontSee('Prérequis')->assertDontSee('Ton formateur')->assertDontSee('À propos de cette formation');
     }
 
     public function test_only_enrolled_members_review_once_and_can_edit(): void

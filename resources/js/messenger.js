@@ -296,7 +296,7 @@ import { connectRealtime } from './messenger-realtime.js';
         if (mode() !== 'group') { event.preventDefault(); return; }
         if (!$('mg-title').value.trim() || !Object.keys(selected).length) {
             event.preventDefault();
-            dialogError.textContent = 'Donnez un nom au groupe et choisissez au moins un membre.';
+            dialogError.textContent = 'Donne un nom au groupe et choisis au moins un membre.';
             dialogError.hidden = false;
         }
     });
@@ -422,7 +422,7 @@ import { connectRealtime } from './messenger-realtime.js';
         }
 
         if (!messages.length) {
-            box.appendChild(el('p', 'py-10 text-center text-sm text-slate-400', 'Aucun message. Dites bonjour !'));
+            box.appendChild(el('p', 'py-10 text-center text-sm text-slate-400', 'Aucun message. Dis bonjour !'));
         }
 
         var day = null;
@@ -493,7 +493,7 @@ import { connectRealtime } from './messenger-realtime.js';
                 menuItem('Débloquer ce membre', 'fa-solid fa-lock-open', function () { submitForm(withId(cfg.urlBlock, meta.other_id), 'DELETE'); });
             } else {
                 menuItem('Bloquer ce membre', 'fa-solid fa-ban', function () {
-                    if (window.confirm('Bloquer ce membre ? Il ne pourra plus vous écrire.')) { submitForm(withId(cfg.urlBlock, meta.other_id), 'POST'); }
+                    if (window.confirm('Bloquer ce membre ? Il ne pourra plus t’écrire.')) { submitForm(withId(cfg.urlBlock, meta.other_id), 'POST'); }
                 }, true);
             }
         } else if (meta.type === 'group') {
@@ -677,7 +677,7 @@ import { connectRealtime } from './messenger-realtime.js';
             if (!result.ok) {
                 var errors = result.data && result.data.errors;
                 var first = errors ? (errors.body || errors.image || errors.audio || errors.audio_seconds || [])[0] : null;
-                showError(first || (result.data && result.data.message) || 'Envoi impossible, réessayez.');
+                showError(first || (result.data && result.data.message) || 'Envoi impossible, réessaie.');
                 return;
             }
             if (done) { done(); }
@@ -689,7 +689,7 @@ import { connectRealtime } from './messenger-realtime.js';
             input.focus();
         }).catch(function () {
             sendButton.disabled = false;
-            showError('Connexion indisponible, réessayez.');
+            showError('Connexion indisponible, réessaie.');
         });
     }
 

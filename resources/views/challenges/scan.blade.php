@@ -12,14 +12,14 @@
                 <span class="flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-600"><i class="fa-solid fa-qrcode text-xl" aria-hidden="true"></i></span>
                 <div>
                     <h1 class="font-display text-2xl font-semibold text-slate-900">Scanner un QR code</h1>
-                    <p class="text-sm text-slate-600">Validez votre présence à une activité de club.</p>
+                    <p class="text-sm text-slate-600">Valide ta présence à une activité de club.</p>
                 </div>
             </div>
 
             <ol class="mt-5 list-decimal space-y-1 rounded-2xl bg-slate-50 p-4 ps-9 text-sm text-slate-700">
-                <li>Soyez inscrit à l’activité.</li>
-                <li>Ouvrez la caméra et visez le QR code affiché par les organisateurs.</li>
-                <li>Remplissez le formulaire d’avis : l’envoi valide votre participation.</li>
+                <li>Sois inscrit à l’activité.</li>
+                <li>Ouvre la caméra et vise le QR code affiché par les organisateurs.</li>
+                <li>Remplis le formulaire d’avis : l’envoi valide ta participation.</li>
             </ol>
 
             <div data-scanner-frame class="relative mt-5 hidden overflow-hidden rounded-2xl bg-black">

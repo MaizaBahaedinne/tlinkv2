@@ -12,8 +12,8 @@
 
     <main class="app-container max-w-3xl py-6">
         <div>
-            <h1 class="font-display text-2xl font-semibold text-tlink-blue">Bienvenue {{ $user->first_name }}, finalisons votre intégration</h1>
-            <p class="mt-1 text-sm text-slate-600">Ces étapes se suivent dans l’ordre. Dernière étape : vous demandez à rejoindre {{ $user->member_origin === 'alumni' ? 'une entité, un club ou un poste' : 'un club' }} pour le mandat en cours, et l’application s’ouvre dès que l’un de vos supérieurs valide votre demande.</p>
+            <h1 class="font-display text-2xl font-semibold text-tlink-blue">Bienvenue {{ $user->first_name }}, finalisons ton intégration</h1>
+            <p class="mt-1 text-sm text-slate-600">Ces étapes se suivent dans l’ordre. Dernière étape : tu demandes à rejoindre {{ $user->member_origin === 'alumni' ? 'une entité, un club ou un poste' : 'un club' }} pour le mandat en cours, et l’application s’ouvre dès que l’un de tes supérieurs valide ta demande.</p>
         </div>
 
         <ol class="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Étapes">
@@ -50,8 +50,8 @@
 
         <section class="mt-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
             @if($step === 'email')
-                <h2 class="font-display text-lg font-semibold text-slate-900">Confirmez votre adresse e-mail</h2>
-                <p class="mt-1 text-sm text-slate-600">Un code à 6 chiffres a été envoyé à <strong>{{ $user->email }}</strong>. Saisissez-le ci-dessous : il est valable {{ \App\Support\EmailVerificationCodes::VALID_MINUTES }} minutes (pensez à vérifier vos courriers indésirables).</p>
+                <h2 class="font-display text-lg font-semibold text-slate-900">Confirme ton adresse e-mail</h2>
+                <p class="mt-1 text-sm text-slate-600">Un code à 6 chiffres a été envoyé à <strong>{{ $user->email }}</strong>. Saisis-le ci-dessous : il est valable {{ \App\Support\EmailVerificationCodes::VALID_MINUTES }} minutes (pense à vérifier tes courriers indésirables).</p>
 
                 <form method="post" action="{{ route('verification.verify') }}" class="mt-4">
                     @csrf
@@ -70,7 +70,7 @@
 
                 <form method="post" action="{{ route('integration.email') }}" class="mt-6 border-t border-slate-100 pt-5">
                     @csrf
-                    <label for="email" class="text-sm font-semibold text-slate-700">Mauvaise adresse ? Corrigez-la</label>
+                    <label for="email" class="text-sm font-semibold text-slate-700">Mauvaise adresse ? Corrige-la</label>
                     <div class="mt-1 flex flex-wrap gap-2">
                         <input id="email" name="email" type="email" required maxlength="255" value="{{ old('email', $user->email) }}" class="{{ $fieldClass }} sm:max-w-sm">
                         <button type="submit" class="rounded-xl border border-slate-200 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Mettre à jour</button>
@@ -80,12 +80,12 @@
 
             @elseif($step === 'info_session')
                 <h2 class="font-display text-lg font-semibold text-slate-900">Session d’information obligatoire</h2>
-                <p class="mt-1 text-sm text-slate-600">Regardez la vidéo de présentation de la Fondation puis réussissez le quiz pour valider votre compte.</p>
+                <p class="mt-1 text-sm text-slate-600">Regarde la vidéo de présentation de la Fondation puis réussis le quiz pour valider ton compte.</p>
                 <a href="{{ route('info-session.show') }}" class="{{ $buttonClass }} mt-5 inline-block">Commencer la session</a>
 
             @elseif($step === 'history')
                 <h2 class="font-display text-lg font-semibold text-slate-900">Ancien ou nouveau membre ?</h2>
-                <p class="mt-1 text-sm text-slate-600">Dites-nous si vous avez déjà fait partie du réseau. Les anciens membres reconstituent leur historique sur les mandats précédents ; le mandat en cours se traite à la dernière étape.</p>
+                <p class="mt-1 text-sm text-slate-600">Dis-nous si tu as déjà fait partie du réseau. Les anciens membres reconstituent leur historique sur les mandats précédents ; le mandat en cours se traite à la dernière étape.</p>
                 <a href="{{ route('onboarding.history') }}" class="{{ $buttonClass }} mt-5 inline-block">Répondre</a>
 
             @elseif($step === 'profile')
@@ -98,8 +98,8 @@
                     $gender = old('gender', $profile?->gender);
                     $inputClass = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-tlink-blue';
                 @endphp
-                <h2 class="font-display text-lg font-semibold text-slate-900">Complétez votre profil</h2>
-                <p class="mt-1 text-sm text-slate-600">Tout se fait ici, sans quitter l’intégration. Les expériences professionnelles et associatives sont facultatives : vous pourrez les ajouter plus tard.</p>
+                <h2 class="font-display text-lg font-semibold text-slate-900">Complète ton profil</h2>
+                <p class="mt-1 text-sm text-slate-600">Tout se fait ici, sans quitter l’intégration. Les expériences professionnelles et associatives sont facultatives : tu pourras les ajouter plus tard.</p>
 
                 @if($missingProfile !== [])
                     <p class="mt-3 text-sm font-semibold text-slate-700">Il reste à renseigner :</p>
@@ -117,7 +117,7 @@
                         <legend class="text-sm font-semibold text-slate-900">Photo de profil *</legend>
                         <div class="flex flex-wrap items-center gap-4">
                             @if($profile?->photo_path)
-                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profile->photo_path) }}" alt="Votre photo actuelle" class="h-16 w-16 rounded-full object-cover">
+                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($profile->photo_path) }}" alt="Ta photo actuelle" class="h-16 w-16 rounded-full object-cover">
                             @endif
                             <input type="file" name="avatar" accept="image/*" class="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold">
                         </div>
@@ -182,7 +182,7 @@
                                         @endforeach
                                     </select>
                                     <input name="educations[{{ $i }}][diploma_name]" value="{{ $row['diploma_name'] ?? '' }}" maxlength="180" placeholder="Nom du diplôme" class="{{ $inputClass }}">
-                                    <input name="educations[{{ $i }}][school]" value="{{ $row['school'] ?? '' }}" maxlength="180" list="school-options" autocomplete="off" placeholder="École (choisissez dans la liste)" class="{{ $inputClass }} sm:col-span-2">
+                                    <input name="educations[{{ $i }}][school]" value="{{ $row['school'] ?? '' }}" maxlength="180" list="school-options" autocomplete="off" placeholder="École (choisis dans la liste)" class="{{ $inputClass }} sm:col-span-2">
                                     <input type="date" name="educations[{{ $i }}][start_date]" value="{{ $row['start_date'] ?? '' }}" class="{{ $inputClass }}" aria-label="Début">
                                     <input type="date" name="educations[{{ $i }}][end_date]" value="{{ $row['end_date'] ?? '' }}" class="{{ $inputClass }}" aria-label="Fin">
                                 </div>
@@ -226,7 +226,7 @@
                                 @foreach($degrees as $degree)<option value="{{ $degree }}">{{ ucfirst($degree) }}</option>@endforeach
                             </select>
                             <input name="educations[__INDEX__][diploma_name]" maxlength="180" placeholder="Nom du diplôme" class="{{ $inputClass }}">
-                            <input name="educations[__INDEX__][school]" maxlength="180" list="school-options" autocomplete="off" placeholder="École (choisissez dans la liste)" class="{{ $inputClass }} sm:col-span-2">
+                            <input name="educations[__INDEX__][school]" maxlength="180" list="school-options" autocomplete="off" placeholder="École (choisis dans la liste)" class="{{ $inputClass }} sm:col-span-2">
                             <input type="date" name="educations[__INDEX__][start_date]" class="{{ $inputClass }}" aria-label="Début">
                             <input type="date" name="educations[__INDEX__][end_date]" class="{{ $inputClass }}" aria-label="Fin">
                         </div>
@@ -253,8 +253,8 @@
                     $country = old('status_country', $profile?->status_country);
                     $companyName = old('company_name', $statusCompany?->name);
                 @endphp
-                <h2 class="font-display text-lg font-semibold text-slate-900">Votre statut actuel</h2>
-                <p class="mt-1 text-sm text-slate-600">Une information essentielle pour mieux connaître nos membres. Vous pourrez la mettre à jour plus tard.</p>
+                <h2 class="font-display text-lg font-semibold text-slate-900">Ton statut actuel</h2>
+                <p class="mt-1 text-sm text-slate-600">Une information essentielle pour mieux connaître nos membres. Tu pourras la mettre à jour plus tard.</p>
 
                 <form id="status-form" method="post" action="{{ route('integration.status') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
                     @csrf
@@ -295,7 +295,7 @@
                     </div>
 
                     <div data-kind="diaspora" class="hidden">
-                        <label for="status_country" class="text-sm font-semibold text-slate-700">Dans quel pays vivez-vous ? *</label>
+                        <label for="status_country" class="text-sm font-semibold text-slate-700">Dans quel pays vis-tu ? *</label>
                         <select id="status_country" name="status_country" class="{{ $inputClass }} mt-1">
                             <option value="">Choisir…</option>
                             @foreach($countries as $name)
@@ -305,7 +305,7 @@
                     </div>
 
                     <div data-kind="entrepreneur" class="hidden space-y-3 rounded-xl border border-slate-200 p-4">
-                        <p class="text-sm text-slate-600">Votre société est ajoutée à notre base avec l’étiquette « membre Tunivisions » et à votre profil comme expérience.</p>
+                        <p class="text-sm text-slate-600">Ta société est ajoutée à notre base avec l’étiquette « membre Tunivisions » et à ton profil comme expérience.</p>
                         <div>
                             <label for="company_name" class="text-sm font-semibold text-slate-700">Nom de la société *</label>
                             <input id="company_name" name="company_name" value="{{ $companyName }}" maxlength="160" list="company-options" autocomplete="off" class="{{ $inputClass }} mt-1">
@@ -349,30 +349,30 @@
                                 {{ $placement['membership']->position ? 'Candidature au poste « '.$placement['membership']->position->title.' »' : 'Demande d’adhésion' }}
                                 — {{ $placement['membership']->node?->title ?? \App\Support\OrgScopes::label($placement['membership']->scope) }}
                             </p>
-                            <p class="mt-1">En attente de validation{{ $placement['reviewer'] ? ' par '.$placement['reviewer']->name : '' }}. Vous serez notifié(e) dès la décision ; l’application s’ouvrira alors automatiquement.</p>
+                            <p class="mt-1">En attente de validation{{ $placement['reviewer'] ? ' par '.$placement['reviewer']->name : '' }}. Tu seras notifié(e) dès la décision ; l’application s’ouvrira alors automatiquement.</p>
                             <form method="post" action="{{ route('memberships.destroy', $placement['membership']) }}" class="mt-3" onsubmit="return confirm('Retirer cette demande ?');">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-sm font-semibold text-rose-700 hover:underline">Retirer ma demande</button>
                             </form>
                         @else
-                            <p class="font-semibold">Votre candidature par lien d’inscription est en cours d’examen.</p>
+                            <p class="font-semibold">Ta candidature par lien d’inscription est en cours d’examen.</p>
                             <p class="mt-1">L’application s’ouvrira dès qu’elle sera approuvée.</p>
                         @endif
                     </div>
                 @else
                     @if($placement['state'] === 'rejected')
                         <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                            <p class="font-semibold">Votre dernière demande a été refusée.</p>
+                            <p class="font-semibold">Ta dernière demande a été refusée.</p>
                             @if($placement['membership']?->rejection_reason)<p class="mt-1">Motif : {{ $placement['membership']->rejection_reason }}</p>@endif
-                            <p class="mt-1">Vous pouvez en envoyer une nouvelle.</p>
+                            <p class="mt-1">Tu peux en envoyer une nouvelle.</p>
                         </div>
                     @endif
 
                     @if($isAlumni)
-                        <p class="mt-2 text-sm text-slate-600">En tant qu’ancien membre, vous pouvez rejoindre un club ou une entité, et candidater à un poste. Votre demande sera examinée et validée par l’un de vos supérieurs.</p>
+                        <p class="mt-2 text-sm text-slate-600">En tant qu’ancien membre, tu peux rejoindre un club ou une entité, et candidater à un poste. Ta demande sera examinée et validée par l’un de tes supérieurs.</p>
                     @else
-                        <p class="mt-2 text-sm text-slate-600">En tant que nouveau membre, vous rejoignez un club pour ce mandat. Votre demande sera examinée par l’un de vos supérieurs ; les postes dans les entités sont réservés aux anciens membres.</p>
+                        <p class="mt-2 text-sm text-slate-600">En tant que nouveau membre, tu rejoins un club pour ce mandat. Ta demande sera examinée par l’un de tes supérieurs ; les postes dans les entités sont réservés aux anciens membres.</p>
                     @endif
 
                     @php
@@ -399,9 +399,9 @@
                         </div>
 
                         <div>
-                            <label for="club" class="text-sm font-semibold text-slate-700">2. Club @if($isAlumni)<span class="font-normal text-slate-400">(facultatif : sans club, vous rejoignez l’entité)</span>@endif</label>
+                            <label for="club" class="text-sm font-semibold text-slate-700">2. Club @if($isAlumni)<span class="font-normal text-slate-400">(facultatif : sans club, tu rejoins l’entité)</span>@endif</label>
                             <select id="club" disabled class="{{ $fieldClass }} disabled:bg-slate-50 disabled:text-slate-400">
-                                <option value="">Choisissez d’abord une entité</option>
+                                <option value="">Choisis d’abord une entité</option>
                             </select>
                             @error('target')<p class="mt-1 text-sm font-semibold text-rose-700">{{ $message }}</p>@enderror
                         </div>
@@ -410,7 +410,7 @@
                         <div>
                             <label for="position_id" class="text-sm font-semibold text-slate-700">3. Poste visé <span class="font-normal text-slate-400">(facultatif : sans poste, simple adhésion)</span></label>
                             <select id="position_id" name="position_id" disabled data-old="{{ old('position_id') }}" class="{{ $fieldClass }} disabled:bg-slate-50 disabled:text-slate-400">
-                                <option value="">Choisissez d’abord une entité</option>
+                                <option value="">Choisis d’abord une entité</option>
                             </select>
                             <p id="position-hint" class="mt-1 hidden text-xs text-amber-700">Ce poste accorde des droits : seul un administrateur global peut l’attribuer.</p>
                             @error('position_id')<p class="mt-1 text-sm font-semibold text-rose-700">{{ $message }}</p>@enderror
@@ -436,7 +436,7 @@
         <div class="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-claim-box>
             <p>
                 <span class="font-semibold">Une demande ou une réclamation ?</span>
-                Poste ou club introuvable, information erronée, blocage dans votre intégration… merci de remplir le formulaire de demande / réclamation.
+                Poste ou club introuvable, information erronée, blocage dans ton intégration… merci de remplir le formulaire de demande / réclamation.
             </p>
             <a href="{{ route('site.contact', ['locale' => 'fr', 'subject' => 'Demande / réclamation — intégration']) }}" target="_blank" rel="noopener" class="mt-2 inline-block font-semibold text-tlink-blue hover:underline">Ouvrir le formulaire de demande / réclamation</a>
         </div>
@@ -498,7 +498,7 @@
 
         function fillClubs() {
             var list = clubs[entity.value] || [];
-            var label = !entity.value ? 'Choisissez d’abord une entité'
+            var label = !entity.value ? 'Choisis d’abord une entité'
                 : (list.length === 0 ? 'Aucun club disponible dans cette entité'
                 : (isAlumni ? 'Sans club (toute l’entité)' : 'Choisir un club…'));
 
@@ -524,7 +524,7 @@
             select.disabled = true;
 
             if (!target.value) {
-                select.innerHTML = '<option value="">Choisissez d’abord une entité</option>';
+                select.innerHTML = '<option value="">Choisis d’abord une entité</option>';
                 return;
             }
 

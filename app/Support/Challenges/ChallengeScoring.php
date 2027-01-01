@@ -109,7 +109,7 @@ final class ChallengeScoring
             $value = $points[$id] ?? null;
 
             if ($value === null || $value === '') {
-                $errors["points.$id"] = 'Notez ce critère.';
+                $errors["points.$id"] = 'Note ce critère.';
             } elseif (! is_numeric($value) || (float) $value < 0 || (float) $value > $criterion->max_points) {
                 $errors["points.$id"] = "La note doit être comprise entre 0 et {$criterion->max_points}.";
             }

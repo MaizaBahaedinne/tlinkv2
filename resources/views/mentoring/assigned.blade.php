@@ -7,12 +7,12 @@
     <div class="app-container space-y-5 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Mes accompagnements</h1>
-            <p class="text-sm text-slate-600">Les tickets qui vous sont confiés : démarrez l’accompagnement, échangez avec le demandeur et rédigez le REX.</p>
+            <p class="text-sm text-slate-600">Les tickets qui te sont confiés : démarre l’accompagnement, échange avec le demandeur et rédige le REX.</p>
         </div>
 
         @include('mentoring.partials.tabs')
 
-        @include('mentoring.partials.ticket-list', ['tickets' => $tickets, 'showRequester' => true, 'empty' => 'Aucun ticket ne vous est confié pour le moment.'])
+        @include('mentoring.partials.ticket-list', ['tickets' => $tickets, 'showRequester' => true, 'empty' => 'Aucun ticket ne t’est confié pour le moment.'])
     </div>
 </div>
 @endsection

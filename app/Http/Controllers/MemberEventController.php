@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EventBusStop;
 use App\Models\EventPayment;
 use App\Models\EventSession;
-use App\Models\EventBusStop;
 use App\Models\EventTransportBooking;
 use App\Models\FoundationEvent;
 use App\Support\Events\EventAccess;
@@ -90,8 +90,8 @@ class MemberEventController extends Controller
             'mode' => ['required', Rule::in(array_keys(EventTransportBooking::MODES))],
             'stop_id' => ['nullable', 'integer', 'required_if:mode,bus'],
         ], [
-            'region_id.required' => 'Choisissez votre région de départ.',
-            'stop_id.required_if' => 'Choisissez votre bus et votre point de départ.',
+            'region_id.required' => 'Choisis ta région de départ.',
+            'stop_id.required_if' => 'Choisis ton bus et ton point de départ.',
         ]);
 
         try {
@@ -100,7 +100,7 @@ class MemberEventController extends Controller
             return back()->withInput()->with('error', $exception->getMessage());
         }
 
-        return back()->with('status', 'Votre transport est enregistré.');
+        return back()->with('status', 'Ton transport est enregistré.');
     }
 
     public function register(Request $request, FoundationEvent $event, EventRegistrar $registrar): RedirectResponse
@@ -116,10 +116,10 @@ class MemberEventController extends Controller
         }
 
         $message = match ($registration->status) {
-            'confirmed' => 'Votre inscription est confirmée.',
-            'waitlisted' => 'L\'événement est complet : vous êtes sur liste d\'attente.',
+            'confirmed' => 'Ton inscription est confirmée.',
+            'waitlisted' => 'L\'événement est complet : tu es sur liste d\'attente.',
             default => (float) $registration->amount_due > 0
-                ? 'Inscription enregistrée. Réglez le montant dû pour la confirmer.'
+                ? 'Inscription enregistrée. Règle le montant dû pour la confirmer.'
                 : 'Inscription enregistrée, en attente de validation.',
         };
 
@@ -134,7 +134,7 @@ class MemberEventController extends Controller
             $registrar->cancel($registration);
         }
 
-        return back()->with('status', 'Votre inscription est annulée.');
+        return back()->with('status', 'Ton inscription est annulée.');
     }
 
     public function pay(Request $request, FoundationEvent $event, EventPayments $payments): RedirectResponse
@@ -168,7 +168,7 @@ class MemberEventController extends Controller
             return back()->with('error', $exception->getMessage());
         }
 
-        return back()->with('status', 'Vous êtes inscrit(e) à « '.$session->title.' ».');
+        return back()->with('status', 'Tu es inscrit(e) à « '.$session->title.' ».');
     }
 
     public function cancelSession(Request $request, FoundationEvent $event, EventSession $session, EventRegistrar $registrar): RedirectResponse

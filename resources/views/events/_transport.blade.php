@@ -25,13 +25,13 @@
                     <p class="mt-1 text-xs text-slate-600">Responsable(s) du bus : {{ $booking->bus->managers->map(fn ($manager) => $manager->user?->name)->filter()->implode(', ') }}</p>
                 @endif
             @elseif($booking->mode === 'bus')
-                <p class="mt-1">Point de départ : <strong>{{ $booking->point?->label() }}</strong>. Le bus qui vous prendra en charge vous sera communiqué par l’organisation.</p>
+                <p class="mt-1">Point de départ : <strong>{{ $booking->point?->label() }}</strong>. Le bus qui te prendra en charge te sera communiqué par l’organisation.</p>
             @else
-                <p class="mt-1">Vous venez avec votre propre véhicule (non pris en charge par l’organisation).</p>
+                <p class="mt-1">Tu viens avec ton propre véhicule (non pris en charge par l’organisation).</p>
             @endif
         </div>
     @else
-        <p class="mt-1 text-sm text-slate-600">Indiquez votre région de départ puis comment vous viendrez.</p>
+        <p class="mt-1 text-sm text-slate-600">Indique ta région de départ puis comment tu viendras.</p>
     @endif
 
     @if($locked)

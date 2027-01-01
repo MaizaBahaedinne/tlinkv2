@@ -70,7 +70,7 @@
                         @include('office.partials.post-tree', ['office' => $office])
                     @empty
                         <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5 text-sm text-slate-600">
-                            Vous n’occupez aucun poste dans l’organigramme pour le moment.
+                            Tu n’occupes aucun poste dans l’organigramme pour le moment.
                             <a href="{{ route('memberships.index') }}" class="font-semibold text-tlink-blue hover:underline">Candidater à un poste</a>
                         </div>
                     @endforelse

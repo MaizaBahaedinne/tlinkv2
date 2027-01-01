@@ -54,7 +54,7 @@
                     <p class="mt-1">{{ $mailbox->address }}</p>
                 </div>
             </div>
-            <p class="flex-none bg-amber-50 px-4 py-1.5 text-xs text-amber-800 sm:px-6"><i class="fa-solid fa-shield-halved mr-1" aria-hidden="true"></i> Les images distantes et les scripts sont bloqués pour votre sécurité.</p>
+            <p class="flex-none bg-amber-50 px-4 py-1.5 text-xs text-amber-800 sm:px-6"><i class="fa-solid fa-shield-halved mr-1" aria-hidden="true"></i> Les images distantes et les scripts sont bloqués pour ta sécurité.</p>
             <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="{{ $document }}" title="Contenu du message" class="min-h-[24rem] w-full flex-1 border-0 bg-white"></iframe>
             @if(! empty($message['attachments']))
                 <div class="flex-none border-t border-slate-100 px-4 py-3 sm:px-6">

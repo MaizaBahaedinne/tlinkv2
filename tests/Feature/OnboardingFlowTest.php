@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\ApprovalRequest;
+use App\Models\Company;
+use App\Models\Governorate;
 use App\Models\Mandate;
 use App\Models\Membership;
 use App\Models\OrgAssignment;
@@ -9,9 +12,14 @@ use App\Models\OrgNode;
 use App\Models\Profile;
 use App\Models\User;
 use App\Notifications\EmailVerificationCode;
+use App\Support\CurrentStatus;
 use App\Support\EmailVerificationCodes;
+use App\Support\Onboarding;
+use App\Support\ProfileCompleteness;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
 
@@ -22,9 +30,9 @@ class OnboardingFlowTest extends TestCase
 
     private const LETTER = 'Je souhaite rejoindre la Fondation pour contribuer activement à ses projets et à ses équipes.';
 
-    private function governorate(): \App\Models\Governorate
+    private function governorate(): Governorate
     {
-        return \App\Models\Governorate::query()->firstOrCreate(['slug' => 'tunis'], ['name' => 'Tunis', 'is_active' => true]);
+        return Governorate::query()->firstOrCreate(['slug' => 'tunis'], ['name' => 'Tunis', 'is_active' => true]);
     }
 
     private function completeProfile(User $user, bool $photo = true, bool $status = true): void
@@ -66,7 +74,7 @@ class OnboardingFlowTest extends TestCase
 
         $this->actingAs($user)->get('/feed')->assertRedirect(route('integration.show'));
         $this->actingAs($user)->get('/info-session')->assertRedirect(route('integration.show'));
-        $this->actingAs($user)->get('/integration')->assertOk()->assertSee('Confirmez votre adresse e-mail');
+        $this->actingAs($user)->get('/integration')->assertOk()->assertSee('Confirme ton adresse e-mail');
         $this->actingAs($user)->postJson('/posts', ['body' => 'x'])->assertForbidden();
     }
 
@@ -136,7 +144,7 @@ class OnboardingFlowTest extends TestCase
         $code = $this->sentCode($user);
 
         $this->travel(14)->minutes();
-        $this->assertSame(EmailVerificationCodes::INVALID, EmailVerificationCodes::check($user, '999999' === $code ? '888888' : '999999'));
+        $this->assertSame(EmailVerificationCodes::INVALID, EmailVerificationCodes::check($user, $code === '999999' ? '888888' : '999999'));
 
         $this->travel(2)->minutes();
         $this->actingAs($user)->post('/email/verifier', ['code' => $code])->assertSessionHasErrors('code');
@@ -239,8 +247,8 @@ class OnboardingFlowTest extends TestCase
             'educations' => [['school' => 'ISI']],
         ]]);
 
-        $missing = \App\Support\ProfileCompleteness::missing($user->fresh());
-        $this->assertSame(['votre genre', 'votre date de naissance', 'votre adresse', 'votre gouvernorat', 'votre délégation', 'votre page Facebook', 'vos compétences', 'vos langues'], $missing);
+        $missing = ProfileCompleteness::missing($user->fresh());
+        $this->assertSame(['ton genre', 'ta date de naissance', 'ton adresse', 'ton gouvernorat', 'ta délégation', 'ta page Facebook', 'tes compétences', 'tes langues'], $missing);
 
         $user->profile->update(['gender' => 'male', 'birth_date' => '1999-01-02', 'address' => 'Sfax', 'governorate_id' => $this->governorate()->id, 'delegation' => 'Sfax Ville', 'facebook_url' => 'https://facebook.com/x', 'privacy_settings' => [
             'educations' => [['school' => 'ISI']],
@@ -248,12 +256,12 @@ class OnboardingFlowTest extends TestCase
             'languages' => [['name' => 'Français', 'level' => 'natif']],
         ]]);
 
-        $this->assertSame([], \App\Support\ProfileCompleteness::missing($user->fresh()));
+        $this->assertSame([], ProfileCompleteness::missing($user->fresh()));
     }
 
     public function test_the_profile_is_filled_directly_on_the_integration_page(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('public');
         $governorate = $this->governorate();
         $user = User::factory()->inOnboarding()->create(['onboarding_completed_at' => now(), 'history_onboarding_at' => now(), 'member_origin' => 'new']);
 
@@ -262,7 +270,7 @@ class OnboardingFlowTest extends TestCase
             ->assertSee('name="governorate_id"', false)->assertSee('name="delegation"', false)->assertSee('<option value="'.$governorate->id.'"', false);
 
         $this->actingAs($user)->post('/integration/profil', [
-            'avatar' => \Illuminate\Http\UploadedFile::fake()->image('moi.jpg'),
+            'avatar' => UploadedFile::fake()->image('moi.jpg'),
             'gender' => 'female',
             'birth_date' => '2001-03-04',
             'address' => '5 avenue Habib Bourguiba, Tunis',
@@ -282,7 +290,7 @@ class OnboardingFlowTest extends TestCase
         $this->assertSame(['Laravel', 'Gestion de projet'], $profile->privacy_settings['skill_keywords']);
         $this->assertCount(1, $profile->privacy_settings['languages']);
         $this->assertNotNull($profile->photo_path);
-        $this->assertSame([], \App\Support\ProfileCompleteness::missing($user->fresh()));
+        $this->assertSame([], ProfileCompleteness::missing($user->fresh()));
     }
 
     public function test_the_inline_profile_requires_every_mandatory_field(): void
@@ -299,7 +307,7 @@ class OnboardingFlowTest extends TestCase
         $user = User::factory()->inOnboarding()->create(['onboarding_completed_at' => now(), 'history_onboarding_at' => now(), 'member_origin' => 'new']);
         $this->completeProfile($user, status: false);
 
-        $this->assertSame('status', \App\Support\Onboarding::current($user->fresh()));
+        $this->assertSame('status', Onboarding::current($user->fresh()));
         $this->actingAs($user)->get('/adhesions')->assertRedirect(route('integration.show'));
 
         $html = $this->actingAs($user)->get('/integration')->assertOk()
@@ -309,7 +317,7 @@ class OnboardingFlowTest extends TestCase
         $this->assertStringContainsString('data-step="placement" data-state="pending"', $html);
 
         $this->actingAs($user)->post('/integration/statut', ['status_kind' => 'job_seeker'])->assertRedirect(route('integration.show'))->assertSessionHasNoErrors();
-        $this->assertSame('placement', \App\Support\Onboarding::current($user->fresh()));
+        $this->assertSame('placement', Onboarding::current($user->fresh()));
     }
 
     public function test_each_status_asks_for_its_own_details(): void
@@ -343,7 +351,7 @@ class OnboardingFlowTest extends TestCase
 
     public function test_countries_are_listed_alphabetically_without_tunisia(): void
     {
-        $countries = \App\Support\CurrentStatus::countries();
+        $countries = CurrentStatus::countries();
 
         $this->assertNotContains('Tunisie', $countries);
         $this->assertContains('France', $countries);
@@ -354,7 +362,7 @@ class OnboardingFlowTest extends TestCase
 
     public function test_an_entrepreneur_adds_a_tagged_company_with_logo_and_an_experience(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('public');
         $user = User::factory()->inOnboarding()->create(['onboarding_completed_at' => now(), 'history_onboarding_at' => now()]);
         $this->completeProfile($user, status: false);
 
@@ -363,13 +371,13 @@ class OnboardingFlowTest extends TestCase
 
         $this->actingAs($user)->post('/integration/statut', [
             'status_kind' => 'entrepreneur', 'company_name' => 'Acme Tunisie', 'started_on' => '2021-09-01',
-            'logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png'),
+            'logo' => UploadedFile::fake()->image('logo.png'),
         ])->assertRedirect(route('integration.show'))->assertSessionHasNoErrors();
 
-        $company = \App\Models\Company::query()->where('name', 'Acme Tunisie')->firstOrFail();
+        $company = Company::query()->where('name', 'Acme Tunisie')->firstOrFail();
         $this->assertTrue($company->tunivisions_member);
         $this->assertNotNull($company->logo_path);
-        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($company->logo_path);
+        Storage::disk('public')->assertExists($company->logo_path);
 
         $profile = $user->fresh()->profile;
         $this->assertSame($company->id, $profile->status_company_id);
@@ -382,7 +390,7 @@ class OnboardingFlowTest extends TestCase
         // Société déjà dotée d'un logo : plus obligatoire, et pas de doublon d'expérience.
         $this->actingAs($user)->post('/integration/statut', ['status_kind' => 'entrepreneur', 'company_name' => 'Acme Tunisie', 'started_on' => '2022-01-15'])
             ->assertSessionHasNoErrors();
-        $this->assertSame(1, \App\Models\Company::query()->count());
+        $this->assertSame(1, Company::query()->count());
         $experiences = $user->fresh()->profile->privacy_settings['professional_experiences'];
         $this->assertCount(1, $experiences);
         $this->assertSame('2022-01-15', $experiences[0]['start_date']);
@@ -408,7 +416,7 @@ class OnboardingFlowTest extends TestCase
         foreach (['alumni' => true, 'new' => false] as $origin => $hasPosition) {
             $user = $this->readyForPlacement($origin);
             $html = $this->actingAs($user)->get('/integration')->assertOk()
-                ->assertSee('1. Entité')->assertSee('2. Club')->assertSee('Choisissez d’abord une entité')
+                ->assertSee('1. Entité')->assertSee('2. Club')->assertSee('Choisis d’abord une entité')
                 ->assertSee('Une demande ou une réclamation ?')->assertSee('formulaire de demande / réclamation')
                 ->assertSee(route('site.contact', ['locale' => 'fr']), false)->getContent();
 
@@ -438,7 +446,7 @@ class OnboardingFlowTest extends TestCase
 
         $alumnus = $this->readyForPlacement('alumni');
         $this->actingAs($alumnus)->get('/integration')->assertOk()->assertSee('Adhésion ou poste')->assertSee('id="entity"', false)->assertSee('name="position_id"', false)
-            ->assertSee('Choisissez d’abord une entité');
+            ->assertSee('Choisis d’abord une entité');
         $this->actingAs($alumnus)->post('/adhesions', ['target' => 'scope:university', 'position_id' => $position->id, 'motivation_letter' => self::LETTER])->assertSessionHasNoErrors();
         $this->assertSame($position->id, Membership::query()->where('user_id', $alumnus->id)->value('position_id'));
     }
@@ -463,7 +471,7 @@ class OnboardingFlowTest extends TestCase
         $this->actingAs($user)->get('/feed')->assertRedirect(route('integration.show'));
         $this->actingAs($user)->get('/integration')->assertOk()->assertSee('En attente de validation')->assertSee($reviewer->name);
 
-        $approval = \App\Models\ApprovalRequest::query()->where('approvable_id', $membership->id)->firstOrFail();
+        $approval = ApprovalRequest::query()->where('approvable_id', $membership->id)->firstOrFail();
         $this->actingAs($reviewer)->postJson("/api/v1/approvals/{$approval->id}/decision", ['decision' => 'approved', 'explanation' => 'Bienvenue'])->assertSuccessful();
 
         $this->actingAs($user->fresh())->get('/feed')->assertOk();
@@ -478,7 +486,7 @@ class OnboardingFlowTest extends TestCase
         $user = $this->readyForPlacement();
 
         $this->actingAs($user)->post('/adhesions', ['target' => 'scope:university', 'motivation_letter' => self::LETTER]);
-        $approval = \App\Models\ApprovalRequest::query()->firstOrFail();
+        $approval = ApprovalRequest::query()->firstOrFail();
         $this->actingAs($reviewer)->postJson("/api/v1/approvals/{$approval->id}/decision", ['decision' => 'rejected', 'explanation' => 'Dossier incomplet'])->assertSuccessful();
 
         $this->actingAs($user->fresh())->get('/feed')->assertRedirect(route('integration.show'));
@@ -498,7 +506,7 @@ class OnboardingFlowTest extends TestCase
         $membership = Membership::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame($position->id, $membership->position_id);
 
-        $approval = \App\Models\ApprovalRequest::query()->where('approvable_id', $membership->id)->firstOrFail();
+        $approval = ApprovalRequest::query()->where('approvable_id', $membership->id)->firstOrFail();
         $this->actingAs($reviewer)->postJson("/api/v1/approvals/{$approval->id}/decision", ['decision' => 'approved'])->assertSuccessful();
 
         $this->assertTrue(OrgAssignment::query()->where('node_id', $position->id)->whereHas('person', fn ($q) => $q->where('user_id', $user->id))->exists());
@@ -517,7 +525,7 @@ class OnboardingFlowTest extends TestCase
 
         $this->actingAs($user)->post('/adhesions', ['target' => 'scope:university', 'position_id' => $position->id, 'motivation_letter' => self::LETTER])->assertSessionHasNoErrors();
 
-        $approval = \App\Models\ApprovalRequest::query()->firstOrFail();
+        $approval = ApprovalRequest::query()->firstOrFail();
         $this->assertSame($global->id, $approval->assigned_reviewer_id);
 
         $approval->update(['assigned_reviewer_id' => null]);
@@ -574,7 +582,7 @@ class OnboardingFlowTest extends TestCase
         $user->refresh();
         $this->assertNull($user->onboarding_done_at);
         $this->assertNull($user->email_verified_at);
-        $this->assertSame('email', \App\Support\Onboarding::current($user));
+        $this->assertSame('email', Onboarding::current($user));
         $this->actingAs($user)->get('/feed')->assertRedirect(route('integration.show'));
     }
 }

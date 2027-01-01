@@ -29,9 +29,7 @@ use Illuminate\View\View;
  */
 class PositionJoinController extends Controller
 {
-    public function __construct(private readonly OrgChartRules $rules)
-    {
-    }
+    public function __construct(private readonly OrgChartRules $rules) {}
 
     public function show(Request $request, string $token): View
     {
@@ -66,16 +64,16 @@ class PositionJoinController extends Controller
         $user = $request->user();
 
         $invalid = match ($invitation->status()) {
-            'revoked' => 'Cette invitation a été annulée. Contactez la Fondation pour en recevoir une nouvelle.',
-            'expired' => 'Cette invitation a expiré. Contactez la Fondation pour en recevoir une nouvelle.',
-            'accepted' => $user ? null : 'Cette invitation a déjà été utilisée. Connectez-vous pour suivre votre candidature.',
+            'revoked' => 'Cette invitation a été annulée. Contacte la Fondation pour en recevoir une nouvelle.',
+            'expired' => 'Cette invitation a expiré. Contacte la Fondation pour en recevoir une nouvelle.',
+            'accepted' => $user ? null : 'Cette invitation a déjà été utilisée. Connecte-toi pour suivre ta candidature.',
             default => null,
         };
 
         if ($invalid === null && ! $user && User::query()->where('email', $invitation->email)->exists()) {
             $request->session()->put('url.intended', $request->url());
 
-            return redirect()->to(LaunchGate::loginUrl())->with('status', 'Un compte existe déjà avec l’adresse '.$invitation->email.' : connectez-vous pour candidater au poste « '.$node->title.' ».');
+            return redirect()->to(LaunchGate::loginUrl())->with('status', 'Un compte existe déjà avec l’adresse '.$invitation->email.' : connecte-toi pour candidater au poste « '.$node->title.' ».');
         }
 
         return view('position-join', [
@@ -96,7 +94,7 @@ class PositionJoinController extends Controller
         $node = $invitation->node;
 
         if (! $invitation->isOpen()) {
-            throw ValidationException::withMessages(['message' => 'Cette invitation n’est plus valide : demandez-en une nouvelle à la Fondation.']);
+            throw ValidationException::withMessages(['message' => 'Cette invitation n’est plus valide : demandes-en une nouvelle à la Fondation.']);
         }
 
         if ($this->isTaken($node)) {
@@ -156,7 +154,7 @@ class PositionJoinController extends Controller
             'message' => ['required', 'string', 'max:2000'],
         ], [
             'avatar.required' => 'Une photo de profil est obligatoire.',
-            'message.required' => 'Expliquez brièvement votre motivation.',
+            'message.required' => 'Explique brièvement ta motivation.',
         ]);
 
         $avatarPath = $request->file('avatar')->store('profiles/avatars', 'public');
@@ -205,26 +203,26 @@ class PositionJoinController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return $this->afterApplication($node, 'Votre compte est créé et votre candidature au poste « '.$node->title.' » est enregistrée : elle sera examinée par l’équipe.');
+        return $this->afterApplication($node, 'Ton compte est créé et ta candidature au poste « '.$node->title.' » est enregistrée : elle sera examinée par l’équipe.');
     }
 
     private function applyExisting(Request $request, OrgNode $node, User $user, ?PositionInvitation $invitation = null): RedirectResponse
     {
         $data = $request->validate(['message' => ['required', 'string', 'max:2000']], [
-            'message.required' => 'Expliquez brièvement votre motivation.',
+            'message.required' => 'Explique brièvement ta motivation.',
         ]);
 
         if ($this->isHolder($node, $user)) {
-            throw ValidationException::withMessages(['message' => 'Vous occupez déjà ce poste.']);
+            throw ValidationException::withMessages(['message' => 'Tu occupes déjà ce poste.']);
         }
 
         if ($this->existingApplication($node, $user)?->status === 'pending') {
-            throw ValidationException::withMessages(['message' => 'Votre candidature à ce poste est déjà en cours d’examen.']);
+            throw ValidationException::withMessages(['message' => 'Ta candidature à ce poste est déjà en cours d’examen.']);
         }
 
         $this->createApplication($node, $user, $data['message'], $invitation);
 
-        return $this->afterApplication($node, 'Votre candidature au poste « '.$node->title.' » est enregistrée : elle sera examinée par l’équipe.');
+        return $this->afterApplication($node, 'Ta candidature au poste « '.$node->title.' » est enregistrée : elle sera examinée par l’équipe.');
     }
 
     /**

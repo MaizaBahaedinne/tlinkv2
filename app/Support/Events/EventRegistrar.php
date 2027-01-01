@@ -24,7 +24,7 @@ final class EventRegistrar
         $now = now();
 
         if ($event->registration_starts_at !== null && $event->registration_starts_at->gt($now)) {
-            throw new EventRegistrationException("Les inscriptions ne sont pas encore ouvertes.", 422);
+            throw new EventRegistrationException('Les inscriptions ne sont pas encore ouvertes.', 422);
         }
 
         if ($event->registration_ends_at !== null && $event->registration_ends_at->lt($now)) {
@@ -159,7 +159,7 @@ final class EventRegistrar
                 'user_id' => $registration->user_id,
                 'type' => 'event.registration',
                 'title' => 'Une place s\'est libérée',
-                'body' => 'Vous avez été promu(e) de la liste d\'attente pour « '.$event->title.' ».',
+                'body' => 'Tu as été promu(e) de la liste d\'attente pour « '.$event->title.' ».',
                 'data' => ['event_id' => $event->id, 'registration_id' => $registration->id, 'status' => $registration->status],
             ]);
         }
@@ -177,7 +177,7 @@ final class EventRegistrar
         }
 
         if (! in_array($registration->status, ['confirmed', 'pending'], true)) {
-            throw new EventRegistrationException('Votre inscription à l\'événement n\'est pas active.', 422);
+            throw new EventRegistrationException('Ton inscription à l\'événement n\'est pas active.', 422);
         }
 
         return DB::transaction(function () use ($session, $registration): EventSessionRegistration {
@@ -189,7 +189,7 @@ final class EventRegistrar
                 ->first();
 
             if ($existing !== null && $existing->status === 'registered') {
-                throw new EventRegistrationException('Vous êtes déjà inscrit(e) à cette étape.', 409);
+                throw new EventRegistrationException('Tu es déjà inscrit(e) à cette étape.', 409);
             }
 
             if ($session->capacity !== null && $session->taken() >= $session->capacity) {
@@ -228,7 +228,7 @@ final class EventRegistrar
 
         if ($releaseId === null) {
             if ($hasReleases) {
-                throw new EventRegistrationException('Choisissez une release (tarif) pour vous inscrire.', 422);
+                throw new EventRegistrationException('Choisis une release (tarif) pour t’inscrire.', 422);
             }
 
             return null;

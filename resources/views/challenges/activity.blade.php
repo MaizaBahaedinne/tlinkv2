@@ -63,7 +63,7 @@
                         @if($active && $registration->status === 'waitlisted')
                             <a href="#inscription" class="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-amber-950"><i class="fa-regular fa-clock" aria-hidden="true"></i> Sur liste d’attente</a>
                         @elseif($active)
-                            <a href="#inscription" class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Vous êtes inscrit</a>
+                            <a href="#inscription" class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Tu es inscrit</a>
                         @elseif(! $activity->registrationOpen())
                             <span class="inline-flex items-center gap-2 rounded-xl bg-white/20 px-5 py-2.5 text-sm font-semibold backdrop-blur">{{ $closedLabel }}</span>
                         @elseif($reason)
@@ -138,9 +138,9 @@
                     @elseif($active)
                         <p class="mt-3 text-sm text-slate-700">
                             @if($registration->status === 'waitlisted')
-                                <strong class="text-amber-700">Vous êtes sur liste d’attente.</strong> Vous serez inscrit si une place se libère.
+                                <strong class="text-amber-700">Tu es sur liste d’attente.</strong> Tu seras inscrit si une place se libère.
                             @else
-                                <strong class="text-emerald-700">Vous êtes inscrit.</strong> Le jour de l’activité, ouvrez le menu de votre compte, choisissez « Scanner un QR code », visez le QR code affiché par les organisateurs puis remplissez le formulaire d’avis : l’envoi valide votre présence {{ $activity->checkinOpen() ? '(ouvert maintenant)' : '(ouvert dès 1 h avant le début)' }}.
+                                <strong class="text-emerald-700">Tu es inscrit.</strong> Le jour de l’activité, ouvre le menu de ton compte, choisis « Scanner un QR code », vise le QR code affiché par les organisateurs puis remplis le formulaire d’avis : l’envoi valide ta présence {{ $activity->checkinOpen() ? '(ouvert maintenant)' : '(ouvert dès 1 h avant le début)' }}.
                             @endif
                         </p>
                         @if($registration->status === 'registered' && $activity->checkinOpen())
@@ -153,7 +153,7 @@
                         <p class="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600"><i class="fa-solid fa-lock mr-2" aria-hidden="true"></i>{{ $reason }}</p>
                     @else
                         <p class="mt-2 text-sm text-slate-600">
-                            @if($full)Les places sont toutes prises : vous serez placé sur liste d’attente.
+                            @if($full)Les places sont toutes prises : tu seras placé sur liste d’attente.
                             @elseif($activity->capacity)Plus que {{ $activity->capacity - $registered }} place(s) sur {{ $activity->capacity }}.
                             @else Inscription gratuite, places illimitées.@endif
                         </p>

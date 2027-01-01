@@ -1,4 +1,4 @@
-@extends('layouts.base', ['title' => 'Votre avis | T.Link'])
+@extends('layouts.base', ['title' => 'Ton avis | T.Link'])
 
 @php
     $questions = [
@@ -14,9 +14,9 @@
 
     <main class="app-container mx-auto max-w-xl space-y-5 py-6">
         <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
-            <h1 class="font-display text-2xl font-semibold text-slate-900">Votre avis</h1>
+            <h1 class="font-display text-2xl font-semibold text-slate-900">Ton avis</h1>
             <p class="mt-1 text-sm text-slate-600">{{ $activity->title }} · {{ $activity->club->title }}</p>
-            <p class="mt-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900">L’envoi de ce formulaire valide votre présence. Vos notes restent anonymes pour le club.</p>
+            <p class="mt-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900">L’envoi de ce formulaire valide ta présence. Tes notes restent anonymes pour le club.</p>
 
             <form method="post" action="{{ route('activities.feedback', [$activity, $token]) }}" class="mt-5 space-y-5">
                 @csrf
@@ -39,7 +39,7 @@
 
                 <div>
                     <label for="feedback_comment" class="text-sm font-semibold text-slate-900">Commentaire (facultatif)</label>
-                    <textarea id="feedback_comment" name="feedback_comment" rows="4" maxlength="1000" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ce qui vous a plu, ce qui pourrait être amélioré…">{{ old('feedback_comment') }}</textarea>
+                    <textarea id="feedback_comment" name="feedback_comment" rows="4" maxlength="1000" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ce qui t’a plu, ce qui pourrait être amélioré…">{{ old('feedback_comment') }}</textarea>
                     @error('feedback_comment')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
                 </div>
 

@@ -53,15 +53,15 @@ class MarketingAccessController extends Controller
             'signed_name' => ['required', 'string', 'min:3', 'max:160'],
             'signature' => ['required', 'string', 'max:600000', 'regex:#^data:image/png;base64,[A-Za-z0-9+/=]+$#'],
         ], [
-            'accept.accepted' => 'Vous devez accepter la charte pour obtenir l’accès.',
-            'signed_name.required' => 'Saisissez votre nom complet pour signer.',
-            'signature.required' => 'Dessinez votre signature dans le cadre.',
-            'signature.regex' => 'La signature est invalide : dessinez-la à nouveau.',
-            'signature.max' => 'La signature est trop volumineuse : dessinez-la à nouveau.',
+            'accept.accepted' => 'Tu dois accepter la charte pour obtenir l’accès.',
+            'signed_name.required' => 'Saisis ton nom complet pour signer.',
+            'signature.required' => 'Dessine ta signature dans le cadre.',
+            'signature.regex' => 'La signature est invalide : dessine-la à nouveau.',
+            'signature.max' => 'La signature est trop volumineuse : dessine-la à nouveau.',
         ]);
 
         if (! $this->isDrawnPng((string) $data['signature'])) {
-            throw ValidationException::withMessages(['signature' => 'Dessinez votre signature dans le cadre avant de signer.']);
+            throw ValidationException::withMessages(['signature' => 'Dessine ta signature dans le cadre avant de signer.']);
         }
 
         $charter = MarketingCharters::forEntity($accessRequest->club_id, $accessRequest->scope);
@@ -88,18 +88,18 @@ class MarketingAccessController extends Controller
         DigitalManagers::notify(
             array_diff(DigitalManagers::userIds(), [$request->user()->id]),
             'Charte signée : portfolio Meta à attribuer',
-            $request->user()->name.' a signé la charte de '.$accessRequest->entityLabel().'. Attribuez-lui un portfolio Meta.',
+            $request->user()->name.' a signé la charte de '.$accessRequest->entityLabel().'. Attribue-lui un portfolio Meta.',
             route('admin.marketing.review.show', $accessRequest),
         );
 
-        return redirect()->route('marketing-access.index')->with('status', 'Charte signée : vous pouvez maintenant consulter les accès.');
+        return redirect()->route('marketing-access.index')->with('status', 'Charte signée : tu peux maintenant consulter les accès.');
     }
 
     /** Mots de passe des pages demandées (JSON, jamais mis en cache) : réservés au bénéficiaire, après signature de la charte. */
     public function secrets(Request $request, MarketingAccessRequest $accessRequest): JsonResponse
     {
         $this->authorizeBeneficiary($request, $accessRequest);
-        abort_unless($accessRequest->isActive(), 403, 'Signez d’abord la charte pour accéder aux mots de passe.');
+        abort_unless($accessRequest->isActive(), 403, 'Signe d’abord la charte pour accéder aux mots de passe.');
 
         try {
             $accounts = $accessRequest->accounts()->get()->map(fn ($account): array => [
@@ -110,7 +110,7 @@ class MarketingAccessController extends Controller
                 'password' => $account->password,
             ])->values();
         } catch (DecryptException) {
-            return response()->json(['message' => 'Un mot de passe ne peut pas être déchiffré : contactez le digital manager.'], 422);
+            return response()->json(['message' => 'Un mot de passe ne peut pas être déchiffré : contacte le digital manager.'], 422);
         }
 
         AuditLogger::record(

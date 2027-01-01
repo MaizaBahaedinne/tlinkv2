@@ -2,6 +2,7 @@
 
 namespace App\Support\Store;
 
+use App\Models\AppNotification;
 use App\Models\StoreOrder;
 use App\Models\StoreOrderItem;
 use App\Models\StoreReturn;
@@ -57,7 +58,7 @@ final class StoreReturns
     }
 
     /**
-     * @param array<int|string, mixed> $quantities id de ligne de commande => quantité à retourner
+     * @param  array<int|string, mixed>  $quantities  id de ligne de commande => quantité à retourner
      */
     public static function request(User $user, StoreOrder $order, array $quantities, string $reason, ?string $details, string $resolution): StoreReturn
     {
@@ -80,7 +81,7 @@ final class StoreReturns
         }
 
         if ($chosen === []) {
-            throw ValidationException::withMessages(['items' => 'Indiquez au moins un article à retourner.']);
+            throw ValidationException::withMessages(['items' => 'Indique au moins un article à retourner.']);
         }
 
         return DB::transaction(function () use ($user, $order, $chosen, $reason, $details, $resolution): StoreReturn {
@@ -104,12 +105,12 @@ final class StoreReturns
 
     public static function approve(StoreReturn $return, ?string $note): bool
     {
-        return self::decide($return, 'approved', $note, 'Retour accepté', 'Votre demande de retour '.$return->reference.' est acceptée. Renvoyez les articles à l’équipe.');
+        return self::decide($return, 'approved', $note, 'Retour accepté', 'Ta demande de retour '.$return->reference.' est acceptée. Renvoie les articles à l’équipe.');
     }
 
     public static function reject(StoreReturn $return, ?string $note): bool
     {
-        return self::decide($return, 'rejected', $note, 'Retour refusé', 'Votre demande de retour '.$return->reference.' est refusée.'.($note ? ' Motif : '.$note : ''));
+        return self::decide($return, 'rejected', $note, 'Retour refusé', 'Ta demande de retour '.$return->reference.' est refusée.'.($note ? ' Motif : '.$note : ''));
     }
 
     /** Les articles sont revenus : les quantités retournées sont comptées et, au choix, remises en stock. */
@@ -143,7 +144,7 @@ final class StoreReturns
             $return->update(['status' => 'received', 'received_at' => now(), 'restocked' => $restock]);
         });
 
-        self::notifyMember($return, 'Retour reçu', 'Nous avons bien reçu les articles de votre retour '.$return->reference.'.');
+        self::notifyMember($return, 'Retour reçu', 'Nous avons bien reçu les articles de ton retour '.$return->reference.'.');
 
         return true;
     }
@@ -182,8 +183,8 @@ final class StoreReturns
         });
 
         self::notifyMember($return, 'Retour clôturé', $return->resolution === 'refund'
-            ? 'Votre retour '.$return->reference.' est clôturé.'.((float) $return->refresh()->refund_amount > 0 ? ' Montant remboursé : '.StoreSettings::money((float) $return->refund_amount).'.' : '')
-            : 'Votre retour '.$return->reference.' est clôturé : l’équipe vous contacte pour l’échange.');
+            ? 'Ton retour '.$return->reference.' est clôturé.'.((float) $return->refresh()->refund_amount > 0 ? ' Montant remboursé : '.StoreSettings::money((float) $return->refund_amount).'.' : '')
+            : 'Ton retour '.$return->reference.' est clôturé : l’équipe te contacte pour l’échange.');
 
         return true;
     }
@@ -206,7 +207,7 @@ final class StoreReturns
             return;
         }
 
-        \App\Models\AppNotification::query()->create([
+        AppNotification::query()->create([
             'user_id' => $return->user_id,
             'type' => 'store.return',
             'title' => $title,

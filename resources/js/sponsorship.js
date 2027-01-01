@@ -17,7 +17,7 @@ document.querySelectorAll('[data-sponsor-qr]').forEach(async (holder) => {
             download.hidden = false;
         }
     } catch {
-        holder.textContent = 'QR code indisponible : utilisez le lien.';
+        holder.textContent = 'QR code indisponible : utilise le lien.';
     }
 });
 

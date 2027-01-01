@@ -44,12 +44,12 @@ class MyMeetingsController extends Controller
             AppNotification::query()->create([
                 'user_id' => $meeting->organizer_id,
                 'type' => 'meeting.response',
-                'title' => 'Réponse à votre réunion',
+                'title' => 'Réponse à ta réunion',
                 'body' => $user->name.($data['response'] === 'accepted' ? ' sera présent(e)' : ' ne pourra pas venir').' à « '.$meeting->title.' ».',
                 'data' => ['url' => route('admin.meetings.show', $meeting, false)],
             ]);
         }
 
-        return back()->with('status', $data['response'] === 'accepted' ? 'Votre présence est confirmée.' : 'Votre absence est enregistrée.');
+        return back()->with('status', $data['response'] === 'accepted' ? 'Ta présence est confirmée.' : 'Ton absence est enregistrée.');
     }
 }

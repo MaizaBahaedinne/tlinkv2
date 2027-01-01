@@ -36,9 +36,16 @@
         @endforeach
     </ul>
 
-    <div class="mt-4 grid gap-5 lg:grid-cols-3">
+    {{-- Mois ou liste : la liste s'ouvre d'elle-même quand le mois est vide ou sur petit écran (voir office-calendar.js). --}}
+    <div class="mt-4 hidden w-fit gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Affichage du calendrier" data-cal-views data-empty="{{ $calendar['agenda'] === [] ? '1' : '0' }}">
+        @foreach(['month' => ['Mois', 'fa-regular fa-calendar'], 'list' => ['Liste', 'fa-solid fa-list']] as $view => [$viewLabel, $viewIcon])
+            <button type="button" data-cal-view="{{ $view }}" aria-pressed="{{ $view === 'month' ? 'true' : 'false' }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-tlink-blue aria-pressed:shadow-sm"><i class="{{ $viewIcon }}" aria-hidden="true"></i>{{ $viewLabel }}</button>
+        @endforeach
+    </div>
+
+    <div class="mt-4 grid gap-5 lg:grid-cols-3" data-cal-layout>
         {{-- Grille du mois --}}
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-2" data-cal-grid>
             <div class="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200">
                 @foreach($weekdays as $weekday)
                     <div class="bg-slate-50 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ $weekday }}</div>
@@ -83,7 +90,7 @@
         </div>
 
         {{-- Prochainement, puis l'agenda du mois affiché --}}
-        <div class="space-y-5">
+        <div class="space-y-5" data-cal-side>
             <div>
                 <h3 class="text-sm font-semibold text-slate-800">Prochainement</h3>
                 <ul class="mt-2 space-y-2">

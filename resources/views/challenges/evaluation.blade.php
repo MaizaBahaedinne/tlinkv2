@@ -14,7 +14,7 @@
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Évaluation du comité</h1>
             <p class="max-w-3xl text-sm text-slate-600">
-                Thématique : <strong>{{ $challenge->theme }}</strong>. Notez chaque critère de chaque activité ; la note d’une activité est la moyenne des totaux des membres du comité.
+                Thématique : <strong>{{ $challenge->theme }}</strong>. Note chaque critère de chaque activité ; la note d’une activité est la moyenne des totaux des membres du comité.
                 @if($challenge->scoringOpen())La notation est <strong class="text-emerald-700">ouverte</strong> jusqu’au {{ $challenge->results_at->format('d/m/Y H:i') }}.
                 @elseif(now()->lt($challenge->ends_at))La notation ouvre à la fin du défi, le {{ $challenge->ends_at->format('d/m/Y H:i') }}.
                 @else La notation est <strong>fermée</strong> : les résultats sont publiés.@endif
@@ -51,7 +51,7 @@
                 @endif
 
                 @if($conflict)
-                    <p class="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Conflit d’intérêt : vous appartenez à un club organisateur, vous ne pouvez pas noter cette activité.</p>
+                    <p class="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Conflit d’intérêt : tu appartiens à un club organisateur, tu ne peux pas noter cette activité.</p>
                 @elseif(! $reported)
                     <p class="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600"><i class="fa-solid fa-hourglass-half mr-2" aria-hidden="true"></i>
                         {{ $activity->report?->status === 'pending' ? 'Compte rendu en attente de validation du président du club.' : 'Compte rendu pas encore remis par le club.' }} L’activité sera notée une fois le compte rendu validé.</p>

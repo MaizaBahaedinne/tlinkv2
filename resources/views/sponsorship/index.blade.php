@@ -11,7 +11,7 @@
     <main class="app-container space-y-5 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Parrainage</h1>
-            <p class="max-w-3xl text-sm text-slate-600">Votre poste est à gauche, les postes situés sous le vôtre s’étendent vers la droite : une colonne par niveau. Cliquez sur un poste pour le partager (lien, QR code ou e-mail). Chaque candidature est examinée par l’équipe avant toute attribution.</p>
+            <p class="max-w-3xl text-sm text-slate-600">Ton poste est à gauche, les postes situés sous le tien s’étendent vers la droite : une colonne par niveau. Clique sur un poste pour le partager (lien, QR code ou e-mail). Chaque candidature est examinée par l’équipe avant toute attribution.</p>
         </div>
 
         @if(session('status'))
@@ -22,7 +22,7 @@
         @endif
 
         @if($offices->isEmpty())
-            <x-empty-state icon="fa-solid fa-user-plus" title="Le parrainage s’ouvre avec un poste" text="Il est réservé aux membres qui occupent un poste. Vous n’en occupez pas pour le moment : rejoignez un club, puis candidatez à un poste.">
+            <x-empty-state icon="fa-solid fa-user-plus" title="Le parrainage s’ouvre avec un poste" text="Il est réservé aux membres qui occupent un poste. Tu n’en occupes pas pour le moment : rejoins un club, puis candidate à un poste.">
                 <a href="{{ route('memberships.index') }}" class="btn-primary">Candidater à un poste</a>
                 <a href="{{ route('club.index') }}" class="btn-secondary">Explorer les clubs</a>
             </x-empty-state>
@@ -80,8 +80,8 @@
                     @if(! $selected)
                         <div class="rounded-3xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-sm text-slate-500">
                             <i class="fa-solid fa-share-nodes text-2xl text-slate-300" aria-hidden="true"></i>
-                            <p class="mt-2 font-semibold text-slate-700">Choisissez un poste</p>
-                            <p class="mt-1">Cliquez sur un poste de l’organigramme pour obtenir son lien, son QR code ou envoyer une invitation par e-mail.</p>
+                            <p class="mt-2 font-semibold text-slate-700">Choisis un poste</p>
+                            <p class="mt-1">Clique sur un poste de l’organigramme pour obtenir son lien, son QR code ou envoyer une invitation par e-mail.</p>
                         </div>
                     @else
                         @php

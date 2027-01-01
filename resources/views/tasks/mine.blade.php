@@ -12,11 +12,11 @@
     <div class="app-container space-y-6 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Mes tâches</h1>
-            <p class="max-w-2xl text-sm text-slate-600">Les tâches des activités de club qui vous sont confiées, seul ou avec d’autres membres.</p>
+            <p class="max-w-2xl text-sm text-slate-600">Les tâches des activités de club qui te sont confiées, seul ou avec d’autres membres.</p>
         </div>
 
         @if($tasks->isEmpty())
-            <x-empty-state icon="fa-solid fa-clipboard-check" tone="bg-emerald-50 text-emerald-700" title="Aucune tâche ne vous est confiée" text="Quand un club vous confie une tâche pour une activité, elle apparaît ici avec sa date limite.">
+            <x-empty-state icon="fa-solid fa-clipboard-check" tone="bg-emerald-50 text-emerald-700" title="Aucune tâche ne t’est confiée" text="Quand un club te confie une tâche pour une activité, elle apparaît ici avec sa date limite.">
                 <a href="{{ route('challenges.index') }}" class="btn-primary">Voir les activités</a>
                 <a href="{{ route('club.index') }}" class="btn-secondary">Explorer les clubs</a>
             </x-empty-state>

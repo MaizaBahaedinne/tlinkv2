@@ -29,7 +29,7 @@ class StoryController extends Controller
             ],
             'caption' => ['nullable', 'string', 'max:160'],
         ], [
-            'media.required' => 'Choisissez une photo ou une vidéo.',
+            'media.required' => 'Choisis une photo ou une vidéo.',
             'media.mimes' => 'La story doit être une photo JPG, PNG ou WebP, ou une vidéo MP4, WebM ou MOV.',
             'media.mimetypes' => 'La story doit être une photo JPG, PNG ou WebP, ou une vidéo MP4, WebM ou MOV.',
             'media.max' => 'Ce fichier est trop volumineux (photo : 5 Mo, vidéo : 20 Mo).',
@@ -38,7 +38,7 @@ class StoryController extends Controller
         $user = $request->user();
 
         if (Story::query()->active()->where('user_id', $user->id)->count() >= Stories::MAX_ACTIVE_PER_USER) {
-            return response()->json(['message' => 'Vous avez atteint la limite de '.Stories::MAX_ACTIVE_PER_USER.' stories actives. Attendez qu’une expire ou supprimez-en une.'], 422);
+            return response()->json(['message' => 'Tu as atteint la limite de '.Stories::MAX_ACTIVE_PER_USER.' stories actives. Attends qu’une expire ou supprimes-en une.'], 422);
         }
 
         $story = Stories::create($user, $request->file('media'), $request->input('caption'));

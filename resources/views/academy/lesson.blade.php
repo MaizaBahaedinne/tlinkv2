@@ -33,7 +33,7 @@
                         <button type="submit" class="rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Marquer comme terminée</button>
                     </form>
                 @else
-                    <p class="text-xs text-slate-500">Débloquez le cours pour valider cette leçon.</p>
+                    <p class="text-xs text-slate-500">Débloque le cours pour valider cette leçon.</p>
                 @endif
             </div>
         </article>
@@ -52,7 +52,7 @@
 
         <aside class="space-y-4 lg:sticky lg:top-4" aria-label="Sommaire du cours">
             <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft">
-                <h2 class="font-display text-base font-semibold text-slate-900">Votre avancement</h2>
+                <h2 class="font-display text-base font-semibold text-slate-900">Ton avancement</h2>
                 <div class="mt-3 flex items-baseline justify-between text-sm">
                     <span class="text-slate-600">{{ $progress['done'] }} / {{ $progress['total'] }} leçon(s)</span>
                     <span class="font-display text-xl font-semibold text-tlink-blue">{{ $progress['percent'] }} %</span>

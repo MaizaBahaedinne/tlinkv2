@@ -69,7 +69,7 @@ class EventController extends Controller
             'user_id' => $request->user()->id,
             'type' => 'event.published',
             'title' => 'Evenement publie',
-            'body' => 'Votre evenement "'.$event->title.'" est publie.',
+            'body' => 'Ton evenement "'.$event->title.'" est publie.',
             'data' => ['event_id' => $event->id],
         ]);
 
@@ -103,9 +103,9 @@ class EventController extends Controller
             'type' => 'event.registration',
             'title' => 'Inscription evenement',
             'body' => match ($registration->status) {
-                'confirmed' => 'Votre inscription est confirmee.',
-                'pending' => 'Votre inscription est enregistree, en attente de paiement ou de validation.',
-                default => 'Vous etes en liste d\'attente.',
+                'confirmed' => 'Ton inscription est confirmee.',
+                'pending' => 'Ton inscription est enregistree, en attente de paiement ou de validation.',
+                default => 'Tu es en liste d\'attente.',
             },
             'data' => ['event_id' => $event->id, 'registration_id' => $registration->id, 'status' => $registration->status],
         ]);

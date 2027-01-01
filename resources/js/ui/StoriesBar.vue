@@ -280,7 +280,7 @@ async function publish() {
     const payload = (await response.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };
     error.value = payload.errors?.media?.[0] ?? payload.errors?.caption?.[0] ?? payload.message ?? 'La story n’a pas pu être publiée.';
   } catch {
-    error.value = 'Connexion impossible. Réessayez.';
+    error.value = 'Connexion impossible. Réessaie.';
   }
   busy.value = false;
 }
@@ -315,7 +315,7 @@ async function publish() {
           >
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
           </button>
-          <span class="w-full truncate text-center text-[11px] font-medium text-slate-600">Votre story</span>
+          <span class="w-full truncate text-center text-[11px] font-medium text-slate-600">Ta story</span>
         </div>
       </li>
 
@@ -346,7 +346,7 @@ async function publish() {
           <img v-if="currentGroup.user.avatar_url" :src="currentGroup.user.avatar_url" alt="" class="h-9 w-9 rounded-full border border-white/40 object-cover" />
           <span v-else class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-tlink-blue text-xs font-semibold" aria-hidden="true">{{ initialsOf(currentGroup.user.name) }}</span>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold">{{ currentGroup.user.is_me ? 'Votre story' : currentGroup.user.name }}</p>
+            <p class="truncate text-sm font-semibold">{{ currentGroup.user.is_me ? 'Ta story' : currentGroup.user.name }}</p>
             <p class="text-xs text-white/70">{{ timeAgo(current.created_at) }}</p>
           </div>
           <button v-if="currentGroup.user.is_me" type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15" title="Supprimer cette story" aria-label="Supprimer cette story" @pointerdown.stop @click.stop="removeCurrent">

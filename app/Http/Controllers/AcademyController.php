@@ -91,7 +91,7 @@ class AcademyController extends Controller
         $user = $request->user();
 
         if (! AcademyAccess::canAccess($user, $course)) {
-            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Ce cours n’est pas encore débloqué pour vous.');
+            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Ce cours n’est pas encore débloqué pour toi.');
         }
 
         AcademyAccess::enroll($user, $course, AcademyAccess::sourceFor($user, $course));
@@ -115,7 +115,7 @@ class AcademyController extends Controller
         abort_unless($course->isPublished(), 404);
 
         if (! AcademyAccess::canView($user, $lesson)) {
-            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Débloquez ce cours pour suivre cette leçon.');
+            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Débloque ce cours pour suivre cette leçon.');
         }
 
         $course->load('modules.lessons');
@@ -146,13 +146,13 @@ class AcademyController extends Controller
         abort_unless($course->isPublished(), 404);
 
         if (! AcademyLearning::completeLesson($request->user(), $lesson)) {
-            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Débloquez ce cours pour valider vos leçons.');
+            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Débloque ce cours pour valider tes leçons.');
         }
 
         $enrollment = AcademyAccess::enrollment($request->user(), $course);
 
         if ($enrollment?->completed_at !== null) {
-            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Bravo, cours terminé ! Votre certificat est disponible.');
+            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Bravo, cours terminé ! Ton certificat est disponible.');
         }
 
         $lessons = $course->load('modules.lessons')->modules->flatMap->lessons->values();
@@ -171,7 +171,7 @@ class AcademyController extends Controller
         $user = $request->user();
 
         if (! AcademyReviews::canReview($user, $course)) {
-            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Suivez le cours pour pouvoir laisser un avis.');
+            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Suis le cours pour pouvoir laisser un avis.');
         }
 
         $data = $request->validate([
@@ -188,7 +188,7 @@ class AcademyController extends Controller
         $data['instructor_rating'] ??= null;
         AcademyReview::query()->updateOrCreate(['course_id' => $course->id, 'user_id' => $user->id], $data);
 
-        return redirect()->to(route('academy.courses.show', $course->slug).'#avis')->with('status', 'Merci, votre avis est publié.');
+        return redirect()->to(route('academy.courses.show', $course->slug).'#avis')->with('status', 'Merci, ton avis est publié.');
     }
 
     public function buyCourse(Request $request, AcademyCourse $course): RedirectResponse
@@ -197,7 +197,7 @@ class AcademyController extends Controller
         $user = $request->user();
 
         if (AcademyAccess::canAccess($user, $course)) {
-            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Vous avez déjà accès à ce cours.');
+            return redirect()->route('academy.courses.show', $course->slug)->with('status', 'Tu as déjà accès à ce cours.');
         }
 
         if (! AcademySettings::get('sales_enabled')) {

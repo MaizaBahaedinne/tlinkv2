@@ -31,11 +31,11 @@
     @elseif ($closed)
         <p class="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Ce poste est déjà pourvu : les candidatures sont fermées.</p>
     @elseif ($alreadyHolder)
-        <p class="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">Vous occupez déjà ce poste.</p>
+        <p class="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">Tu occupes déjà ce poste.</p>
     @elseif ($existing && $existing->status === 'pending')
-        <p class="mt-6 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">Votre candidature à ce poste est en cours d’examen. Vous serez informé(e) de la décision.</p>
+        <p class="mt-6 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">Ta candidature à ce poste est en cours d’examen. Tu seras informé(e) de la décision.</p>
     @elseif (auth()->check())
-        <p class="mt-4 text-sm text-slate-600">Vous êtes connecté(e) en tant que <strong>{{ auth()->user()->name }}</strong>. Votre profil actuel sera joint à la candidature.</p>
+        <p class="mt-4 text-sm text-slate-600">Tu es connecté(e) en tant que <strong>{{ auth()->user()->name }}</strong>. Ton profil actuel sera joint à la candidature.</p>
 
         <form class="mt-6 space-y-5" method="post" action="{{ $action ?? route('position.join.store', $node->join_token) }}">
             @csrf
@@ -48,9 +48,9 @@
         </form>
     @else
         @if ($invitation ?? null)
-            <p class="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">Invitation personnelle pour <strong>{{ $invitation->fullName() }}</strong>. Créez votre compte avec l’adresse <strong>{{ $invitation->email }}</strong> : il sera validé automatiquement et votre candidature sera déposée.</p>
+            <p class="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">Invitation personnelle pour <strong>{{ $invitation->fullName() }}</strong>. Crée ton compte avec l’adresse <strong>{{ $invitation->email }}</strong> : il sera validé automatiquement et ta candidature sera déposée.</p>
         @else
-            <p class="mt-4 text-sm text-slate-600">Remplissez ce formulaire : il crée votre compte et dépose votre candidature. Les champs marqués d’une étoile sont obligatoires.</p>
+            <p class="mt-4 text-sm text-slate-600">Remplis ce formulaire : il crée ton compte et dépose ta candidature. Les champs marqués d’une étoile sont obligatoires.</p>
         @endif
 
         <form class="mt-6 space-y-8" method="post" action="{{ $action ?? route('position.join.store', $node->join_token) }}" enctype="multipart/form-data">
@@ -66,7 +66,7 @@
                     <div class="min-w-0 flex-1">
                         <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" required
                                class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-tlink-blue file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-tlink-blue-700">
-                        <p class="mt-1 text-xs text-slate-500">JPG, PNG ou WebP, 5 Mo maximum. Une photo où l’on voit bien votre visage.</p>
+                        <p class="mt-1 text-xs text-slate-500">JPG, PNG ou WebP, 5 Mo maximum. Une photo où l’on voit bien ton visage.</p>
                         @error('avatar') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -146,7 +146,7 @@
                     @error('headline') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="{{ $label }}" for="bio">À propos de vous</label>
+                    <label class="{{ $label }}" for="bio">À propos de toi</label>
                     <textarea id="bio" name="bio" rows="3" maxlength="2000" class="{{ $input }}">{{ old('bio') }}</textarea>
                     @error('bio') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
@@ -183,7 +183,7 @@
             </fieldset>
 
             <fieldset class="space-y-4">
-                <legend class="{{ $legend }}">Votre candidature</legend>
+                <legend class="{{ $legend }}">Ta candidature</legend>
                 <div>
                     <label class="{{ $label }}" for="message">Pourquoi ce poste ? *</label>
                     <textarea id="message" name="message" rows="4" required maxlength="2000" class="{{ $input }}">{{ old('message') }}</textarea>
@@ -196,8 +196,8 @@
 
         <p class="mt-6 text-center text-sm text-slate-600">
             Déjà un compte ?
-            <a class="font-semibold text-tlink-blue hover:underline" href="{{ \App\Support\LaunchGate::loginUrl() }}">Connectez-vous</a>
-            pour candidater avec votre profil.
+            <a class="font-semibold text-tlink-blue hover:underline" href="{{ \App\Support\LaunchGate::loginUrl() }}">Connecte-toi</a>
+            pour candidater avec ton profil.
         </p>
 
         <script>

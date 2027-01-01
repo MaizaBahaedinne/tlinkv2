@@ -12,25 +12,25 @@
                 <span class="flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-600"><i class="fa-solid fa-circle-check text-xl" aria-hidden="true"></i></span>
                 <div>
                     <h1 class="font-display text-2xl font-semibold text-slate-900">Vérifier mon profil</h1>
-                    <p class="text-sm text-slate-600">Obtenez le badge « Profil vérifié » à côté de votre nom.</p>
+                    <p class="text-sm text-slate-600">Obtiens le badge « Profil vérifié » à côté de ton nom.</p>
                 </div>
             </div>
 
             @if($verified)
                 <p class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-                    <i class="fa-solid fa-circle-check mr-1" aria-hidden="true"></i> Votre profil est vérifié.
+                    <i class="fa-solid fa-circle-check mr-1" aria-hidden="true"></i> Ton profil est vérifié.
                 </p>
             @elseif($latest?->isPending())
                 <p class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                     <i class="fa-regular fa-clock mr-1" aria-hidden="true"></i>
-                    <strong>Demande en cours d’examen</strong> depuis le {{ $latest->created_at->format('d/m/Y') }}. Un administrateur vérifie vos documents à la main ; vous serez notifié de la décision.
+                    <strong>Demande en cours d’examen</strong> depuis le {{ $latest->created_at->format('d/m/Y') }}. Un administrateur vérifie tes documents à la main ; tu seras notifié de la décision.
                 </p>
             @else
                 @if($latest?->status === 'rejected')
                     <div class="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-                        <strong>Votre dernière demande a été refusée.</strong>
+                        <strong>Ta dernière demande a été refusée.</strong>
                         @if($latest->rejection_reason)<p class="mt-1">Motif : {{ $latest->rejection_reason }}</p>@endif
-                        <p class="mt-1">Vous pouvez reprendre de nouvelles photos ci-dessous.</p>
+                        <p class="mt-1">Tu peux reprendre de nouvelles photos ci-dessous.</p>
                     </div>
                 @endif
 
@@ -44,18 +44,18 @@
                     @csrf
 
                     <div class="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
-                        <p class="font-semibold text-slate-900">Vous allez prendre 3 photos avec la caméra de votre appareil :</p>
+                        <p class="font-semibold text-slate-900">Tu vas prendre 3 photos avec la caméra de ton appareil :</p>
                         <ol class="mt-2 list-decimal space-y-1 ps-5">
-                            <li>La <strong>face avant</strong> de votre carte d’identité nationale <strong>tunisienne</strong>.</li>
+                            <li>La <strong>face avant</strong> de ta carte d’identité nationale <strong>tunisienne</strong>.</li>
                             <li>Le <strong>verso</strong> de la carte.</li>
-                            <li>Votre <strong>visage de face</strong> (selfie).</li>
+                            <li>Ton <strong>visage de face</strong> (selfie).</li>
                         </ol>
-                        <p class="mt-2">Un cadre à l’écran vous guide : placez-y la carte ou votre visage, puis appuyez sur « Prendre la photo ». Bonne lumière, pas de reflet.</p>
+                        <p class="mt-2">Un cadre à l’écran te guide : places-y la carte ou ton visage, puis appuie sur « Prendre la photo ». Bonne lumière, pas de reflet.</p>
                     </div>
 
                     <div class="rounded-2xl border border-slate-200 p-4">
                         <p class="text-sm font-semibold text-slate-900"><i class="fa-regular fa-id-card mr-1 text-slate-500" aria-hidden="true"></i>Informations de la carte d’identité <span class="text-rose-600">*</span></p>
-                        <p class="mt-1 text-xs text-slate-500">Recopiez-les exactement comme sur la carte : l’administrateur les compare aux photos.</p>
+                        <p class="mt-1 text-xs text-slate-500">Recopie-les exactement comme sur la carte : l’administrateur les compare aux photos.</p>
                         <div class="mt-3 grid gap-4 sm:grid-cols-3">
                             <div>
                                 <label for="v-cin" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Numéro de la carte</label>
@@ -73,9 +73,9 @@
                     </div>
 
                     @foreach([
-                        ['id_front', 'Carte d’identité — recto', 'fa-regular fa-id-card', 'card', 'environment', 'Placez la face avant de la carte dans le cadre, à plat, bien éclairée. Les 4 coins doivent être visibles.'],
-                        ['id_back', 'Carte d’identité — verso', 'fa-solid fa-id-card', 'card', 'environment', 'Retournez la carte et placez le verso dans le cadre. Le texte doit rester net, sans reflet.'],
-                        ['selfie', 'Selfie de vérification', 'fa-regular fa-face-smile', 'selfie', 'user', 'Regardez l’objectif, visage de face, centré dans l’ovale. Sans lunettes de soleil ni casquette.'],
+                        ['id_front', 'Carte d’identité — recto', 'fa-regular fa-id-card', 'card', 'environment', 'Place la face avant de la carte dans le cadre, à plat, bien éclairée. Les 4 coins doivent être visibles.'],
+                        ['id_back', 'Carte d’identité — verso', 'fa-solid fa-id-card', 'card', 'environment', 'Retourne la carte et place le verso dans le cadre. Le texte doit rester net, sans reflet.'],
+                        ['selfie', 'Selfie de vérification', 'fa-regular fa-face-smile', 'selfie', 'user', 'Regarde l’objectif, visage de face, centré dans l’ovale. Sans lunettes de soleil ni casquette.'],
                     ] as [$name, $label, $icon, $kind, $facing, $tip])
                         <div data-slot="{{ $name }}" data-kind="{{ $kind }}" data-facing="{{ $facing }}" data-label="{{ $label }}" data-tip="{{ $tip }}" class="rounded-2xl border border-slate-200 p-4">
                             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -98,7 +98,7 @@
 
                     <div>
                         <button id="verification-submit" type="submit" disabled class="w-full rounded-xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white hover:bg-tlink-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Envoyer pour vérification</button>
-                        <p id="verification-missing" class="mt-2 text-center text-xs text-slate-500">Prenez les 3 photos pour pouvoir envoyer votre demande.</p>
+                        <p id="verification-missing" class="mt-2 text-center text-xs text-slate-500">Prends les 3 photos pour pouvoir envoyer ta demande.</p>
                     </div>
                 </form>
             @endif
@@ -219,7 +219,7 @@
                 video.onloadedmetadata = function () { drawGuide(); shot.disabled = false; };
             }).catch(function (error) {
                 showError(error && error.name === 'NotAllowedError'
-                    ? 'L’accès à la caméra a été refusé. Autorisez la caméra dans votre navigateur, ou utilisez l’appareil photo du téléphone.'
+                    ? 'L’accès à la caméra a été refusé. Autorise la caméra dans ton navigateur, ou utilise l’appareil photo du téléphone.'
                     : 'Impossible d’ouvrir la caméra sur cet appareil.');
             });
         }
@@ -256,7 +256,7 @@
             canvas.getContext('2d').drawImage(video, sx, sy, cw, ch, 0, 0, canvas.width, canvas.height);
             var slot = current;
             canvas.toBlob(function (blob) {
-                if (!blob) { showError('La photo n’a pas pu être enregistrée. Réessayez.'); return; }
+                if (!blob) { showError('La photo n’a pas pu être enregistrée. Réessaie.'); return; }
                 var file = new File([blob], slot.dataset.slot + '.jpg', { type: 'image/jpeg' });
                 var transfer = new DataTransfer();
                 transfer.items.add(file);

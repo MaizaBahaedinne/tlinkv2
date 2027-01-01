@@ -4,8 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\AppNotification;
 use App\Models\ApprovalRequest;
+use App\Models\Mandate;
+use App\Models\MandateParticipation;
 use App\Models\Membership;
+use App\Models\OrgAssignment;
 use App\Models\OrgNode;
+use App\Models\OrgPerson;
+use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\GrantsAccess;
@@ -37,7 +42,7 @@ class MembershipRequestPageTest extends TestCase
         $user = User::factory()->create();
 
         if ($withCv) {
-            \App\Models\Profile::query()->create(['user_id' => $user->id, 'privacy_settings' => [
+            Profile::query()->create(['user_id' => $user->id, 'privacy_settings' => [
                 'educations' => [['degree_type' => 'Licence', 'diploma_name' => 'Informatique', 'school' => 'ISI']],
                 'associative_experiences' => [['club_name' => 'Club Tunivisions Robotique', 'role' => 'Membre']],
                 'skill_keywords' => ['Laravel', 'Gestion de projet'],
@@ -58,7 +63,7 @@ class MembershipRequestPageTest extends TestCase
     {
         $member = $this->applicant(withCv: false);
 
-        $this->actingAs($member)->get('/adhesions')->assertOk()->assertSee('Votre CV est incomplet')->assertSee('au moins une formation');
+        $this->actingAs($member)->get('/adhesions')->assertOk()->assertSee('Ton CV est incomplet')->assertSee('au moins une formation');
 
         $this->actingAs($member)->post('/adhesions', $this->form('scope:alumni'))->assertSessionHasErrors('cv');
         $this->assertSame(0, Membership::query()->count());
@@ -127,7 +132,7 @@ class MembershipRequestPageTest extends TestCase
         $this->actingAs($member)->get('/adhesions')->assertOk()
             ->assertSee('Demander une adhésion')
             ->assertSee('Club Tunivisions Robotique')
-            ->assertSee('Vous n’avez encore aucune adhésion');
+            ->assertSee('Tu n’as encore aucune adhésion');
 
         $this->actingAs($member)->get('/profil')->assertOk()->assertSee(route('memberships.index'), false);
     }
@@ -187,12 +192,12 @@ class MembershipRequestPageTest extends TestCase
     {
         $root = OrgNode::query()->create(['relation_type' => 'hierarchy', 'kind' => 'position', 'capacity' => 'multiple', 'access_level' => 'none', 'category' => 'direction', 'title' => 'Bureau 2026', 'sort_order' => 0]);
         $post = OrgNode::query()->create(['parent_id' => $root->id, 'relation_type' => 'hierarchy', 'kind' => 'position', 'capacity' => 'multiple', 'access_level' => 'none', 'category' => 'direction', 'title' => 'Trésorier', 'sort_order' => 0]);
-        \App\Models\Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Bureau', 'is_current' => true, 'root_node_id' => $root->id]);
-        \App\Models\Mandate::query()->create(['label' => '2024-2025', 'start_year' => 2024, 'end_year' => 2025, 'bureau_name' => 'Ancien bureau', 'status' => 'closed']);
+        Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Bureau', 'is_current' => true, 'root_node_id' => $root->id]);
+        Mandate::query()->create(['label' => '2024-2025', 'start_year' => 2024, 'end_year' => 2025, 'bureau_name' => 'Ancien bureau', 'status' => 'closed']);
 
         $member = $this->applicant();
-        $person = \App\Models\OrgPerson::query()->create(['user_id' => $member->id, 'full_name' => $member->name, 'contact_visible' => true]);
-        \App\Models\OrgAssignment::query()->create(['node_id' => $post->id, 'person_id' => $person->id]);
+        $person = OrgPerson::query()->create(['user_id' => $member->id, 'full_name' => $member->name, 'contact_visible' => true]);
+        OrgAssignment::query()->create(['node_id' => $post->id, 'person_id' => $person->id]);
 
         $this->actingAs($member)->get('/adhesions')->assertOk()
             ->assertSee('Mandat 2026-2027')->assertSee('Trésorier')->assertDontSee('Modifier le poste')
@@ -210,8 +215,8 @@ class MembershipRequestPageTest extends TestCase
 
     public function test_memberships_appear_in_the_vertical_timeline_under_their_mandate(): void
     {
-        \App\Models\Mandate::query()->create(['label' => '2023-2024', 'start_year' => 2023, 'end_year' => 2024, 'bureau_name' => 'Ancien', 'status' => 'closed']);
-        \App\Models\Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Actuel', 'status' => 'current']);
+        Mandate::query()->create(['label' => '2023-2024', 'start_year' => 2023, 'end_year' => 2024, 'bureau_name' => 'Ancien', 'status' => 'closed']);
+        Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Actuel', 'status' => 'current']);
 
         $member = $this->applicant();
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'alumni', 'status' => 'approved', 'membership_type' => 'member', 'starts_at' => '2023-11-01']);
@@ -232,11 +237,11 @@ class MembershipRequestPageTest extends TestCase
     {
         $root = OrgNode::query()->create(['relation_type' => 'hierarchy', 'kind' => 'position', 'capacity' => 'multiple', 'access_level' => 'none', 'category' => 'direction', 'title' => 'Bureau 2026', 'sort_order' => 0]);
         $post = OrgNode::query()->create(['parent_id' => $root->id, 'relation_type' => 'hierarchy', 'kind' => 'position', 'capacity' => 'multiple', 'access_level' => 'none', 'category' => 'direction', 'title' => 'Assistant Events', 'sort_order' => 0]);
-        \App\Models\Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Bureau', 'status' => 'current', 'root_node_id' => $root->id]);
+        Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Bureau', 'status' => 'current', 'root_node_id' => $root->id]);
 
         $member = $this->applicant();
-        $person = \App\Models\OrgPerson::query()->create(['user_id' => $member->id, 'full_name' => $member->name, 'contact_visible' => true]);
-        \App\Models\OrgAssignment::query()->create(['node_id' => $post->id, 'person_id' => $person->id]);
+        $person = OrgPerson::query()->create(['user_id' => $member->id, 'full_name' => $member->name, 'contact_visible' => true]);
+        OrgAssignment::query()->create(['node_id' => $post->id, 'person_id' => $person->id]);
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'university', 'position_id' => $post->id, 'status' => 'approved', 'membership_type' => 'Assistant Events', 'starts_at' => now()->toDateString()]);
 
         $html = $this->actingAs($member)->get('/adhesions')->assertOk()->assertSee('Assistant Events')->getContent();
@@ -245,11 +250,11 @@ class MembershipRequestPageTest extends TestCase
         $this->assertStringNotContainsString('>Poste</p>', $html);
     }
 
-    /** @return array{0: \App\Models\Mandate, 1: \App\Models\Mandate, 2: OrgNode, 3: OrgNode, 4: OrgNode} */
+    /** @return array{0: Mandate, 1: Mandate, 2: OrgNode, 3: OrgNode, 4: OrgNode} */
     private function pastSetup(): array
     {
-        $past = \App\Models\Mandate::query()->create(['label' => '2023-2024', 'start_year' => 2023, 'end_year' => 2024, 'bureau_name' => 'Ancien', 'status' => 'closed']);
-        $current = \App\Models\Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Actuel', 'status' => 'current']);
+        $past = Mandate::query()->create(['label' => '2023-2024', 'start_year' => 2023, 'end_year' => 2024, 'bureau_name' => 'Ancien', 'status' => 'closed']);
+        $current = Mandate::query()->create(['label' => '2026-2027', 'start_year' => 2026, 'end_year' => 2027, 'bureau_name' => 'Actuel', 'status' => 'current']);
 
         $club = $this->club();
         $position = fn (string $title, string $capacity, string $access) => OrgNode::query()->create([
@@ -307,7 +312,7 @@ class MembershipRequestPageTest extends TestCase
             ->assertSessionHasErrorsIn('past', 'past_target');
         $this->actingAs($member)->post('/adhesions/mandats', ['mandate_id' => $past->id, 'past_target' => 'club:'.$club->id, 'position_id' => 999999])
             ->assertSessionHasErrorsIn('past', 'position_id');
-        $this->assertSame(1, \App\Models\MandateParticipation::query()->count());
+        $this->assertSame(1, MandateParticipation::query()->count());
 
         // Simple membre d'une entité, sans poste précis ; et une demande actuelle reste possible.
         $this->actingAs($member)->post('/adhesions/mandats', ['mandate_id' => $past->id, 'past_target' => 'scope:alumni'])->assertSessionHasNoErrors();
@@ -327,12 +332,12 @@ class MembershipRequestPageTest extends TestCase
         $this->actingAs($member)->post('/adhesions/mandats', ['mandate_id' => $past->id, 'past_target' => 'club:'.$club->id, 'position_id' => $leaderPost->id])
             ->assertRedirect(route('memberships.index'))->assertSessionHas('status');
 
-        $participation = \App\Models\MandateParticipation::query()->firstOrFail();
+        $participation = MandateParticipation::query()->firstOrFail();
         $this->assertSame(['pending', 'Président de club'], [$participation->status, $participation->position_title]);
 
         $approval = ApprovalRequest::query()->where('approvable_id', $participation->id)->firstOrFail();
         $this->assertSame(['mandate_leadership', $reviewer->id, 'pending'], [$approval->request_type, $approval->assigned_reviewer_id, $approval->status]);
-        $this->assertSame(1, \App\Models\AppNotification::query()->where('user_id', $reviewer->id)->where('type', 'membership.leadership_submitted')->count());
+        $this->assertSame(1, AppNotification::query()->where('user_id', $reviewer->id)->where('type', 'membership.leadership_submitted')->count());
 
         $this->actingAs($member)->get('/adhesions')->assertOk()->assertSee('En attente de validation')->assertSee('Retirer ma demande');
         $this->actingAs($member)->post('/adhesions/mandats', ['mandate_id' => $past->id, 'past_target' => 'club:'.$club->id, 'position_id' => $leaderPost->id])
@@ -350,7 +355,7 @@ class MembershipRequestPageTest extends TestCase
         $second = ApprovalRequest::query()->where('status', 'pending')->firstOrFail();
 
         $this->actingAs($reviewer)->post('/admin/approbations/'.$second->id, ['decision' => 'approved'])->assertSessionHas('status');
-        $approved = \App\Models\MandateParticipation::query()->where('status', 'approved')->firstOrFail();
+        $approved = MandateParticipation::query()->where('status', 'approved')->firstOrFail();
         $this->assertSame($reviewer->id, $approved->approved_by);
 
         // Un poste de responsabilité validé ne se retire plus depuis la page du membre.
@@ -369,7 +374,7 @@ class MembershipRequestPageTest extends TestCase
         $member = $this->applicant();
 
         $this->actingAs($member)->post('/adhesions/mandats', ['mandate_id' => $past->id, 'past_target' => 'club:'.$club->id, 'position_id' => $leaderPost->id]);
-        $participation = \App\Models\MandateParticipation::query()->firstOrFail();
+        $participation = MandateParticipation::query()->firstOrFail();
 
         $this->actingAs($other)->get('/admin/approbations')->assertOk()->assertDontSee('Président de club');
         $this->actingAs($reviewer)->get('/admin/approbations')->assertOk()->assertSee('Président de club');
@@ -377,7 +382,7 @@ class MembershipRequestPageTest extends TestCase
         $this->actingAs($member)->delete('/adhesions/mandats/'.$participation->id)->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('mandate_participations', ['id' => $participation->id]);
         $this->assertSame(0, ApprovalRequest::query()->where('approvable_id', $participation->id)->count());
-        $this->assertSame(0, \App\Models\AppNotification::query()->where('type', 'membership.leadership_submitted')->count());
+        $this->assertSame(0, AppNotification::query()->where('type', 'membership.leadership_submitted')->count());
     }
 
     public function test_participation_can_only_be_removed_by_its_owner_and_shows_in_the_admin_journey(): void
@@ -387,7 +392,7 @@ class MembershipRequestPageTest extends TestCase
         $other = $this->applicant();
 
         $this->actingAs($member)->post('/adhesions/mandats', ['mandate_id' => $past->id, 'past_target' => 'club:'.$club->id, 'position_id' => $memberPost->id]);
-        $participation = \App\Models\MandateParticipation::query()->firstOrFail();
+        $participation = MandateParticipation::query()->firstOrFail();
 
         $admin = User::factory()->create();
         $this->grantPlatformAdmin($admin);
@@ -407,6 +412,6 @@ class MembershipRequestPageTest extends TestCase
         $other = User::factory()->create();
         Membership::query()->create(['user_id' => $other->id, 'scope' => 'foundation', 'status' => 'approved', 'membership_type' => 'member']);
 
-        $this->actingAs($member)->get('/adhesions')->assertOk()->assertSee('Vous n’avez encore aucune adhésion');
+        $this->actingAs($member)->get('/adhesions')->assertOk()->assertSee('Tu n’as encore aucune adhésion');
     }
 }

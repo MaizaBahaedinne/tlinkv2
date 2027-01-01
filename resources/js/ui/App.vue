@@ -932,7 +932,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                         name="content"
                         maxlength="1000"
                         required
-                        placeholder="Votre réponse…"
+                        placeholder="Ta réponse…"
                         :aria-label="`Répondre à ${comment.author}`"
                         class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
                       />

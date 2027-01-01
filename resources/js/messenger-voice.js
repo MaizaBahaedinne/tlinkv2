@@ -191,7 +191,7 @@ export function voiceRecorder(options) {
         if (!current) { return; }
         current.stop().then(function (result) {
             close();
-            if (!result || result.blob.size === 0) { return options.onError('Enregistrement vide, réessayez.'); }
+            if (!result || result.blob.size === 0) { return options.onError('Enregistrement vide, réessaie.'); }
             const extension = EXTENSIONS[result.type] || 'webm';
             options.onSend(new File([result.blob], 'vocal.' + extension, { type: result.type }), result.seconds);
         });
@@ -210,7 +210,7 @@ export function voiceRecorder(options) {
         }).catch(function (error) {
             starting = false;
             options.onError(error && error.name === 'NotAllowedError'
-                ? 'Autorisez le micro dans votre navigateur ou dans les réglages de l’application pour enregistrer un message vocal.'
+                ? 'Autorise le micro dans ton navigateur ou dans les réglages de l’application pour enregistrer un message vocal.'
                 : 'Micro indisponible sur cet appareil.');
         });
     });

@@ -36,7 +36,7 @@
                     </button>
                 </div>
                 <ul id="mg-list" class="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto" aria-label="Conversations"></ul>
-                <p id="mg-list-empty" hidden class="p-6 text-center text-sm text-slate-500">Aucune conversation pour le moment. Écrivez à un membre avec « Nouveau ».</p>
+                <p id="mg-list-empty" hidden class="p-6 text-center text-sm text-slate-500">Aucune conversation pour le moment. Écris à un membre avec « Nouveau ».</p>
             </aside>
 
             {{-- Conversation ouverte --}}
@@ -72,8 +72,8 @@
                         <div class="flex items-end gap-2">
                             <input type="file" id="mg-file" accept="image/png,image/jpeg,image/webp" class="hidden">
                             <button type="button" id="mg-attach" class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Joindre une image"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></button>
-                            <label for="mg-input" class="sr-only">Votre message</label>
-                            <textarea id="mg-input" rows="1" maxlength="4000" placeholder="Écrivez un message…" class="max-h-36 min-h-[2.75rem] flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-tlink-blue"></textarea>
+                            <label for="mg-input" class="sr-only">Ton message</label>
+                            <textarea id="mg-input" rows="1" maxlength="4000" placeholder="Écris un message…" class="max-h-36 min-h-[2.75rem] flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-tlink-blue"></textarea>
                             <button type="submit" id="mg-send" class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-tlink-blue text-white hover:opacity-90 disabled:opacity-50" aria-label="Envoyer"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
                         </div>
                     </form>
@@ -82,7 +82,7 @@
                         <div class="max-w-xs space-y-2">
                             <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-rose-50 text-2xl text-tlink-blue"><i class="fa-regular fa-comments" aria-hidden="true"></i></span>
                             <h2 class="font-display text-lg font-semibold text-slate-900">T.Link Messenger</h2>
-                            <p class="text-sm text-slate-500">Choisissez une conversation ou écrivez à un membre de la communauté.</p>
+                            <p class="text-sm text-slate-500">Choisis une conversation ou écris à un membre de la communauté.</p>
                         </div>
                     </div>
                 @endif

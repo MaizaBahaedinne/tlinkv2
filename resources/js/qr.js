@@ -16,7 +16,7 @@ function render(el, text, label) {
             }
         })
         .catch(() => {
-            el.textContent = 'QR code indisponible : utilisez le lien.';
+            el.textContent = 'QR code indisponible : utilise le lien.';
         });
 }
 

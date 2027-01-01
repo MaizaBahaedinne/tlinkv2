@@ -106,7 +106,7 @@ final class EventPayments
 
         $this->recompute($registration);
         $this->audit($actor, 'event.payment.validated', $payment);
-        $this->notify($registration, 'Paiement validé', 'Votre paiement de '.$this->money((float) $payment->amount).' pour « '.$registration->event->title.' » a été validé.', $payment);
+        $this->notify($registration, 'Paiement validé', 'Ton paiement de '.$this->money((float) $payment->amount).' pour « '.$registration->event->title.' » a été validé.', $payment);
     }
 
     /**
@@ -126,7 +126,7 @@ final class EventPayments
 
         $this->recompute($registration);
         $this->audit($actor, 'event.payment.rejected', $payment);
-        $this->notify($registration, 'Paiement rejeté', 'Votre paiement pour « '.$registration->event->title.' » a été rejeté : '.$reason, $payment);
+        $this->notify($registration, 'Paiement rejeté', 'Ton paiement pour « '.$registration->event->title.' » a été rejeté : '.$reason, $payment);
     }
 
     /** Recalcule le statut de paiement ; un paiement complet confirme une inscription en attente (hors validation manuelle). */
@@ -206,7 +206,7 @@ final class EventPayments
         }
 
         if ($payment->registration->user_id === $actor->id) {
-            throw new EventRegistrationException('Vous ne pouvez pas valider votre propre paiement.', 403);
+            throw new EventRegistrationException('Tu ne peux pas valider ton propre paiement.', 403);
         }
     }
 

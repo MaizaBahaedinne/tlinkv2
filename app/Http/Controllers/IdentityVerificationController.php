@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\IdentityVerification;
 use App\Support\IdentityVerifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,11 +28,11 @@ class IdentityVerificationController extends Controller
         $user = $request->user()->loadMissing('profile');
 
         if (IdentityVerifications::isVerified($user)) {
-            return redirect()->route('profile.verification')->with('status', 'Votre profil est déjà vérifié.');
+            return redirect()->route('profile.verification')->with('status', 'Ton profil est déjà vérifié.');
         }
 
         if (IdentityVerifications::latestFor($user)?->isPending()) {
-            return redirect()->route('profile.verification')->with('status', 'Votre demande est déjà en cours d’examen.');
+            return redirect()->route('profile.verification')->with('status', 'Ta demande est déjà en cours d’examen.');
         }
 
         $image = ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'];
@@ -60,10 +59,10 @@ class IdentityVerificationController extends Controller
             '*.image' => 'Le fichier doit être une photo (JPG, PNG ou WebP).',
             '*.mimes' => 'Le fichier doit être une photo (JPG, PNG ou WebP).',
             '*.max' => 'La photo est trop lourde (6 Mo maximum).',
-            'id_front.dimensions' => 'La photo du recto est trop petite : prenez-la plus près, bien nette (600 × 400 px minimum).',
-            'id_back.dimensions' => 'La photo du verso est trop petite : prenez-la plus près, bien nette (600 × 400 px minimum).',
-            'selfie.dimensions' => 'Le selfie est trop petit : prenez-le plus près, bien net (400 × 400 px minimum).',
-            'consent.accepted' => 'Vous devez accepter le traitement de vos documents pour la vérification.',
+            'id_front.dimensions' => 'La photo du recto est trop petite : prends-la plus près, bien nette (600 × 400 px minimum).',
+            'id_back.dimensions' => 'La photo du verso est trop petite : prends-la plus près, bien nette (600 × 400 px minimum).',
+            'selfie.dimensions' => 'Le selfie est trop petit : prends-le plus près, bien net (400 × 400 px minimum).',
+            'consent.accepted' => 'Tu dois accepter le traitement de tes documents pour la vérification.',
         ]);
 
         IdentityVerifications::submit($user, [
@@ -76,6 +75,6 @@ class IdentityVerificationController extends Controller
             'card_issued_place' => trim($data['card_issued_place']),
         ]);
 
-        return redirect()->route('profile.verification')->with('status', 'Documents envoyés. Un administrateur va les examiner : vous serez notifié de la décision.');
+        return redirect()->route('profile.verification')->with('status', 'Documents envoyés. Un administrateur va les examiner : tu seras notifié de la décision.');
     }
 }

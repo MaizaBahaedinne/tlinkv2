@@ -11,6 +11,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="T.Link">
+    @auth
+        <script>
+            // Thème choisi dans le menu du compte, appliqué avant l'affichage pour éviter un éclair blanc. Clair par défaut.
+            window.tlinkTheme = (function () {
+                var key = 'tlink-theme', system = window.matchMedia('(prefers-color-scheme: dark)');
+                function get() { try { return localStorage.getItem(key) || 'light'; } catch (e) { return 'light'; } }
+                function apply(value) { document.documentElement.dataset.theme = value === 'dark' || (value === 'auto' && system.matches) ? 'dark' : 'light'; }
+                system.addEventListener('change', function () { apply(get()); });
+                apply(get());
+                return { get: get, set: function (value) { try { localStorage.setItem(key, value); } catch (e) { /* stockage bloqué : valable pour cette page */ } apply(value); } };
+            })();
+        </script>
+    @endauth
     <title>{{ $title ?? 'T.Link | Fondation Tunivisions' }}</title>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/js/main.ts'])

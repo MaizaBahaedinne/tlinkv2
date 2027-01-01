@@ -1,7 +1,7 @@
 <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
         <h1 class="font-display text-2xl font-semibold text-tlink-blue">Mes adhésions</h1>
-        <p class="max-w-2xl text-sm text-slate-600">Votre parcours dans la Fondation, mandat après mandat : adhésions, postes et participations. Chaque demande est examinée par l’équipe.</p>
+        <p class="max-w-2xl text-sm text-slate-600">Ton parcours dans la Fondation, mandat après mandat : adhésions, postes et participations. Chaque demande est examinée par l’équipe.</p>
     </div>
     <button type="button" data-open-request class="inline-flex items-center gap-2 rounded-xl bg-tlink-blue px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90"><i class="fa-solid fa-plus text-xs" aria-hidden="true"></i> Demander une adhésion</button>
 </div>
@@ -15,7 +15,7 @@
 @endif
 
 @if($joinedMandate)
-    <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">Vous avez rejoint le réseau au mandat <strong>{{ $joinedMandate->label }}</strong>. Déclarez votre participation aux mandats suivants ; les mandats antérieurs à votre arrivée sont grisés.</div>
+    <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">Tu as rejoint le réseau au mandat <strong>{{ $joinedMandate->label }}</strong>. Déclare ta participation aux mandats suivants ; les mandats antérieurs à ton arrivée sont grisés.</div>
 @endif
 
 <div class="grid gap-3 sm:grid-cols-3">
@@ -34,7 +34,7 @@
 </div>
 
 @if($memberships->isEmpty())
-    <div class="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-6 text-center text-sm text-slate-500">Vous n’avez encore aucune adhésion. <button type="button" data-open-request class="font-semibold text-tlink-blue underline">Faites votre première demande</button>.</div>
+    <div class="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-6 text-center text-sm text-slate-500">Tu n’as encore aucune adhésion. <button type="button" data-open-request class="font-semibold text-tlink-blue underline">Fais ta première demande</button>.</div>
 @endif
 
 <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6" aria-labelledby="journey-title">
@@ -45,7 +45,7 @@
         @endif
     </div>
     <p class="mt-1 text-xs text-slate-500">
-        Tous les mandats sont listés, y compris les précédents. Pour un ancien mandat, déclarez votre participation : un poste de membre est accepté directement, un poste de responsabilité (président, vice-président, assistant…) doit être approuvé par un administrateur.
+        Tous les mandats sont listés, y compris les précédents. Pour un ancien mandat, déclare ta participation : un poste de membre est accepté directement, un poste de responsabilité (président, vice-président, assistant…) doit être approuvé par un administrateur.
         @error('participation')<span class="mt-1 block font-semibold text-rose-700">{{ $message }}</span>@enderror
     </p>
 

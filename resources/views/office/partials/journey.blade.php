@@ -17,7 +17,7 @@
                 </p>
             </li>
         @empty
-            <li class="text-sm text-slate-500">Votre parcours apparaîtra ici dès votre première adhésion, mandat ou participation.</li>
+            <li class="text-sm text-slate-500">Ton parcours apparaîtra ici dès ta première adhésion, mandat ou participation.</li>
         @endforelse
     </ol>
 </section>

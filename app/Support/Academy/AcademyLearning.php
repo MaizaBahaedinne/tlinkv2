@@ -12,7 +12,6 @@ use App\Models\AppNotification;
 use App\Models\Badge;
 use App\Models\User;
 use App\Support\Gamification\GamificationEngine;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -97,7 +96,7 @@ final class AcademyLearning
             'user_id' => $user->id,
             'type' => 'academy.course_completed',
             'title' => 'Cours terminé : '.$course->title,
-            'body' => 'Félicitations ! Votre certificat '.AcademySettings::NAME.' est disponible.',
+            'body' => 'Félicitations ! Ton certificat '.AcademySettings::NAME.' est disponible.',
             'data' => ['course_id' => $course->id, 'certificate' => $enrollment->certificate_code],
         ]);
 

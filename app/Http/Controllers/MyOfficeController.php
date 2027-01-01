@@ -7,6 +7,8 @@ use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\OrgPerson;
 use App\Models\User;
+use App\Support\AdminContext;
+use App\Support\AdminMenu;
 use App\Support\AuditLogger;
 use App\Support\MyCalendar;
 use App\Support\MyOffice;
@@ -22,9 +24,7 @@ use Illuminate\View\View;
  */
 class MyOfficeController extends Controller
 {
-    public function __construct(private readonly OrgChartRules $rules)
-    {
-    }
+    public function __construct(private readonly OrgChartRules $rules) {}
 
     public function index(Request $request): View
     {
@@ -65,7 +65,7 @@ class MyOfficeController extends Controller
             'searchNode' => $searchNode,
             'term' => $term,
             'results' => $results,
-            'canAdmin' => \App\Support\AdminMenu::hasAccess(\App\Support\AdminContext::of($request)),
+            'canAdmin' => AdminMenu::hasAccess(AdminContext::of($request)),
         ]);
     }
 
@@ -97,7 +97,7 @@ class MyOfficeController extends Controller
                 'user_id' => $member->id,
                 'type' => 'office.assigned',
                 'title' => 'Nouveau poste : « '.$node->title.' »',
-                'body' => $request->user()->name.' vous a affecté(e) à ce poste.',
+                'body' => $request->user()->name.' t’a affecté(e) à ce poste.',
                 'data' => ['node_id' => $node->id],
             ]);
 
@@ -123,6 +123,6 @@ class MyOfficeController extends Controller
     private function authorizeManagement(Request $request, OrgNode $node): void
     {
         abort_unless(MyOffice::enabled(), 404);
-        abort_unless(MyOffice::canManage($request->user(), $node), 403, 'Ce poste ne se situe pas sous le vôtre.');
+        abort_unless(MyOffice::canManage($request->user(), $node), 403, 'Ce poste ne se situe pas sous le tien.');
     }
 }

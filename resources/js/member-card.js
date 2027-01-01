@@ -27,7 +27,7 @@ document.querySelectorAll('[data-card]').forEach((card) => {
         const node = qr.querySelector('svg');
         if (node) {
             node.setAttribute('role', 'img');
-            node.setAttribute('aria-label', 'QR code de votre carte de membre');
+            node.setAttribute('aria-label', 'QR code de ta carte de membre');
             node.style.width = '100%';
             node.style.height = 'auto';
         }
@@ -52,7 +52,7 @@ document.querySelectorAll('[data-card]').forEach((card) => {
             animate(data.refresh_in);
             timer = setTimeout(refresh, Math.max(3, data.refresh_in - 2) * 1000);
         } catch {
-            say('Connexion perdue : le code affiché peut être périmé. Reconnectez-vous pour l’actualiser.');
+            say('Connexion perdue : le code affiché peut être périmé. Reconnecte-toi pour l’actualiser.');
             timer = setTimeout(refresh, 8000);
         }
     };

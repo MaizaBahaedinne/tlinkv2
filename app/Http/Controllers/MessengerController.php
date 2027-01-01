@@ -57,12 +57,12 @@ class MessengerController extends Controller
 
         if ($request->expectsJson()) {
             return $conversation === null
-                ? response()->json(['message' => 'Vous ne pouvez pas écrire à ce membre.'], 422)
+                ? response()->json(['message' => 'Tu ne peux pas écrire à ce membre.'], 422)
                 : response()->json(['conversation' => $conversation->id]);
         }
 
         return $conversation === null
-            ? redirect()->route('messenger.index')->with('status', 'Vous ne pouvez pas écrire à ce membre.')
+            ? redirect()->route('messenger.index')->with('status', 'Tu ne peux pas écrire à ce membre.')
             : redirect()->route('messenger.show', $conversation);
     }
 
@@ -73,7 +73,7 @@ class MessengerController extends Controller
             'title' => ['required', 'string', 'max:120'],
             'members' => ['required', 'array', 'min:1', 'max:'.(Messenger::MAX_GROUP_MEMBERS - 1)],
             'members.*' => ['integer'],
-        ], ['members.required' => 'Choisissez au moins un membre à ajouter au groupe.']);
+        ], ['members.required' => 'Choisis au moins un membre à ajouter au groupe.']);
 
         $conversation = Messenger::createGroup($request->user(), trim($data['title']), $data['members']);
 
@@ -193,7 +193,7 @@ class MessengerController extends Controller
 
         Messenger::leave($conversation, $request->user());
 
-        return redirect()->route('messenger.index')->with('status', 'Vous avez quitté le groupe.');
+        return redirect()->route('messenger.index')->with('status', 'Tu as quitté le groupe.');
     }
 
     public function block(Request $request, User $user): RedirectResponse
@@ -201,7 +201,7 @@ class MessengerController extends Controller
         $this->open();
         Messenger::block($request->user(), $user);
 
-        return back()->with('status', 'Membre bloqué : il ne peut plus vous écrire.');
+        return back()->with('status', 'Membre bloqué : il ne peut plus t’écrire.');
     }
 
     public function unblock(Request $request, User $user): RedirectResponse
@@ -219,6 +219,6 @@ class MessengerController extends Controller
 
     private function authorizeParticipant(Request $request, MessengerConversation $conversation): void
     {
-        abort_unless(Messenger::participant($conversation, $request->user()) !== null, 403, 'Vous ne participez pas à cette conversation.');
+        abort_unless(Messenger::participant($conversation, $request->user()) !== null, 403, 'Tu ne participes pas à cette conversation.');
     }
 }

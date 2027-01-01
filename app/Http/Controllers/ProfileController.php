@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Comment;
 use App\Models\PostReaction;
+use App\Models\UserBadge;
 use App\Support\ProfileOrganizations;
-use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -31,7 +32,7 @@ class ProfileController extends Controller
         $profile->privacy_settings = $settings;
         $profile->save();
 
-        return redirect()->to(route('profile.show').'#parcours')->with('status', 'Bloc supprime de votre parcours.');
+        return redirect()->to(route('profile.show').'#parcours')->with('status', 'Bloc supprime de ton parcours.');
     }
 
     public function show(Request $request): View
@@ -59,7 +60,7 @@ class ProfileController extends Controller
             ->filter()
             ->values();
 
-        $organizations = new ProfileOrganizations();
+        $organizations = new ProfileOrganizations;
         $sections = $organizations->sections($profile);
 
         $recentPosts = $user->posts()
@@ -87,7 +88,7 @@ class ProfileController extends Controller
             'schoolOptions' => $organizations->schoolOptions(),
             'clubOptions' => $organizations->clubOptions(),
             'recentPosts' => $recentPosts,
-            'earnedBadges' => \App\Models\UserBadge::earnedBy($user->id),
+            'earnedBadges' => UserBadge::earnedBy($user->id),
             'stats' => [
                 'posts_count' => $user->posts()->count(),
                 'comments_count' => Comment::query()->where('user_id', $user->id)->count(),
@@ -241,15 +242,15 @@ class ProfileController extends Controller
             $settings['languages'] = $this->cleanRows($data['items'] ?? [], ['name', 'level']);
         }
 
-        $profile->privacy_settings = (new ProfileOrganizations())->link($settings, $request->user()->id);
+        $profile->privacy_settings = (new ProfileOrganizations)->link($settings, $request->user()->id);
         $profile->save();
 
         return back()->with('status', 'Section mise a jour.');
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rows
-     * @param array<int, string> $keys
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, string>  $keys
      * @return array<int, array<string, mixed>>
      */
     public static function cleanRows(array $rows, array $keys): array

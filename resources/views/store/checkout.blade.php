@@ -26,7 +26,7 @@
                                 <span class="text-slate-600">· {{ $delivery->isPickup() ? 'gratuit' : \App\Support\Store\StoreSettings::money((float) $delivery->fee) }}@if($delivery->free_above !== null && ! $delivery->isPickup()) (offert dès {{ \App\Support\Store\StoreSettings::money((float) $delivery->free_above) }})@endif</span>
                                 @if($delivery->estimated_delay)<span class="block text-xs text-slate-500">Délai : {{ $delivery->estimated_delay }}</span>@endif
                                 @if($delivery->instructions)<span class="block whitespace-pre-line text-xs text-slate-500">{{ $delivery->instructions }}</span>@endif
-                                @if(! $delivery->isPickup() && $delivery->governorate_fees)<span class="block text-xs text-slate-500">Le tarif dépend de votre gouvernorat.</span>@endif
+                                @if(! $delivery->isPickup() && $delivery->governorate_fees)<span class="block text-xs text-slate-500">Le tarif dépend de ton gouvernorat.</span>@endif
                             </span>
                         </label>
                     @endforeach

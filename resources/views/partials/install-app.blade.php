@@ -16,19 +16,19 @@
             <img src="{{ $installIcon }}" alt="" width="48" height="48" class="h-12 w-12 rounded-2xl">
             <div class="min-w-0">
                 <h2 id="install-app-title" class="font-display text-lg font-semibold text-slate-900">Installer {{ $installName }}</h2>
-                <p class="text-sm text-slate-600">Retrouvez l’application sur l’écran d’accueil de votre téléphone, en plein écran.</p>
+                <p class="text-sm text-slate-600">Retrouve l’application sur l’écran d’accueil de ton téléphone, en plein écran.</p>
             </div>
         </div>
 
         <ol data-install-steps="ios" hidden class="list-decimal space-y-2 pl-5 text-sm text-slate-700">
-            <li>Dans <strong>Safari</strong>, appuyez sur le bouton <strong>Partager</strong> <i class="fa-solid fa-arrow-up-from-bracket mx-0.5" aria-hidden="true"></i>.</li>
-            <li>Choisissez <strong>Sur l’écran d’accueil</strong>.</li>
-            <li>Validez avec <strong>Ajouter</strong>.</li>
+            <li>Dans <strong>Safari</strong>, appuie sur le bouton <strong>Partager</strong> <i class="fa-solid fa-arrow-up-from-bracket mx-0.5" aria-hidden="true"></i>.</li>
+            <li>Choisis <strong>Sur l’écran d’accueil</strong>.</li>
+            <li>Valide avec <strong>Ajouter</strong>.</li>
         </ol>
         <ol data-install-steps="android" hidden class="list-decimal space-y-2 pl-5 text-sm text-slate-700">
-            <li>Ouvrez le menu <strong>⋮</strong> de votre navigateur.</li>
-            <li>Choisissez <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>).</li>
-            <li>Confirmez l’installation.</li>
+            <li>Ouvre le menu <strong>⋮</strong> de ton navigateur.</li>
+            <li>Choisis <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>).</li>
+            <li>Confirme l’installation.</li>
         </ol>
 
         <div class="flex flex-wrap items-center justify-between gap-2">

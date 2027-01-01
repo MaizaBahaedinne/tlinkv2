@@ -130,7 +130,7 @@ if (root) {
 
     startButton.addEventListener('click', async () => {
         if (!navigator.mediaDevices?.getUserMedia) {
-            cameraMessage.textContent = 'Caméra indisponible ici (connexion sécurisée https requise). Utilisez la saisie du numéro.';
+            cameraMessage.textContent = 'Caméra indisponible ici (connexion sécurisée https requise). Utilise la saisie du numéro.';
 
             return;
         }
@@ -141,11 +141,11 @@ if (root) {
             await video.play();
             frame.hidden = false;
             startButton.hidden = true;
-            cameraMessage.textContent = 'Présentez le QR code de la carte devant la caméra.';
+            cameraMessage.textContent = 'Présente le QR code de la carte devant la caméra.';
             running = true;
             requestAnimationFrame(tick);
         } catch {
-            cameraMessage.textContent = 'Accès à la caméra refusé ou impossible : autorisez-la, ou utilisez la saisie du numéro.';
+            cameraMessage.textContent = 'Accès à la caméra refusé ou impossible : autorise-la, ou utilise la saisie du numéro.';
         }
     });
 

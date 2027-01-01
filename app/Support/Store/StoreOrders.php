@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 final class StoreOrders
 {
     /**
-     * @param array{delivery_method_id: int, payment_method_id: int, ship_name: string, ship_phone: string, governorate_id?: int|null, city?: string|null, address?: string|null, note?: string|null} $data
+     * @param  array{delivery_method_id: int, payment_method_id: int, ship_name: string, ship_phone: string, governorate_id?: int|null, city?: string|null, address?: string|null, note?: string|null}  $data
      */
     public static function place(User $user, array $data): StoreOrder
     {
@@ -25,26 +25,26 @@ final class StoreOrders
         $payment = StorePaymentMethod::query()->where('is_active', true)->find($data['payment_method_id'] ?? 0);
 
         if ($delivery === null) {
-            throw ValidationException::withMessages(['delivery_method_id' => 'Choisissez un mode de livraison disponible.']);
+            throw ValidationException::withMessages(['delivery_method_id' => 'Choisis un mode de livraison disponible.']);
         }
 
         if ($payment === null || ! $payment->allowsDelivery($delivery->kind)) {
-            throw ValidationException::withMessages(['payment_method_id' => 'Choisissez un mode de paiement disponible pour cette livraison.']);
+            throw ValidationException::withMessages(['payment_method_id' => 'Choisis un mode de paiement disponible pour cette livraison.']);
         }
 
         if (! $delivery->isPickup() && (empty($data['governorate_id']) || empty($data['address']))) {
-            throw ValidationException::withMessages(['address' => 'Indiquez le gouvernorat et l’adresse de livraison.']);
+            throw ValidationException::withMessages(['address' => 'Indique le gouvernorat et l’adresse de livraison.']);
         }
 
         return DB::transaction(function () use ($user, $data, $delivery, $payment): StoreOrder {
             $cart = StoreCart::summary($user);
 
             if ($cart['lines'] === []) {
-                throw ValidationException::withMessages(['cart' => 'Votre panier est vide.']);
+                throw ValidationException::withMessages(['cart' => 'Ton panier est vide.']);
             }
 
             if (! $cart['ok']) {
-                throw ValidationException::withMessages(['cart' => 'Certains articles ne sont plus disponibles en quantité suffisante : ajustez votre panier.']);
+                throw ValidationException::withMessages(['cart' => 'Certains articles ne sont plus disponibles en quantité suffisante : ajuste ton panier.']);
             }
 
             $governorateId = $delivery->isPickup() ? null : (int) $data['governorate_id'];
@@ -113,7 +113,7 @@ final class StoreOrders
 
             StoreCart::clear($user);
 
-            self::notify($order, 'store.order_placed', 'Commande reçue', 'Votre commande '.$order->reference.' ('.$order->totalLabel().') est enregistrée. Nous vous informerons de son avancement.');
+            self::notify($order, 'store.order_placed', 'Commande reçue', 'Ta commande '.$order->reference.' ('.$order->totalLabel().') est enregistrée. Nous t’informerons de son avancement.');
 
             return $order;
         });
@@ -146,10 +146,10 @@ final class StoreOrders
         $order->update($changes);
 
         $messages = [
-            'confirmed' => 'Votre commande '.$order->reference.' est confirmée.',
-            'preparing' => 'Votre commande '.$order->reference.' est en cours de préparation.',
-            'shipped' => $order->isPickup() ? 'Votre commande '.$order->reference.' est prête : vous pouvez la retirer.' : 'Votre commande '.$order->reference.' a été expédiée.',
-            'delivered' => 'Votre commande '.$order->reference.' est livrée. Merci !',
+            'confirmed' => 'Ta commande '.$order->reference.' est confirmée.',
+            'preparing' => 'Ta commande '.$order->reference.' est en cours de préparation.',
+            'shipped' => $order->isPickup() ? 'Ta commande '.$order->reference.' est prête : tu peux la retirer.' : 'Ta commande '.$order->reference.' a été expédiée.',
+            'delivered' => 'Ta commande '.$order->reference.' est livrée. Merci !',
         ];
 
         self::notify($order, 'store.order_'.$status, 'Commande '.mb_strtolower(StoreOrder::STATUSES[$status]), $messages[$status] ?? '');
@@ -165,7 +165,7 @@ final class StoreOrders
 
         $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
 
-        self::notify($order, 'store.order_paid', 'Paiement reçu', 'Le paiement de votre commande '.$order->reference.' est confirmé.');
+        self::notify($order, 'store.order_paid', 'Paiement reçu', 'Le paiement de ta commande '.$order->reference.' est confirmé.');
 
         return true;
     }
@@ -198,7 +198,7 @@ final class StoreOrders
             $order->update($changes);
         });
 
-        self::notify($order, 'store.order_cancelled', 'Commande annulée', 'Votre commande '.$order->reference.' a été annulée.');
+        self::notify($order, 'store.order_cancelled', 'Commande annulée', 'Ta commande '.$order->reference.' a été annulée.');
 
         return true;
     }

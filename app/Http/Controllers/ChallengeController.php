@@ -86,7 +86,7 @@ class ChallengeController extends Controller
         }
 
         if (array_intersect($activity->organizerClubIds(), ActivityAccess::nodeIds($user)) !== []) {
-            return back()->with('error', 'Conflit d’intérêt : vous appartenez à un club organisateur de cette activité.');
+            return back()->with('error', 'Conflit d’intérêt : tu appartiens à un club organisateur de cette activité.');
         }
 
         if ($activity->report?->isValidated() !== true) {

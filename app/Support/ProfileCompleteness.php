@@ -23,27 +23,27 @@ final class ProfileCompleteness
         }
 
         if (blank($profile?->gender)) {
-            $missing[] = 'votre genre';
+            $missing[] = 'ton genre';
         }
 
         if ($profile?->birth_date === null) {
-            $missing[] = 'votre date de naissance';
+            $missing[] = 'ta date de naissance';
         }
 
         if (blank($profile?->address)) {
-            $missing[] = 'votre adresse';
+            $missing[] = 'ton adresse';
         }
 
         if (blank($profile?->governorate_id)) {
-            $missing[] = 'votre gouvernorat';
+            $missing[] = 'ton gouvernorat';
         }
 
         if (blank($profile?->delegation)) {
-            $missing[] = 'votre délégation';
+            $missing[] = 'ta délégation';
         }
 
         if (blank($profile?->facebook_url)) {
-            $missing[] = 'votre page Facebook';
+            $missing[] = 'ta page Facebook';
         }
 
         return [...$missing, ...MembershipRequests::missingCv($user)];

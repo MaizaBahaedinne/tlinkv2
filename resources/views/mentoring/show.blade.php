@@ -170,7 +170,7 @@
                 @if($staff && $ticket->status === 'in_progress')
                     <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
                         <h2 class="font-display text-lg font-semibold text-slate-900">Terminer</h2>
-                        <p class="mt-1 text-xs text-slate-500">{{ $rex === null ? 'Rédigez d’abord le REX pour pouvoir déclarer la demande résolue.' : 'Le REX est rédigé : vous pouvez déclarer la demande résolue.' }}</p>
+                        <p class="mt-1 text-xs text-slate-500">{{ $rex === null ? 'Rédige d’abord le REX pour pouvoir déclarer la demande résolue.' : 'Le REX est rédigé : tu peux déclarer la demande résolue.' }}</p>
                         <form method="post" action="{{ route('mentoring.resolve', $ticket) }}" class="mt-3">
                             @csrf
                             <button type="submit" class="{{ $primary }} w-full disabled:opacity-50" @disabled($rex === null)>Déclarer résolue</button>

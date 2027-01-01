@@ -170,7 +170,7 @@
                 {{-- Formateur --}}
                 @if($course->instructor_name)
                     <section id="formateur" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
-                        <h2 class="font-display text-xl font-semibold text-slate-900">Votre formateur</h2>
+                        <h2 class="font-display text-xl font-semibold text-slate-900">Ton formateur</h2>
                         <div class="mt-4 flex flex-col gap-4 sm:flex-row">
                             @if($course->instructorPhotoUrl())
                                 <img src="{{ $course->instructorPhotoUrl() }}" alt="{{ $course->instructor_name }}" class="h-24 w-24 shrink-0 rounded-full object-cover">
@@ -238,7 +238,7 @@
                                             </label>
                                         @endforeach
                                     </div>
-                                    <textarea name="{{ $commentField }}" rows="2" maxlength="1500" placeholder="Votre commentaire (facultatif)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">{{ old($commentField, $myReview?->{$commentField}) }}</textarea>
+                                    <textarea name="{{ $commentField }}" rows="2" maxlength="1500" placeholder="Ton commentaire (facultatif)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">{{ old($commentField, $myReview?->{$commentField}) }}</textarea>
                                     @error($ratingField)<p class="text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
                                     @error($commentField)<p class="text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
                                 </fieldset>

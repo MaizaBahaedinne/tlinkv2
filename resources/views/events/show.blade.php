@@ -115,7 +115,7 @@
                         @include('events._transport')
                     @endif
 
-                    <form method="post" action="{{ route('member.events.cancel', $event) }}" onsubmit="return confirm('Annuler votre inscription ?')">
+                    <form method="post" action="{{ route('member.events.cancel', $event) }}" onsubmit="return confirm('Annuler ton inscription ?')">
                         @csrf @method('DELETE')
                         <button type="submit" class="{{ $btnGhost }}">Annuler mon inscription</button>
                     </form>

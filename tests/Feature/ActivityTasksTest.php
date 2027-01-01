@@ -3,16 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityReport;
-use App\Models\ActivityTask;
 use App\Models\AppNotification;
 use App\Models\ClubActivity;
 use App\Models\Governorate;
 use App\Models\Membership;
 use App\Models\OrgNode;
 use App\Models\User;
+use App\Support\Challenges\ActivityCalendar;
 use App\Support\Challenges\ActivityTaskTemplates;
-use Database\Seeders\GovernorateSeeder;
 use App\Support\OrgChart\OrgChartInstaller;
+use Database\Seeders\GovernorateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
@@ -60,7 +60,7 @@ class ActivityTasksTest extends TestCase
 
     public function test_every_activity_type_has_a_predefined_list_with_the_four_teams(): void
     {
-        foreach (array_keys(\App\Models\ClubActivity::TYPES) as $type) {
+        foreach (array_keys(ClubActivity::TYPES) as $type) {
             $set = ActivityTaskTemplates::forType($type);
 
             $this->assertSame(array_keys(ActivityTaskTemplates::TEAMS), array_keys($set['teams']), $type);
@@ -130,7 +130,7 @@ class ActivityTasksTest extends TestCase
 
         $this->actingAs($this->president)->get("/admin/activites/{$activity->id}")->assertOk()->assertSee('Activité libre')->assertSee('Tâches de l’activité');
         $this->actingAs($this->member)->get("/activites/{$activity->id}")->assertOk()->assertSee('Soirée de rentrée');
-        $this->assertSame(['Soirée de rentrée'], collect(\App\Support\Challenges\ActivityCalendar::for($this->member))->pluck('title')->all());
+        $this->assertSame(['Soirée de rentrée'], collect(ActivityCalendar::for($this->member))->pluck('title')->all());
 
         // Un club ne peut pas porter l'activité d'un autre club.
         $other = User::factory()->create();
@@ -311,6 +311,6 @@ class ActivityTasksTest extends TestCase
 
         // Les tâches des autres ne sont pas listées.
         $other = User::factory()->create();
-        $this->actingAs($other)->get('/mes-taches')->assertOk()->assertDontSee('Imprimer les badges')->assertSee('Aucune tâche ne vous est confiée');
+        $this->actingAs($other)->get('/mes-taches')->assertOk()->assertDontSee('Imprimer les badges')->assertSee('Aucune tâche ne t’est confiée');
     }
 }

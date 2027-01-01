@@ -14,7 +14,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="font-display text-2xl font-bold text-slate-900">Écrire un message</h1>
-                <p class="text-sm text-slate-500">Depuis {{ $mailbox->address }}{{ $mailbox->signature ? ' — votre signature est ajoutée à l’envoi.' : '' }}</p>
+                <p class="text-sm text-slate-500">Depuis {{ $mailbox->address }}{{ $mailbox->signature ? ' — ta signature est ajoutée à l’envoi.' : '' }}</p>
             </div>
             <a href="{{ route('webmail.index', ['boite' => $mailbox->id]) }}" class="{{ $btnSecondary }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Retour à la boîte</a>
         </div>
@@ -30,13 +30,13 @@
             <input type="hidden" name="reply_folder" value="{{ old('reply_folder', $draft['reply_folder']) }}">
 
             <div>
-                <label for="f-to" class="mb-1 block text-sm font-medium text-slate-700">À (séparez les adresses par une virgule)</label>
+                <label for="f-to" class="mb-1 block text-sm font-medium text-slate-700">À (sépare les adresses par une virgule)</label>
                 <input id="f-to" name="to" value="{{ old('to', $draft['to']) }}" maxlength="2000" autocomplete="off" class="{{ $input }}">
                 @error('to')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
             </div>
             @if($contacts->count())
                 <div>
-                    <p class="mb-1.5 text-xs text-slate-500">Contacts : cliquez pour ajouter</p>
+                    <p class="mb-1.5 text-xs text-slate-500">Contacts : clique pour ajouter</p>
                     <div class="flex flex-wrap gap-1.5">
                         @foreach($contacts as $contact)
                             <button type="button" class="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs text-slate-600 hover:bg-slate-50" data-add-recipient="{{ $contact->email }}" title="{{ $contact->email }}">{{ $contact->name ?: $contact->email }}</button>
@@ -67,7 +67,7 @@
             <div>
                 <label for="f-attachments" class="mb-1 block text-sm font-medium text-slate-700">Pièces jointes (10 Mo chacune, 25 Mo au total)</label>
                 <input id="f-attachments" type="file" name="attachments[]" multiple class="block w-full text-sm text-slate-600">
-                @if($mode === 'forward')<p class="mt-1 text-xs text-slate-500">Les pièces jointes du message d’origine ne sont pas transférées : ajoutez-les à nouveau si besoin.</p>@endif
+                @if($mode === 'forward')<p class="mt-1 text-xs text-slate-500">Les pièces jointes du message d’origine ne sont pas transférées : ajoute-les à nouveau si besoin.</p>@endif
                 @error('attachments')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
                 @error('attachments.*')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
             </div>

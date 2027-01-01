@@ -10,12 +10,12 @@
             @if(mb_strlen($term) >= 2)
                 <p class="text-sm text-slate-600">Résultats pour « {{ $term }} »</p>
             @else
-                <p class="text-sm text-slate-600">Saisissez au moins 2 caractères dans la barre de recherche.</p>
+                <p class="text-sm text-slate-600">Saisis au moins 2 caractères dans la barre de recherche.</p>
             @endif
         </div>
 
         @if(mb_strlen($term) >= 2 && $groups === [])
-            <div class="card p-8 text-center text-sm text-slate-500">Aucun résultat pour « {{ $term }} ». Essayez un autre nom, un club ou un gouvernorat.</div>
+            <div class="card p-8 text-center text-sm text-slate-500">Aucun résultat pour « {{ $term }} ». Essaie un autre nom, un club ou un gouvernorat.</div>
         @endif
 
         @foreach($groups as $group)

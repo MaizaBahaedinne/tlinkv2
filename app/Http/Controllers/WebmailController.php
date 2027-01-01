@@ -14,6 +14,7 @@ use App\Support\Webmail\MailGateway;
 use App\Support\Webmail\WebmailAccess;
 use App\Support\Webmail\WebmailException;
 use App\Support\Webmail\WebmailSignature;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -31,9 +32,7 @@ class WebmailController extends Controller
 {
     private const PER_PAGE = 25;
 
-    public function __construct(private readonly GatewayFactory $gateways)
-    {
-    }
+    public function __construct(private readonly GatewayFactory $gateways) {}
 
     public function index(Request $request): View
     {
@@ -205,7 +204,7 @@ class WebmailController extends Controller
             'attachments' => ['nullable', 'array', 'max:10'],
             'attachments.*' => ['file', 'max:10240'],
         ], [
-            'to.required' => 'Indiquez au moins un destinataire.',
+            'to.required' => 'Indique au moins un destinataire.',
             'attachments.*.max' => 'Chaque pièce jointe est limitée à 10 Mo.',
             'attachments.max' => 'Dix pièces jointes au plus.',
         ]);
@@ -411,7 +410,7 @@ class WebmailController extends Controller
 
     private function authorizeMailbox(Request $request, WebmailMailbox $mailbox, string $action): void
     {
-        abort_unless(WebmailAccess::allows($request->user(), $mailbox, $action), 403, 'Les droits de votre compte ne couvrent pas cette action sur cette boîte.');
+        abort_unless(WebmailAccess::allows($request->user(), $mailbox, $action), 403, 'Les droits de ton compte ne couvrent pas cette action sur cette boîte.');
     }
 
     private function folderParam(Request $request, string $key): string
@@ -488,8 +487,8 @@ class WebmailController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $source
-     * @param array<string, mixed> $draft
+     * @param  array<string, mixed>  $source
+     * @param  array<string, mixed>  $draft
      * @return array<string, mixed>
      */
     private function prefill(string $mode, array $source, WebmailMailbox $mailbox, array $draft, int $uid): array
@@ -514,7 +513,7 @@ class WebmailController extends Controller
             ]);
         }
 
-        $quoted = "\n\nLe ".($source['date'] ? \Carbon\Carbon::parse($source['date'])->timezone(config('app.timezone'))->format('d/m/Y à H:i') : '').', '.$format($source['from'])." a écrit :\n".preg_replace('/^/m', '> ', $text);
+        $quoted = "\n\nLe ".($source['date'] ? Carbon::parse($source['date'])->timezone(config('app.timezone'))->format('d/m/Y à H:i') : '').', '.$format($source['from'])." a écrit :\n".preg_replace('/^/m', '> ', $text);
 
         if ($mode === 'forward') {
             return array_merge($draft, [

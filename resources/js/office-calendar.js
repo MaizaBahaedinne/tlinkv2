@@ -77,6 +77,48 @@ if (root) {
         button.addEventListener('click', () => scrollToDay(button.dataset.calPick, true));
     });
 
+    // Affichage mois ou liste : le choix du membre est gardé ; sans choix, la liste remplace une grille vide ou trop serrée.
+    const views = root.querySelector('[data-cal-views]');
+
+    if (views) {
+        const key = 'tlink-calendar-view';
+        const buttons = Array.from(views.querySelectorAll('[data-cal-view]'));
+        const side = root.querySelector('[data-cal-side]');
+
+        const show = (view) => {
+            const list = view === 'list';
+            root.querySelector('[data-cal-grid]').hidden = list;
+            side.classList.toggle('space-y-5', !list);
+            side.classList.toggle('lg:col-span-3', list);
+            side.classList.toggle('grid', list);
+            side.classList.toggle('gap-5', list);
+            side.classList.toggle('lg:grid-cols-2', list);
+            agenda?.classList.toggle('max-h-80', !list);
+            buttons.forEach((button) => button.setAttribute('aria-pressed', button.dataset.calView === view ? 'true' : 'false'));
+        };
+
+        let saved = null;
+
+        try {
+            saved = localStorage.getItem(key);
+        } catch {
+            // Stockage indisponible : l'affichage par défaut convient.
+        }
+
+        buttons.forEach((button) => button.addEventListener('click', () => {
+            show(button.dataset.calView);
+
+            try {
+                localStorage.setItem(key, button.dataset.calView);
+            } catch {
+                // Le choix vaut alors pour cette page seulement.
+            }
+        }));
+
+        views.classList.replace('hidden', 'flex');
+        show(saved ?? (views.dataset.empty === '1' || window.matchMedia('(max-width: 639px)').matches ? 'list' : 'month'));
+    }
+
     const today = new Date();
     const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const firstFuture = Array.from(agenda?.querySelectorAll('[data-agenda-day]') ?? []).find((group) => group.dataset.agendaDay >= key);

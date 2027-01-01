@@ -102,11 +102,11 @@ final class Messenger
         }
 
         if (MessengerBlock::query()->where('blocker_id', $user->id)->where('blocked_id', $other->id)->exists()) {
-            return 'Vous avez bloqué ce membre. Débloquez-le pour lui écrire.';
+            return 'Tu as bloqué ce membre. Débloque-le pour lui écrire.';
         }
 
         return MessengerBlock::query()->where('blocker_id', $other->id)->where('blocked_id', $user->id)->exists()
-            ? 'Vous ne pouvez pas écrire à ce membre.'
+            ? 'Tu ne peux pas écrire à ce membre.'
             : null;
     }
 
@@ -174,7 +174,7 @@ final class Messenger
             ->filter(fn (User $user): bool => ! self::isBlockedBetween($creator->id, $user->id));
 
         if ($members->isEmpty()) {
-            throw ValidationException::withMessages(['members' => 'Choisissez au moins un membre à ajouter au groupe.']);
+            throw ValidationException::withMessages(['members' => 'Choisis au moins un membre à ajouter au groupe.']);
         }
 
         if ($members->count() >= self::MAX_GROUP_MEMBERS) {
@@ -205,7 +205,7 @@ final class Messenger
         $body = trim((string) $body);
 
         if ($body === '' && $image === null && $audio === null) {
-            throw ValidationException::withMessages(['body' => 'Écrivez un message, joignez une image ou enregistrez un message vocal.']);
+            throw ValidationException::withMessages(['body' => 'Écris un message, joins une image ou enregistre un message vocal.']);
         }
 
         $path = $image?->store('messenger/'.$conversation->id, 'local');
@@ -428,7 +428,7 @@ final class Messenger
                 'title' => self::title($conversation, $me, $participants),
                 'avatar' => $other?->profile?->photoUrl(),
                 'verified' => $other?->profile?->identity_verified_at !== null,
-                'preview' => ($message !== null && $message->user_id === $me->id ? 'Vous : ' : '').$preview,
+                'preview' => ($message !== null && $message->user_id === $me->id ? 'Toi : ' : '').$preview,
                 'last_at' => $conversation->last_message_at?->toIso8601String(),
                 'unread' => (int) ($unread[$conversation->id] ?? 0),
             ];

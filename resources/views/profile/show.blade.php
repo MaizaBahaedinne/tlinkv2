@@ -23,8 +23,8 @@
             <input id="headline" name="headline" type="text" value="{{ old('headline', $profile?->headline) }}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ex: Responsable Communication - Tunivisions">
         </div>
         <div>
-            <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" for="bio">A propos</label>
-            <textarea id="bio" name="bio" rows="6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Votre resume professionnel">{{ old('bio', $profile?->bio) }}</textarea>
+            <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" for="bio">À propos</label>
+            <textarea id="bio" name="bio" rows="6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ton resume professionnel">{{ old('bio', $profile?->bio) }}</textarea>
         </div>
         <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
@@ -59,7 +59,7 @@
             </div>
             <div class="flex items-end gap-2">
                 <button type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" onclick="pickMediaSource()">Choisir un fichier</button>
-                <span id="media-hint" class="text-xs text-slate-500">Deplacez l'image dans la zone pour recadrer.</span>
+                <span id="media-hint" class="text-xs text-slate-500">Déplace l'image dans la zone pour recadrer.</span>
             </div>
         </div>
         <div class="flex gap-2">
@@ -93,7 +93,7 @@
             @endforeach
         </div>
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('professional-list')">Ajouter experience</button>
-        <p class="text-xs text-slate-500">Choisissez votre société dans la liste ; si elle n'existe pas encore, elle sera ajoutée à la base et son logo s'affichera dès qu'il sera renseigné.</p>
+        <p class="text-xs text-slate-500">Choisis ta société dans la liste ; si elle n'existe pas encore, elle sera ajoutée à la base et son logo s'affichera dès qu'il sera renseigné.</p>
         <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
@@ -118,14 +118,14 @@
                         @endforeach
                     </select>
                     <input name="items[{{ $index }}][diploma_name]" value="{{ $item['diploma_name'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de diplome">
-                    <input name="items[{{ $index }}][school]" value="{{ $item['school'] ?? '' }}" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Ecole (choisissez dans la liste)">
+                    <input name="items[{{ $index }}][school]" value="{{ $item['school'] ?? '' }}" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Ecole (choisis dans la liste)">
                     <input type="date" name="items[{{ $index }}][start_date]" value="{{ $item['start_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <input type="date" name="items[{{ $index }}][end_date]" value="{{ $item['end_date'] ?? '' }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>
             @endforeach
         </div>
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('education-list')">Ajouter formation</button>
-        <p class="text-xs text-slate-500">Les écoles de la liste proviennent des clubs de la Fondation : leur logo s'affiche sur votre profil.</p>
+        <p class="text-xs text-slate-500">Les écoles de la liste proviennent des clubs de la Fondation : leur logo s'affiche sur ton profil.</p>
         <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
@@ -152,7 +152,7 @@
             @endforeach
         </div>
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('certification-list')">Ajouter certification</button>
-        <p class="text-xs text-slate-500">Ajoutez ici vos certifications <strong>externes</strong>. Celles obtenues sur Tunivisions Academy s’affichent automatiquement.</p>
+        <p class="text-xs text-slate-500">Ajoute ici tes certifications <strong>externes</strong>. Celles obtenues sur Tunivisions Academy s’affichent automatiquement.</p>
         <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
@@ -181,7 +181,7 @@
             @endforeach
         </div>
         <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" onclick="addProfileRow('associative-list')">Ajouter experience</button>
-        <p class="text-xs text-slate-500">Ajoutez ici vos expériences associatives <strong>externes</strong> (hors Tunivisions). Vos adhésions Tunivisions validées s’affichent automatiquement.</p>
+        <p class="text-xs text-slate-500">Ajoute ici tes expériences associatives <strong>externes</strong> (hors Tunivisions). Tes adhésions Tunivisions validées s’affichent automatiquement.</p>
         <button class="w-full rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:bg-tlink-blue-700">Enregistrer</button>
     </form>
 </dialog>
@@ -262,7 +262,7 @@
             <option value="autre">Autre</option>
         </select>
         <input name="items[__INDEX__][diploma_name]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nom de diplome">
-        <input name="items[__INDEX__][school]" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Ecole (choisissez dans la liste)">
+        <input name="items[__INDEX__][school]" list="school-options" autocomplete="off" class="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-2" placeholder="Ecole (choisis dans la liste)">
         <input type="date" name="items[__INDEX__][start_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <input type="date" name="items[__INDEX__][end_date]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
     </div>
@@ -345,8 +345,8 @@
         stage.dataset.kind = kind;
         title.textContent = kind === 'cover' ? 'Modifier cover' : 'Modifier avatar';
         hint.textContent = kind === 'cover'
-            ? 'Recadrez la cover dans une zone large.'
-            : 'Recadrez l avatar dans une zone carre.';
+            ? 'Recadre la cover dans une zone large.'
+            : 'Recadre l avatar dans une zone carre.';
         zoom.value = '1';
         preview.src = '';
         preview.style.width = '0px';

@@ -18,9 +18,7 @@ use Illuminate\View\View;
  */
 class SponsorshipController extends Controller
 {
-    public function __construct(private readonly OrgChartRules $rules)
-    {
-    }
+    public function __construct(private readonly OrgChartRules $rules) {}
 
     public function index(Request $request): View
     {
@@ -81,9 +79,9 @@ class SponsorshipController extends Controller
             'last_name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
         ], [
-            'first_name.required' => 'Indiquez le prénom de la personne.',
-            'last_name.required' => 'Indiquez le nom de la personne.',
-            'email.required' => 'Indiquez son adresse e-mail.',
+            'first_name.required' => 'Indique le prénom de la personne.',
+            'last_name.required' => 'Indique le nom de la personne.',
+            'email.required' => 'Indique son adresse e-mail.',
             'email.email' => 'Cette adresse e-mail n’est pas valide.',
         ]);
 
@@ -103,7 +101,7 @@ class SponsorshipController extends Controller
 
         throw ValidationException::withMessages(['email' => $reason !== null
             ? 'Cette personne '.$reason.'.'
-            : 'L’e-mail n’a pas pu être envoyé. Partagez plutôt le lien ou le QR code, ou réessayez plus tard.']);
+            : 'L’e-mail n’a pas pu être envoyé. Partage plutôt le lien ou le QR code, ou réessaie plus tard.']);
     }
 
     /** Le poste fait partie de ceux situés sous un poste que le membre occupe. */

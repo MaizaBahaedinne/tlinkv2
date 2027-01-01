@@ -2,13 +2,13 @@
 
 namespace App\Support\Events;
 
+use App\Models\AppNotification;
 use App\Models\EventBus;
 use App\Models\EventBusStop;
 use App\Models\EventRegistration;
 use App\Models\EventTransportBooking;
 use App\Models\EventTransportPoint;
 use App\Models\EventTransportRegion;
-use App\Models\AppNotification;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,14 +35,14 @@ final class EventTransport
         $region = EventTransportRegion::query()->where('event_id', $event->id)->find($regionId);
 
         if ($region === null) {
-            throw new EventRegistrationException('Choisissez votre région de départ.', 422);
+            throw new EventRegistrationException('Choisis ta région de départ.', 422);
         }
 
         return DB::transaction(function () use ($registration, $event, $region, $mode, $stopId): EventTransportBooking {
             $existing = EventTransportBooking::query()->where('registration_id', $registration->id)->first();
 
             if ($existing !== null && $existing->boarding !== 'pending') {
-                throw new EventRegistrationException('Votre présence a déjà été pointée : le transport ne peut plus être modifié.', 422);
+                throw new EventRegistrationException('Ta présence a déjà été pointée : le transport ne peut plus être modifié.', 422);
             }
 
             $busId = null;
@@ -56,7 +56,7 @@ final class EventTransport
                     ->first();
 
                 if ($stop === null || $stop->point->region_id !== $region->id) {
-                    throw new EventRegistrationException('Choisissez un point de départ de votre région.', 422);
+                    throw new EventRegistrationException('Choisis un point de départ de ta région.', 422);
                 }
 
                 // Verrou sur le bus : sérialise les réservations concurrentes (places).
@@ -64,7 +64,7 @@ final class EventTransport
                 $taken = $bus->bookings()->active()->where('registration_id', '!=', $registration->id)->count();
 
                 if ($taken >= $bus->capacity) {
-                    throw new EventRegistrationException('Ce bus est complet : choisissez un autre bus ou point de départ.', 409);
+                    throw new EventRegistrationException('Ce bus est complet : choisis un autre bus ou point de départ.', 409);
                 }
 
                 $busId = $bus->id;
@@ -105,7 +105,7 @@ final class EventTransport
         $region = EventTransportRegion::query()->where('event_id', $event->id)->find($regionId);
 
         if ($region === null) {
-            throw new EventRegistrationException('Choisissez votre région de départ.', 422);
+            throw new EventRegistrationException('Choisis ta région de départ.', 422);
         }
 
         $point = null;
@@ -114,7 +114,7 @@ final class EventTransport
             $point = EventTransportPoint::query()->where('event_id', $event->id)->where('region_id', $region->id)->find($pointId);
 
             if ($point === null) {
-                throw new EventRegistrationException('Choisissez un point de départ de votre région.', 422);
+                throw new EventRegistrationException('Choisis un point de départ de ta région.', 422);
             }
         }
 

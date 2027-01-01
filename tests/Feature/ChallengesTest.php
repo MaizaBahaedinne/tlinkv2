@@ -2,21 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityRegistration;
 use App\Models\ActivityReport;
 use App\Models\ActivityScore;
 use App\Models\AppModule;
+use App\Models\AppNotification;
 use App\Models\Challenge;
 use App\Models\ClubActivity;
 use App\Models\Governorate;
 use App\Models\Membership;
 use App\Models\OrgNode;
 use App\Models\User;
+use App\Support\Challenges\ActivityAccess;
 use App\Support\Challenges\Challenges;
 use App\Support\Challenges\ChallengeScoring;
 use App\Support\OrgChart\OrgChartInstaller;
 use Database\Seeders\GovernorateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
 
@@ -204,8 +209,8 @@ class ChallengesTest extends TestCase
 
         $this->actingAs($president)->delete('/admin/activites/'.$activity->id)->assertRedirect(route('admin.activities.index'))->assertSessionHas('status');
         $this->assertSame(0, ClubActivity::query()->count());
-        $this->assertSame(0, \App\Models\ActivityRegistration::query()->count());
-        $this->assertTrue(\App\Models\AppNotification::query()->where('user_id', $member->id)->where('type', 'activity.deleted')->exists());
+        $this->assertSame(0, ActivityRegistration::query()->count());
+        $this->assertTrue(AppNotification::query()->where('user_id', $member->id)->where('type', 'activity.deleted')->exists());
     }
 
     public function test_a_scored_activity_cannot_be_deleted(): void
@@ -341,7 +346,7 @@ class ChallengesTest extends TestCase
         $this->assertSame(0, $activity->registrations()->whereNotNull('checked_in_at')->count());
 
         $this->actingAs($member)->get("/activites/{$activity->id}/presence/mauvais-jeton")->assertNotFound();
-        $this->actingAs($member)->get($url)->assertOk()->assertSee('Votre avis')->assertSee('valide votre présence');
+        $this->actingAs($member)->get($url)->assertOk()->assertSee('Ton avis')->assertSee('valide ta présence');
         $this->assertNull($activity->registrations()->first()->checked_in_at);
 
         // Le formulaire exige les trois notes de 1 à 5.
@@ -413,7 +418,7 @@ class ChallengesTest extends TestCase
         $this->actingAs($leadPresident)->post("/admin/activites/{$activity->id}/co-organisateurs", ['club_id' => $partner->id])->assertSessionHas('status');
         $organizer = $activity->organizers()->firstOrFail();
         $this->assertSame('pending', $organizer->status);
-        $this->assertSame(1, \App\Models\AppNotification::query()->where('user_id', $partnerPresident->id)->where('type', 'activity.coorganizer')->count());
+        $this->assertSame(1, AppNotification::query()->where('user_id', $partnerPresident->id)->where('type', 'activity.coorganizer')->count());
         $this->assertSame([$lead->id], $activity->fresh()->organizerClubIds());
 
         // Seul le club invité répond.
@@ -569,24 +574,24 @@ class ChallengesTest extends TestCase
 
         $member = User::factory()->create();
         $this->approvedMember($member, $club);
-        $this->assertNotContains('high-school', \App\Support\Challenges\ActivityAccess::scopesOf($member));
+        $this->assertNotContains('high-school', ActivityAccess::scopesOf($member));
         $this->actingAs($member)->get('/defis')->assertDontSee('Défi Lycées');
 
         // Le club rayonne aussi sur un périmètre secondaire.
         $club->update(['extra_scopes' => ['high-school']]);
-        $this->assertContains('high-school', \App\Support\Challenges\ActivityAccess::scopesOf($member));
+        $this->assertContains('high-school', ActivityAccess::scopesOf($member));
         $this->actingAs($member)->get('/defis')->assertSee('Défi Lycées')->assertDontSee('Défi Anciens');
         $this->actingAs($member)->get('/defis/'.$school->id)->assertOk();
         $this->assertContains('Atelier lycées', collect($this->actingAs($member)->get('/defis')->viewData('upcoming'))->pluck('title')->all());
 
         // Adhésion validée portant un autre périmètre.
-        \App\Models\Membership::query()->where('user_id', $member->id)->update(['scope' => 'alumni']);
+        Membership::query()->where('user_id', $member->id)->update(['scope' => 'alumni']);
         $this->actingAs($member)->get('/defis')->assertSee('Défi Anciens');
 
         // Une adhésion en attente ne donne aucun périmètre.
         $pending = User::factory()->create();
-        \App\Models\Membership::query()->create(['user_id' => $pending->id, 'scope' => 'alumni', 'node_id' => $club->id, 'status' => 'pending', 'membership_type' => 'member']);
-        $this->assertSame([], \App\Support\Challenges\ActivityAccess::scopesOf($pending));
+        Membership::query()->create(['user_id' => $pending->id, 'scope' => 'alumni', 'node_id' => $club->id, 'status' => 'pending', 'membership_type' => 'member']);
+        $this->assertSame([], ActivityAccess::scopesOf($pending));
     }
 
     public function test_members_only_see_challenges_of_their_perimeters(): void
@@ -619,7 +624,7 @@ class ChallengesTest extends TestCase
 
     public function test_activity_page_shows_the_hero_with_cover_club_logo_and_registration(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('public');
         $club = $this->club('ESPRIT');
         $club->update(['logo_path' => 'org/logos/esprit.png']);
         $activity = $this->activity($this->challenge(), $club, ['title' => 'Tounes el khadhra', 'cover_path' => 'activities/covers/hero.jpg', 'capacity' => 3]);
@@ -644,7 +649,7 @@ class ChallengesTest extends TestCase
 
     public function test_club_manager_uploads_replaces_and_removes_the_activity_cover(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('public');
         $club = $this->club('ESPRIT');
         $challenge = $this->challenge();
         $admin = User::factory()->create();
@@ -657,28 +662,28 @@ class ChallengesTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/activites/creer')->assertOk()->assertSee('Image de couverture')->assertSee('multipart/form-data');
 
-        $this->actingAs($admin)->post('/admin/activites', $payload(['cover' => \Illuminate\Http\UploadedFile::fake()->create('virus.php', 10, 'text/x-php')]))->assertSessionHasErrors('cover');
-        $this->actingAs($admin)->post('/admin/activites', $payload(['cover' => \Illuminate\Http\UploadedFile::fake()->image('big.jpg')->size(5000)]))->assertSessionHasErrors('cover');
+        $this->actingAs($admin)->post('/admin/activites', $payload(['cover' => UploadedFile::fake()->create('virus.php', 10, 'text/x-php')]))->assertSessionHasErrors('cover');
+        $this->actingAs($admin)->post('/admin/activites', $payload(['cover' => UploadedFile::fake()->image('big.jpg')->size(5000)]))->assertSessionHasErrors('cover');
 
-        $this->actingAs($admin)->post('/admin/activites', $payload(['cover' => \Illuminate\Http\UploadedFile::fake()->image('hero.jpg', 1600, 600)]))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post('/admin/activites', $payload(['cover' => UploadedFile::fake()->image('hero.jpg', 1600, 600)]))->assertSessionHasNoErrors();
         $activity = ClubActivity::query()->where('title', 'Avec couverture')->firstOrFail();
         $first = $activity->cover_path;
         $this->assertStringStartsWith('activities/covers/', $first);
-        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($first);
+        Storage::disk('public')->assertExists($first);
 
         // Remplacement : l'ancienne image est supprimée.
-        $this->actingAs($admin)->put("/admin/activites/{$activity->id}", $payload(['cover' => \Illuminate\Http\UploadedFile::fake()->image('new.jpg')]))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put("/admin/activites/{$activity->id}", $payload(['cover' => UploadedFile::fake()->image('new.jpg')]))->assertSessionHasNoErrors();
         $second = $activity->fresh()->cover_path;
         $this->assertNotSame($first, $second);
-        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($first);
-        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($second);
+        Storage::disk('public')->assertMissing($first);
+        Storage::disk('public')->assertExists($second);
 
         // Sans nouveau fichier, la couverture est conservée ; la case la retire.
         $this->actingAs($admin)->put("/admin/activites/{$activity->id}", $payload())->assertSessionHasNoErrors();
         $this->assertSame($second, $activity->fresh()->cover_path);
         $this->actingAs($admin)->put("/admin/activites/{$activity->id}", $payload(['cover_remove' => 1]))->assertSessionHasNoErrors();
         $this->assertNull($activity->fresh()->cover_path);
-        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($second);
+        Storage::disk('public')->assertMissing($second);
     }
 
     public function test_navigation_shows_the_challenges_entry(): void

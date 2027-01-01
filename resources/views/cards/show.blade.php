@@ -8,7 +8,7 @@
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Ma carte de membre</h1>
             <p class="max-w-2xl text-sm text-slate-600">
-                Une carte par adhésion validée, renouvelée à chaque mandat tant que l’adhésion reste active. Présentez le QR code à l’entrée d’une activité, d’un événement ou d’un local : il change toutes les 30 secondes.
+                Une carte par adhésion validée, renouvelée à chaque mandat tant que l’adhésion reste active. Présente le QR code à l’entrée d’une activité, d’un événement ou d’un local : il change toutes les 30 secondes.
             </p>
         </div>
 
@@ -21,7 +21,7 @@
                 <h2 class="mt-4 font-display text-lg font-semibold text-slate-900">Aucune carte active</h2>
                 <p class="mx-auto mt-1 max-w-md text-sm text-slate-600">
                     @if($mandate)
-                        Votre carte est émise dès que votre adhésion est validée pour le mandat {{ $mandate->label }}.
+                        Ta carte est émise dès que ton adhésion est validée pour le mandat {{ $mandate->label }}.
                     @else
                         Aucun mandat n’est en cours pour le moment : les cartes sont émises à l’ouverture du prochain mandat.
                     @endif

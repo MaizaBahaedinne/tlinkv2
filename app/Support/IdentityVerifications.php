@@ -87,7 +87,7 @@ class IdentityVerifications
             'user_id' => $verification->user_id,
             'type' => 'identity.approved',
             'title' => 'Profil vérifié',
-            'body' => 'Votre identité a été validée : le badge « Profil vérifié » s’affiche à côté de votre nom.',
+            'body' => 'Ton identité a été validée : le badge « Profil vérifié » s’affiche à côté de ton nom.',
             'data' => ['identity_verification_id' => $verification->id],
         ]);
     }
@@ -102,7 +102,7 @@ class IdentityVerifications
             'user_id' => $verification->user_id,
             'type' => 'identity.rejected',
             'title' => 'Vérification du profil refusée',
-            'body' => 'Motif : '.$reason.' Vous pouvez envoyer de nouvelles photos depuis votre profil.',
+            'body' => 'Motif : '.$reason.' Tu peux envoyer de nouvelles photos depuis ton profil.',
             'data' => ['identity_verification_id' => $verification->id],
         ]);
     }

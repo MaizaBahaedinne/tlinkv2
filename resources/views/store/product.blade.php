@@ -134,7 +134,7 @@
                                 <input type="number" id="quantity" name="quantity" min="1" max="{{ \App\Support\Store\StoreCart::MAX_QUANTITY }}" value="{{ old('quantity', 1) }}" class="mt-1 block w-24 rounded-xl border border-slate-300 px-3 py-3 text-sm">
                             </label>
                             <button type="submit" id="add-to-cart" class="inline-flex min-w-56 flex-1 items-center justify-center gap-2 rounded-xl bg-tlink-blue px-6 py-3.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300" disabled>
-                                <i class="fa-solid fa-cart-plus" aria-hidden="true"></i> <span id="add-label">Choisissez une option</span>
+                                <i class="fa-solid fa-cart-plus" aria-hidden="true"></i> <span id="add-label">Choisis une option</span>
                             </button>
                         </div>
                     </form>
@@ -248,7 +248,7 @@
                                 @csrf
                                 <h3 class="text-sm font-semibold text-slate-900">{{ $myReview ? 'Modifier mon avis' : 'Donner mon avis' }}</h3>
                                 @if($myReview?->status === 'hidden')
-                                    <p class="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Votre avis est actuellement masqué par l’équipe.</p>
+                                    <p class="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Ton avis est actuellement masqué par l’équipe.</p>
                                 @endif
                                 <div class="flex gap-1" role="radiogroup" aria-label="Note">
                                     @for($star = 1; $star <= 5; $star++)
@@ -280,7 +280,7 @@
                             <p class="mt-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-700"><i class="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>Achat vérifié</p>
                         </article>
                     @empty
-                        <p class="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Soyez le premier à partager votre avis après réception de votre commande.</p>
+                        <p class="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Sois le premier à partager ton avis après réception de ta commande.</p>
                     @endforelse
                 </div>
             </div>
@@ -353,7 +353,7 @@
         if (!v) {
             addBtn.disabled = true;
             stockLine.textContent = ready ? 'Cette combinaison n’est pas disponible.' : '';
-            addLabel.textContent = ready ? 'Indisponible' : (hasColors && color === null ? 'Choisissez une couleur' : 'Choisissez une taille');
+            addLabel.textContent = ready ? 'Indisponible' : (hasColors && color === null ? 'Choisis une couleur' : 'Choisis une taille');
             return;
         }
 

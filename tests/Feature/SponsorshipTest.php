@@ -75,7 +75,7 @@ class SponsorshipTest extends TestCase
             ->assertSee('Assistant de pôle')
             ->assertSee('Adjoint profond')
             ->assertSee('Chercher un poste ou un titulaire')
-            ->assertSee('Choisissez un poste')
+            ->assertSee('Choisis un poste')
             ->assertDontSee('Directeur du bureau')
             ->assertDontSee('Conseiller rattaché')
             ->assertDontSee($this->middle->join_token)
@@ -101,7 +101,7 @@ class SponsorshipTest extends TestCase
 
         $this->actingAs($chief)->get('/parrainage?poste='.$this->top->id)->assertOk()
             ->assertDontSee($this->top->join_token)
-            ->assertSee('Choisissez un poste');
+            ->assertSee('Choisis un poste');
     }
 
     public function test_the_user_menu_entry_only_exists_for_position_holders(): void

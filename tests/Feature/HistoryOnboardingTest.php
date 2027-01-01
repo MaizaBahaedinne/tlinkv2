@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ApprovalRequest;
 use App\Models\Mandate;
 use App\Models\MandateParticipation;
 use App\Models\OrgNode;
@@ -185,7 +186,7 @@ class HistoryOnboardingTest extends TestCase
         $user = $this->validated();
         $user->forceFill(['member_origin' => 'alumni', 'joined_mandate_id' => $joined->id, 'history_onboarding_at' => now()])->save();
 
-        $page = $this->actingAs($user)->get('/adhesions')->assertOk()->assertSee('Avant mon arrivée')->assertSee('Vous avez rejoint le réseau au mandat');
+        $page = $this->actingAs($user)->get('/adhesions')->assertOk()->assertSee('Avant mon arrivée')->assertSee('Tu as rejoint le réseau au mandat');
         $page->assertDontSee('data-mandate-id="'.$old->id.'"', false);
         $page->assertSee('data-mandate-id="'.$joined->id.'"', false)->assertSee('data-mandate-id="'.$next->id.'"', false);
 
@@ -231,7 +232,7 @@ class HistoryOnboardingTest extends TestCase
 
         $this->assertSame($joined->id, $user->fresh()->joined_mandate_id);
         $this->assertSame(1, MandateParticipation::query()->count());
-        $this->assertSame(1, \App\Models\ApprovalRequest::query()->where('request_type', 'mandate_leadership')->count());
+        $this->assertSame(1, ApprovalRequest::query()->where('request_type', 'mandate_leadership')->count());
     }
 
     public function test_reloading_the_post_urls_goes_back_to_the_welcome_page(): void

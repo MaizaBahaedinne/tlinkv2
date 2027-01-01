@@ -11,7 +11,7 @@
         @include('store._flash')
 
         @if($cart['lines'] === [])
-            <p class="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Votre panier est vide.</p>
+            <p class="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Ton panier est vide.</p>
         @else
             <section class="divide-y divide-slate-100 rounded-3xl border border-slate-200 bg-white shadow-soft">
                 @foreach($cart['lines'] as $line)
@@ -61,7 +61,7 @@
                 @if($cart['ok'])
                     <a href="{{ route('store.checkout') }}" class="rounded-xl bg-tlink-blue px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">Passer la commande</a>
                 @else
-                    <p class="text-sm font-semibold text-rose-600">Ajustez les articles signalés pour continuer.</p>
+                    <p class="text-sm font-semibold text-rose-600">Ajuste les articles signalés pour continuer.</p>
                 @endif
             </section>
         @endif

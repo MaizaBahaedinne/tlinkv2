@@ -5,14 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Mandate;
 use App\Models\MandateParticipation;
 use App\Models\Membership;
+use App\Models\User;
 use App\Support\AdminContext;
 use App\Support\MemberJourney;
 use App\Support\MembershipRequests;
 use App\Support\Onboarding;
 use App\Support\OrgScopes;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -61,12 +63,12 @@ class MembershipRequestController extends Controller
      * participations ; puis une ligne « hors mandat » pour ce qui ne se rattache à aucun mandat connu.
      * Une adhésion appartient au mandat où elle commence (ou, si elle a une fin, à tous ceux que sa période recoupe) ; elle n'est pas répétée dans les mandats suivants.
      *
-     * @param \Illuminate\Support\Collection<int, Membership> $memberships
-     * @return \Illuminate\Support\Collection<int, array{mandate: ?Mandate, positions: \Illuminate\Support\Collection, participations: \Illuminate\Support\Collection, memberships: \Illuminate\Support\Collection}>
+     * @param  Collection<int, Membership>  $memberships
+     * @return Collection<int, array{mandate: ?Mandate, positions: Collection, participations: Collection, memberships: Collection}>
      */
-    private function mandateRows(\App\Models\User $user, $memberships)
+    private function mandateRows(User $user, $memberships)
     {
-        $groups = (new MemberJourney())->byMandate($user);
+        $groups = (new MemberJourney)->byMandate($user);
         $byMandate = $groups->filter(fn (array $group) => $group['mandate'] !== null)->keyBy(fn (array $group) => $group['mandate']->id);
         $today = now()->toDateString();
         $placed = [];
@@ -119,7 +121,7 @@ class MembershipRequestController extends Controller
             'position_id' => ['nullable', 'integer'],
             'motivation_letter' => ['required', 'string', 'max:'.MembershipRequests::MOTIVATION_MAX],
         ], [
-            'target.required' => 'Choisissez où vous souhaitez adhérer.',
+            'target.required' => 'Choisis où tu souhaites adhérer.',
             'motivation_letter.required' => 'La lettre de motivation est obligatoire.',
             'motivation_letter.max' => 'La lettre de motivation est trop longue.',
         ]);
@@ -130,19 +132,19 @@ class MembershipRequestController extends Controller
         // peuvent viser une entité ou un poste (validés par leurs supérieurs).
         if (Onboarding::applies($request->user()) && $request->user()->member_origin !== 'alumni') {
             if ($nodeId === null) {
-                throw ValidationException::withMessages(['target' => 'En tant que nouveau membre, vous rejoignez un club : choisissez-en un.']);
+                throw ValidationException::withMessages(['target' => 'En tant que nouveau membre, tu rejoins un club : choisis-en un.']);
             }
 
             if (isset($data['position_id'])) {
-                throw ValidationException::withMessages(['position_id' => 'Les postes sont réservés aux anciens membres : demandez simplement à rejoindre ce club.']);
+                throw ValidationException::withMessages(['position_id' => 'Les postes sont réservés aux anciens membres : demande simplement à rejoindre ce club.']);
             }
         }
 
         MembershipRequests::submit($request->user()->loadMissing('profile'), $scope, $nodeId, 'member', null, $request->ip(), $data['motivation_letter'], isset($data['position_id']) ? (int) $data['position_id'] : null);
 
         $status = isset($data['position_id'])
-            ? 'Votre candidature est envoyée : elle sera examinée par un de vos supérieurs.'
-            : 'Votre demande d’adhésion est envoyée : elle sera examinée par l’équipe.';
+            ? 'Ta candidature est envoyée : elle sera examinée par un de tes supérieurs.'
+            : 'Ta demande d’adhésion est envoyée : elle sera examinée par l’équipe.';
 
         return redirect()->route(Onboarding::applies($request->user()) ? 'integration.show' : 'memberships.index')->with('status', $status);
     }
@@ -151,7 +153,7 @@ class MembershipRequestController extends Controller
     {
         MembershipRequests::withdraw($request->user(), $membership, $request->ip());
 
-        return redirect()->route(Onboarding::applies($request->user()) ? 'integration.show' : 'memberships.index')->with('status', 'Votre demande a été retirée.');
+        return redirect()->route(Onboarding::applies($request->user()) ? 'integration.show' : 'memberships.index')->with('status', 'Ta demande a été retirée.');
     }
 
     /**
@@ -179,7 +181,7 @@ class MembershipRequestController extends Controller
             'past_target' => ['required', 'string', 'max:80'],
             'position_id' => ['nullable', 'integer'],
         ], [
-            'past_target.required' => 'Choisissez la partie que vous avez rejointe.',
+            'past_target.required' => 'Choisis la partie que tu as rejointe.',
         ]);
 
         try {
@@ -198,8 +200,8 @@ class MembershipRequestController extends Controller
         }
 
         return redirect()->route('memberships.index')->with('status', $participation->status === 'pending'
-            ? 'Votre demande est envoyée : ce poste de responsabilité doit être validé par un administrateur.'
-            : 'Votre participation est enregistrée.');
+            ? 'Ta demande est envoyée : ce poste de responsabilité doit être validé par un administrateur.'
+            : 'Ta participation est enregistrée.');
     }
 
     public function destroyPast(Request $request, MandateParticipation $participation): RedirectResponse

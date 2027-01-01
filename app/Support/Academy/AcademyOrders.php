@@ -3,12 +3,14 @@
 namespace App\Support\Academy;
 
 use App\Models\AcademyCourse;
+use App\Models\AcademyEnrollment;
 use App\Models\AcademyOrder;
 use App\Models\AcademyPlan;
 use App\Models\AcademySubscription;
 use App\Models\AppNotification;
 use App\Models\User;
 use App\Support\Academy\Payments\PaymentGateways;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -63,7 +65,7 @@ final class AcademyOrders
 
             if ($order->plan_id !== null && ($plan = AcademyPlan::query()->find($order->plan_id)) !== null) {
                 $latest = AcademySubscription::query()->where('user_id', $user->id)->where('ends_at', '>', now())->max('ends_at');
-                $start = $latest !== null ? \Illuminate\Support\Carbon::parse($latest) : now();
+                $start = $latest !== null ? Carbon::parse($latest) : now();
 
                 AcademySubscription::query()->create([
                     'user_id' => $user->id,
@@ -78,7 +80,7 @@ final class AcademyOrders
                 'user_id' => $user->id,
                 'type' => 'academy.order_paid',
                 'title' => 'Paiement confirmé',
-                'body' => 'Votre commande '.$order->reference.' ('.$order->label.') est confirmée : votre accès est ouvert.',
+                'body' => 'Ta commande '.$order->reference.' ('.$order->label.') est confirmée : ton accès est ouvert.',
                 'data' => ['order_id' => $order->id],
             ]);
 
@@ -110,7 +112,7 @@ final class AcademyOrders
 
             if ($order->course_id !== null) {
                 // Un cours déjà terminé garde son certificat.
-                \App\Models\AcademyEnrollment::query()
+                AcademyEnrollment::query()
                     ->where('user_id', $order->user_id)->where('course_id', $order->course_id)
                     ->where('source', 'purchase')->whereNull('completed_at')->delete();
             }

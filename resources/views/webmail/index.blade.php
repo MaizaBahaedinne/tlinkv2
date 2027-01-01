@@ -15,7 +15,7 @@
             <div class="max-w-md rounded-2xl bg-white p-8 text-center shadow-soft">
                 <i class="fa-regular fa-envelope text-3xl text-slate-300" aria-hidden="true"></i>
                 <h2 class="mt-3 font-semibold text-slate-900">Aucune boîte à lire</h2>
-                <p class="mt-1 text-sm text-slate-500">Aucune boîte e-mail n’est rattachée à votre entité, ou votre poste n’y donne pas accès.</p>
+                <p class="mt-1 text-sm text-slate-500">Aucune boîte e-mail n’est rattachée à ton entité, ou ton poste n’y donne pas accès.</p>
             </div>
         </main>
     @else
@@ -155,7 +155,7 @@
                         </div>
                     @else
                         <div class="grid h-full place-items-center p-10 text-center">
-                            <p class="max-w-sm text-sm text-slate-500">La boîte ne répond pas pour le moment. Réessayez dans un instant ou prévenez l’administrateur.</p>
+                            <p class="max-w-sm text-sm text-slate-500">La boîte ne répond pas pour le moment. Réessaie dans un instant ou préviens l’administrateur.</p>
                         </div>
                     @endif
                 </div>

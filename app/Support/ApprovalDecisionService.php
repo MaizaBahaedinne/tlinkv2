@@ -146,10 +146,10 @@ class ApprovalDecisionService
             AppNotification::query()->create([
                 'user_id' => $approvalRequest->requester_id,
                 'type' => 'approval.decided',
-                'title' => 'Decision sur votre demande',
+                'title' => 'Decision sur ta demande',
                 'body' => $decision === 'approved'
-                    ? 'Votre demande a ete approuvee.'
-                    : 'Votre demande a ete rejetee.',
+                    ? 'Ta demande a ete approuvee.'
+                    : 'Ta demande a ete rejetee.',
                 'data' => ['approval_request_id' => $approvalRequest->id, 'decision' => $decision],
             ]);
         });
@@ -176,12 +176,12 @@ class ApprovalDecisionService
             return;
         }
 
-        $rules = new OrgChartRules();
+        $rules = new OrgChartRules;
 
         try {
             $rules->assertCanHold($node, $rules->currentPeopleCount($node) + 1);
         } catch (ValidationException) {
-            throw new ApprovalDecisionException('Le poste « '.$node->title.' » est déjà pourvu : refusez la candidature ou libérez le poste.', 422);
+            throw new ApprovalDecisionException('Le poste « '.$node->title.' » est déjà pourvu : refuse la candidature ou libère le poste.', 422);
         }
 
         $person = OrgPerson::query()->firstOrCreate(['user_id' => $user->id], [

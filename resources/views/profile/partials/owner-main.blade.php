@@ -26,10 +26,10 @@
         <div class="space-y-5 lg:col-span-8">
             <section id="apropos" class="scroll-mt-20 {{ $card }}">
                 <div class="flex items-center justify-between gap-3">
-                    <h2 class="font-display text-xl font-semibold text-slate-900">A propos</h2>
+                    <h2 class="font-display text-xl font-semibold text-slate-900">À propos</h2>
                     <button type="button" class="{{ $editBtn }}" onclick="openProfileModal('modal-about')"><i class="fa-solid fa-pen text-[10px]"></i> Modifier</button>
                 </div>
-                <p class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $profile->bio ?: 'Ajoutez une bio claire pour presenter votre impact, vos valeurs et vos objectifs.' }}</p>
+                <p class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $profile->bio ?: 'Ajoute une bio claire pour présenter ton impact, tes valeurs et tes objectifs.' }}</p>
             </section>
 
             <section id="badges" class="scroll-mt-20 {{ $card }}">
@@ -38,7 +38,7 @@
                     <a href="{{ route('badges.index') }}" class="{{ $editBtn }}">Voir les missions</a>
                 </div>
                 @if($earnedBadges->isEmpty())
-                    <p class="mt-3 text-sm text-slate-500">Aucun badge pour l'instant : relevez des missions pour en obtenir.</p>
+                    <p class="mt-3 text-sm text-slate-500">Aucun badge pour l'instant : relève des missions pour en obtenir.</p>
                 @else
                     <ul class="mt-4 flex flex-wrap gap-4">
                         @foreach($earnedBadges as $earned)
@@ -104,7 +104,7 @@
                     @forelse ($skillKeywords as $skill)
                         <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-medium text-tlink-blue">{{ $skill }}</span>
                     @empty
-                        <p class="text-sm text-slate-500">Ajoutez vos competences clefs.</p>
+                        <p class="text-sm text-slate-500">Ajoute tes compétences clés.</p>
                     @endforelse
                 </div>
             </section>
@@ -121,7 +121,7 @@
                             <span class="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-tlink-blue shadow-sm">{{ $language['level'] ?? '-' }}</span>
                         </div>
                     @empty
-                        <p class="text-sm text-slate-500">Ajoutez vos langues.</p>
+                        <p class="text-sm text-slate-500">Ajoute tes langues.</p>
                     @endforelse
                 </div>
             </section>

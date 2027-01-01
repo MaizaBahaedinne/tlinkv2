@@ -26,7 +26,7 @@
                 <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                     <p class="font-semibold">{{ $payment->name }}</p>
                     <p class="mt-1 whitespace-pre-line">{{ $payment->instructions }}</p>
-                    <p class="mt-2">Indiquez la référence <strong>{{ $order->reference }}</strong>.</p>
+                    <p class="mt-2">Indique la référence <strong>{{ $order->reference }}</strong>.</p>
                 </div>
             @endif
         </section>

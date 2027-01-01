@@ -22,7 +22,7 @@ class AcademyQuizController extends Controller
         $user = $request->user();
 
         if (! AcademyAccess::canAccess($user, $quiz->course)) {
-            return redirect()->route('academy.courses.show', $quiz->course->slug)->with('status', 'Débloquez ce cours pour passer son quiz.');
+            return redirect()->route('academy.courses.show', $quiz->course->slug)->with('status', 'Débloque ce cours pour passer son quiz.');
         }
 
         $attempts = AcademyQuizAttempt::query()->where('user_id', $user->id)->where('quiz_id', $quiz->id)->where('status', '!=', 'in_progress')
@@ -45,7 +45,7 @@ class AcademyQuizController extends Controller
         $user = $request->user();
 
         if (! AcademyAccess::canAccess($user, $quiz->course)) {
-            return redirect()->route('academy.courses.show', $quiz->course->slug)->with('status', 'Débloquez ce cours pour passer son quiz.');
+            return redirect()->route('academy.courses.show', $quiz->course->slug)->with('status', 'Débloque ce cours pour passer son quiz.');
         }
 
         AcademyAccess::enroll($user, $quiz->course, AcademyAccess::sourceFor($user, $quiz->course));

@@ -59,7 +59,7 @@ if (root) {
                     return;
                 }
 
-                say('Ce QR code n’est pas un QR code de présence T.Link. Visez celui affiché par les organisateurs.', true);
+                say('Ce QR code n’est pas un QR code de présence T.Link. Vise celui affiché par les organisateurs.', true);
             }
         }
 
@@ -68,7 +68,7 @@ if (root) {
 
     const start = async () => {
         if (!navigator.mediaDevices?.getUserMedia) {
-            say('Votre navigateur ne permet pas d’utiliser la caméra ici (connexion sécurisée https requise).', true);
+            say('Ton navigateur ne permet pas d’utiliser la caméra ici (connexion sécurisée https requise).', true);
 
             return;
         }
@@ -79,12 +79,12 @@ if (root) {
             await video.play();
             frame.classList.remove('hidden');
             startButton.classList.add('hidden');
-            say('Placez le QR code dans le cadre.');
+            say('Place le QR code dans le cadre.');
             running = true;
             requestAnimationFrame(tick);
         } catch (error) {
             const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-            say(denied ? 'Accès à la caméra refusé : autorisez-la dans les réglages de votre navigateur ou de l’application, puis réessayez.' : 'Impossible d’ouvrir la caméra de cet appareil.', true);
+            say(denied ? 'Accès à la caméra refusé : autorise-la dans les réglages de ton navigateur ou de l’application, puis réessaie.' : 'Impossible d’ouvrir la caméra de cet appareil.', true);
         }
     };
 

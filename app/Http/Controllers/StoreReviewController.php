@@ -31,6 +31,6 @@ class StoreReviewController extends Controller
         $review->status ??= StoreReview::PUBLISHED;
         $review->save();
 
-        return redirect()->to(route('store.products.show', $product).'#avis')->with('status', 'Merci, votre avis a été enregistré.');
+        return redirect()->to(route('store.products.show', $product).'#avis')->with('status', 'Merci, ton avis a été enregistré.');
     }
 }

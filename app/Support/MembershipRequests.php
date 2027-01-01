@@ -9,6 +9,7 @@ use App\Models\MandateParticipation;
 use App\Models\Membership;
 use App\Models\OrgNode;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,7 +29,7 @@ final class MembershipRequests
      * Clubs ouverts aux demandes, groupés par périmètre : seuls les clubs actifs pour le mandat en cours,
      * tous (même inactifs) quand on reconstitue un mandat passé ($withInactive).
      *
-     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, OrgNode>>
+     * @return Collection<string, Collection<int, OrgNode>>
      */
     public static function clubsByScope(bool $withInactive = false)
     {
@@ -61,11 +62,11 @@ final class MembershipRequests
 
         // Les expériences restent facultatives ; les compétences et les langues sont obligatoires.
         if (! $filled('skill_keywords')) {
-            $missing[] = 'vos compétences';
+            $missing[] = 'tes compétences';
         }
 
         if (! $filled('languages')) {
-            $missing[] = 'vos langues';
+            $missing[] = 'tes langues';
         }
 
         return $missing;
@@ -74,7 +75,7 @@ final class MembershipRequests
     /**
      * Tous les postes du périmètre choisi : le club (ses départements compris) ou l'entité.
      *
-     * @return \Illuminate\Support\Collection<int, OrgNode>
+     * @return Collection<int, OrgNode>
      */
     private static function positionNodes(string $scope, ?int $clubId)
     {
@@ -120,7 +121,7 @@ final class MembershipRequests
      * Postes disponibles dans le périmètre (un seul par intitulé pour une entité), responsabilités comprises :
      * le contrôleur les marque pour que la liste indique qu'ils sont soumis à validation.
      *
-     * @return \Illuminate\Support\Collection<int, OrgNode>
+     * @return Collection<int, OrgNode>
      */
     public static function memberPositions(string $scope, ?int $clubId)
     {
@@ -138,13 +139,13 @@ final class MembershipRequests
     public static function declarePast(User $user, Mandate $mandate, string $scope, ?int $clubId, ?int $positionId, ?string $ip): MandateParticipation
     {
         if ($mandate->status !== Mandate::STATUS_CLOSED) {
-            throw ValidationException::withMessages(['past_target' => 'Seuls les mandats précédents peuvent être déclarés ainsi : pour le mandat en cours, envoyez une demande d’adhésion.']);
+            throw ValidationException::withMessages(['past_target' => 'Seuls les mandats précédents peuvent être déclarés ainsi : pour le mandat en cours, envoie une demande d’adhésion.']);
         }
 
         $joined = $user->joined_mandate_id ? Mandate::query()->find($user->joined_mandate_id) : null;
 
         if ($joined !== null && $mandate->precedes($joined)) {
-            throw ValidationException::withMessages(['past_target' => 'Vous avez rejoint le réseau au mandat '.$joined->label.' : les mandats précédents ne peuvent pas être déclarés.']);
+            throw ValidationException::withMessages(['past_target' => 'Tu as rejoint le réseau au mandat '.$joined->label.' : les mandats précédents ne peuvent pas être déclarés.']);
         }
 
         $club = $clubId !== null ? OrgNode::query()->where('kind', 'club')->find($clubId) : null;
@@ -243,7 +244,7 @@ final class MembershipRequests
             ->where('approvable_id', $participation->id);
 
         if ($participation->status === 'approved' && (clone $approvals)->exists()) {
-            throw ValidationException::withMessages(['participation' => 'Ce poste de responsabilité a été validé par un administrateur : contactez-les pour le modifier.']);
+            throw ValidationException::withMessages(['participation' => 'Ce poste de responsabilité a été validé par un administrateur : contacte-les pour le modifier.']);
         }
 
         $reviewerIds = (clone $approvals)->whereNotNull('assigned_reviewer_id')->pluck('assigned_reviewer_id');
@@ -313,11 +314,11 @@ final class MembershipRequests
         $motivation = trim((string) $motivation);
 
         if (mb_strlen($motivation) < self::MOTIVATION_MIN) {
-            throw ValidationException::withMessages(['motivation_letter' => 'Rédigez une lettre de motivation d’au moins '.self::MOTIVATION_MIN.' caractères.']);
+            throw ValidationException::withMessages(['motivation_letter' => 'Rédige une lettre de motivation d’au moins '.self::MOTIVATION_MIN.' caractères.']);
         }
 
         if (($missing = self::missingCv($user)) !== []) {
-            throw ValidationException::withMessages(['cv' => 'Complétez votre CV (Profil) avant de demander une adhésion : '.implode(', ', $missing).'.']);
+            throw ValidationException::withMessages(['cv' => 'Complète ton CV (Profil) avant de demander une adhésion : '.implode(', ', $missing).'.']);
         }
 
         $club = $nodeId !== null ? OrgNode::query()->where('kind', 'club')->find($nodeId) : null;
@@ -350,8 +351,8 @@ final class MembershipRequests
 
         if ($existing !== null) {
             throw ValidationException::withMessages(['target' => $existing->status === 'pending'
-                ? 'Vous avez déjà une demande en attente pour cette adhésion.'
-                : 'Vous êtes déjà adhérent(e) ici.']);
+                ? 'Tu as déjà une demande en attente pour cette adhésion.'
+                : 'Tu es déjà adhérent(e) ici.']);
         }
 
         $membership = Membership::query()->create([
@@ -394,7 +395,7 @@ final class MembershipRequests
                 'title' => $position !== null ? 'Nouvelle candidature à un poste' : 'Nouvelle demande d\'adhesion',
                 'body' => $position !== null
                     ? $user->name.' candidate au poste « '.$position->title.' ».'
-                    : 'Une demande d\'adhesion attend votre validation.',
+                    : 'Une demande d\'adhesion attend ta validation.',
                 'data' => ['membership_id' => $membership->id, 'approval_request_id' => $approval->id],
             ]);
         }

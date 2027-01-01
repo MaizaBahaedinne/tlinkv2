@@ -22,7 +22,7 @@
         <span class="mt-1.5 block text-sm font-semibold leading-snug text-slate-900">{{ $node->title }}</span>
 
         @if($root)
-            <span class="mt-1 block truncate text-xs text-slate-500">{{ $holders->first() ?? 'Vous' }}</span>
+            <span class="mt-1 block truncate text-xs text-slate-500">{{ $holders->first() ?? 'Toi' }}</span>
         @elseif($closed)
             <span class="mt-1 block truncate text-xs text-slate-500"><i class="fa-solid fa-lock mr-1" aria-hidden="true"></i>Pourvu : {{ $holders->first() }}</span>
         @elseif($holders->isNotEmpty())

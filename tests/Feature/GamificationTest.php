@@ -14,6 +14,7 @@ use App\Support\Gamification\ActivityCatalog;
 use App\Support\Gamification\GamificationEngine;
 use App\Support\Gamification\StarterBadges;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
 
@@ -46,6 +47,22 @@ class GamificationTest extends TestCase
         $this->grantPlatformAdmin($admin);
 
         return $admin;
+    }
+
+    public function test_the_badges_page_highlights_the_most_advanced_remaining_badge_and_celebrates_recent_ones_only(): void
+    {
+        $remaining = $this->speakerBadge();
+        $earned = Badge::query()->create(['slug' => 'bienvenue', 'name' => 'Bienvenue', 'tier' => 'bronze']);
+        $user = User::factory()->create(['onboarding_completed_at' => now()]);
+        $this->publish($user);
+        $award = UserBadge::query()->create(['user_id' => $user->id, 'badge_id' => $earned->id, 'awarded_at' => now()->subMonth()]);
+
+        $page = $this->actingAs($user)->get('/badges')->assertOk()->assertSee('Badges obtenus (1)');
+        $this->assertSame($remaining->id, $page->viewData('next')['badge']->id);
+        $this->assertNull($page->viewData('celebrate'));
+
+        $award->update(['awarded_at' => now()->subDay()]);
+        $this->actingAs($user)->get('/badges')->assertSee('data-celebrate="'.$award->refresh()->awarded_at->getTimestamp(), false);
     }
 
     public function test_progress_is_computed_from_activity_and_capped_at_the_target(): void
@@ -267,7 +284,7 @@ class GamificationTest extends TestCase
 
         $badge = Badge::query()->create(['slug' => 'cassé', 'name' => 'Cassé', 'tier' => 'bronze']);
         $badge->missions()->create(['title' => 'M'])->checkpoints()->create(['title' => 'C', 'trigger_key' => 'academy.lessons_completed', 'target' => 1]);
-        \Illuminate\Support\Facades\Schema::drop('academy_lesson_completions');
+        Schema::drop('academy_lesson_completions');
 
         $this->post('/admin/badges/recalculer')->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'en erreur'));
     }

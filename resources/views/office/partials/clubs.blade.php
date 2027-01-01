@@ -47,7 +47,7 @@
         </details>
     @empty
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5 text-sm text-slate-600">
-            Vous n’êtes rattaché(e) à aucun club pour le moment.
+            Tu n’es rattaché(e) à aucun club pour le moment.
             <a href="{{ route('memberships.index') }}" class="font-semibold text-tlink-blue hover:underline">Rejoindre un club</a>
         </div>
     @endforelse

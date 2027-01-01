@@ -14,7 +14,7 @@ final class CardScanner
     private const DUPLICATE_SECONDS = 8;
 
     /**
-     * @param string $direction in, out ou auto (alterne entrée / sortie selon le dernier pointage de la carte sur cette cible)
+     * @param  string  $direction  in, out ou auto (alterne entrée / sortie selon le dernier pointage de la carte sur cette cible)
      * @return array{scan: CardScan, duplicate: bool, note: string|null}
      *
      * @throws RuntimeException message affichable à l'opérateur
@@ -32,7 +32,7 @@ final class CardScanner
         $target = Checkpoints::find($type, $subjectId, $operator);
 
         if ($target === null) {
-            throw new RuntimeException('Cette cible est introuvable ou hors de votre périmètre.');
+            throw new RuntimeException('Cette cible est introuvable ou hors de ton périmètre.');
         }
 
         $last = CardScan::query()->where('member_card_id', $card->id)->where('subject_type', $type)->where('subject_id', $subjectId)

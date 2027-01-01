@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Mandate;
 use App\Models\MandateParticipation;
 use App\Models\OrgNode;
+use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\MembershipRequests;
 use App\Support\Onboarding;
@@ -65,19 +66,19 @@ class HistoryOnboardingController extends Controller
             return redirect()->route('onboarding.history');
         }
 
-        $data = $request->validate(['origin' => ['required', 'in:new,alumni']], ['origin.required' => 'Indiquez si vous êtes un ancien ou un nouveau membre.']);
+        $data = $request->validate(['origin' => ['required', 'in:new,alumni']], ['origin.required' => 'Indique si tu es un ancien ou un nouveau membre.']);
 
         $user->forceFill([
             'member_origin' => $data['origin'],
             'history_onboarding_at' => $data['origin'] === 'new' ? now() : null,
         ])->save();
 
-        AuditLogger::record($user->id, 'onboarding.origin', \App\Models\User::class, $user->id, ['origin' => $data['origin']], ip: $request->ip());
+        AuditLogger::record($user->id, 'onboarding.origin', User::class, $user->id, ['origin' => $data['origin']], ip: $request->ip());
 
         if ($data['origin'] === 'new') {
             return Onboarding::applies($user)
                 ? redirect()->route('integration.show')
-                : redirect()->route('memberships.index')->with('status', 'Bienvenue ! Faites votre première demande d’adhésion pour rejoindre la Fondation.');
+                : redirect()->route('memberships.index')->with('status', 'Bienvenue ! Fais ta première demande d’adhésion pour rejoindre la Fondation.');
         }
 
         return redirect()->route('onboarding.history');
@@ -106,14 +107,14 @@ class HistoryOnboardingController extends Controller
             'past_target' => ['required', 'string', 'max:80'],
             'position_id' => ['nullable', 'integer'],
         ], [
-            'mandate_id.required' => 'Choisissez le mandat où vous avez rejoint le réseau.',
-            'past_target.required' => 'Choisissez la partie que vous avez rejointe.',
+            'mandate_id.required' => 'Choisis le mandat où tu as rejoint le réseau.',
+            'past_target.required' => 'Choisis la partie que tu as rejointe.',
         ]);
 
         [$scope, $clubId] = $this->parseTarget($data['past_target']);
 
         if ($clubId === null && MembershipRequests::clubsByScope(true)->has($scope)) {
-            throw ValidationException::withMessages(['past_club' => 'Choisissez le club que vous avez rejoint dans cette partie.']);
+            throw ValidationException::withMessages(['past_club' => 'Choisis le club que tu as rejoint dans cette partie.']);
         }
 
         $mandate = Mandate::query()->findOrFail($data['mandate_id']);
@@ -138,9 +139,9 @@ class HistoryOnboardingController extends Controller
 
         $user->forceFill(['joined_mandate_id' => $mandate->id, 'history_onboarding_at' => now()])->save();
 
-        AuditLogger::record($user->id, 'onboarding.joined_mandate', \App\Models\User::class, $user->id, ['mandate' => $mandate->label, 'scope' => $scope, 'node_id' => $clubId], ip: $request->ip());
+        AuditLogger::record($user->id, 'onboarding.joined_mandate', User::class, $user->id, ['mandate' => $mandate->label, 'scope' => $scope, 'node_id' => $clubId], ip: $request->ip());
 
-        return redirect()->route('onboarding.history')->with('status', 'Votre première adhésion est enregistrée.');
+        return redirect()->route('onboarding.history')->with('status', 'Ta première adhésion est enregistrée.');
     }
 
     /**

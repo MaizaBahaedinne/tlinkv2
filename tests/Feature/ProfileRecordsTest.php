@@ -53,7 +53,7 @@ class ProfileRecordsTest extends TestCase
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'university', 'node_id' => $other->id, 'status' => 'rejected', 'membership_type' => 'member']);
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'university', 'node_id' => null, 'status' => 'approved', 'membership_type' => 'member']);
 
-        $rows = (new ProfileOrganizations())->foundationMemberships($member->id);
+        $rows = (new ProfileOrganizations)->foundationMemberships($member->id);
 
         // Club + adhésion validée hors club (périmètre « University », sans bloc précis) ; ni attente ni refus.
         $this->assertCount(2, $rows);
@@ -83,7 +83,7 @@ class ProfileRecordsTest extends TestCase
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'alumni', 'node_id' => $unit->id, 'status' => 'approved', 'membership_type' => 'manager', 'starts_at' => '2025-02-01']);
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'high-school', 'node_id' => null, 'status' => 'pending', 'membership_type' => 'member']);
 
-        $byName = (new ProfileOrganizations())->foundationMemberships($member->id)->keyBy('club_name');
+        $byName = (new ProfileOrganizations)->foundationMemberships($member->id)->keyBy('club_name');
 
         $this->assertCount(2, $byName);
         $this->assertSame('Fondation', $byName['Fondation']['kind_label']);
@@ -105,7 +105,7 @@ class ProfileRecordsTest extends TestCase
         MandateParticipation::query()->create(['user_id' => $member->id, 'mandate_id' => $mandate->id, 'scope' => 'university', 'node_id' => $club->id, 'position_title' => 'Trésorier', 'status' => 'approved']);
         MandateParticipation::query()->create(['user_id' => $member->id, 'mandate_id' => $mandate->id, 'scope' => 'university', 'node_id' => $club->id, 'position_title' => 'Président', 'status' => 'pending']);
 
-        $rows = (new ProfileOrganizations())->foundationMemberships($member->id);
+        $rows = (new ProfileOrganizations)->foundationMemberships($member->id);
 
         $this->assertCount(1, $rows);
         $this->assertSame('Trésorier', $rows[0]['role']);
@@ -132,8 +132,8 @@ class ProfileRecordsTest extends TestCase
         $member = User::factory()->create();
 
         $this->actingAs($member)->get('/profil')->assertOk()
-            ->assertSee('Vos adhésions validées apparaîtront ici automatiquement')
-            ->assertSee('Vos certificats Tunivisions Academy apparaîtront ici automatiquement');
+            ->assertSee('Tes adhésions validées apparaîtront ici automatiquement')
+            ->assertSee('Tes certificats Tunivisions Academy apparaîtront ici automatiquement');
 
         $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk()->assertDontSee('Experience associatif');
     }
@@ -144,7 +144,7 @@ class ProfileRecordsTest extends TestCase
         $this->certificate($member, 'Leadership', 'TA-ABCDE12345');
         $this->certificate($member, 'Cours Inachevé Zorglub', 'TA-ZZZZZ99999', null);
 
-        $rows = (new ProfileOrganizations())->academyCertificates($member->id);
+        $rows = (new ProfileOrganizations)->academyCertificates($member->id);
 
         $this->assertCount(1, $rows);
         $this->assertSame('Leadership', $rows[0]['name']);

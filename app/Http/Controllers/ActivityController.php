@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityRegistration;
 use App\Models\ClubActivity;
 use App\Support\Challenges\ActivityAccess;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +67,7 @@ class ActivityController extends Controller
 
         $status = $activity->registrations()->where('user_id', $user->id)->value('status');
 
-        return back()->with('status', $status === 'waitlisted' ? 'Activité complète : vous êtes sur liste d’attente.' : 'Inscription enregistrée. Le jour J, scannez le QR code de l’activité depuis le menu de votre compte (Scanner un QR code) et donnez votre avis pour valider votre présence.');
+        return back()->with('status', $status === 'waitlisted' ? 'Activité complète : tu es sur liste d’attente.' : 'Inscription enregistrée. Le jour J, scanne le QR code de l’activité depuis le menu de ton compte (Scanner un QR code) et donne ton avis pour valider ta présence.');
     }
 
     public function cancel(Request $request, ClubActivity $activity): RedirectResponse
@@ -74,7 +75,7 @@ class ActivityController extends Controller
         $registration = $activity->registrations()->where('user_id', $request->user()->id)->whereIn('status', ['registered', 'waitlisted'])->firstOrFail();
 
         if ($registration->checked_in_at !== null) {
-            return back()->with('error', 'Votre présence est déjà validée.');
+            return back()->with('error', 'Ta présence est déjà validée.');
         }
 
         $registration->update(['status' => 'cancelled']);
@@ -103,7 +104,7 @@ class ActivityController extends Controller
         }
 
         if ($registration->feedback_at !== null) {
-            return redirect()->route('activities.show', $activity)->with('status', 'Votre présence et votre avis sont déjà enregistrés. Merci !');
+            return redirect()->route('activities.show', $activity)->with('status', 'Ta présence et ton avis sont déjà enregistrés. Merci !');
         }
 
         return view('challenges.feedback', ['activity' => $activity->load('club:id,title'), 'token' => $token]);
@@ -119,7 +120,7 @@ class ActivityController extends Controller
         }
 
         if ($registration->feedback_at !== null) {
-            return redirect()->route('activities.show', $activity)->with('status', 'Votre présence et votre avis sont déjà enregistrés. Merci !');
+            return redirect()->route('activities.show', $activity)->with('status', 'Ta présence et ton avis sont déjà enregistrés. Merci !');
         }
 
         $data = $request->validate([
@@ -131,18 +132,18 @@ class ActivityController extends Controller
 
         $registration->update($data + ['feedback_at' => now(), 'checked_in_at' => $registration->checked_in_at ?? now()]);
 
-        return redirect()->route('activities.show', $activity)->with('status', 'Présence validée, merci pour votre avis !');
+        return redirect()->route('activities.show', $activity)->with('status', 'Présence validée, merci pour ton avis !');
     }
 
     /** Contrôle commun au formulaire d'avis : jeton, inscription et fenêtre de validation de présence. */
-    private function registrationForCheckin(Request $request, ClubActivity $activity, string $token): \App\Models\ActivityRegistration|RedirectResponse
+    private function registrationForCheckin(Request $request, ClubActivity $activity, string $token): ActivityRegistration|RedirectResponse
     {
         abort_unless(hash_equals($activity->checkin_token, $token) && $activity->status === 'published', 404);
 
         $registration = $activity->registrations()->where('user_id', $request->user()->id)->where('status', 'registered')->first();
 
         if ($registration === null) {
-            return redirect()->route('activities.show', $activity)->with('error', 'Vous n’êtes pas inscrit à cette activité : inscrivez-vous d’abord, puis scannez à nouveau le QR code.');
+            return redirect()->route('activities.show', $activity)->with('error', 'Tu n’es pas inscrit à cette activité : inscris-toi d’abord, puis scanne à nouveau le QR code.');
         }
 
         if (! $activity->checkinOpen() && $registration->feedback_at === null) {

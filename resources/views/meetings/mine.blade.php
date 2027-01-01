@@ -11,7 +11,7 @@
     <div class="app-container space-y-6 py-6">
         <div>
             <h1 class="font-display text-2xl font-semibold text-tlink-blue">Mes réunions</h1>
-            <p class="max-w-2xl text-sm text-slate-600">Les réunions auxquelles vous êtes invité(e) : confirmez votre présence et retrouvez l’ordre du jour et les décisions prises.</p>
+            <p class="max-w-2xl text-sm text-slate-600">Les réunions auxquelles tu es invité(e) : confirme ta présence et retrouve l’ordre du jour et les décisions prises.</p>
         </div>
 
         <section class="space-y-3" aria-label="Réunions à venir">

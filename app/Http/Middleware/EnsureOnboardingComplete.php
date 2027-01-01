@@ -60,13 +60,13 @@ class EnsureOnboardingComplete
 
         if ($api || $request->expectsJson()) {
             return response()->json([
-                'message' => 'Terminez votre intégration pour accéder à cette fonctionnalité.',
+                'message' => 'Termine ton intégration pour accéder à cette fonctionnalité.',
                 'onboarding_step' => $step,
             ], 403);
         }
 
         // L'intégration se fait dans T.Link : depuis le Store, l'Academy ou la messagerie, on y renvoie le membre.
         return redirect()->to(Domains::url('app', route('integration.show', [], false)))
-            ->with('status', 'Terminez d’abord votre intégration : cette page sera accessible une fois votre adhésion ou votre poste approuvé.');
+            ->with('status', 'Termine d’abord ton intégration : cette page sera accessible une fois ton adhésion ou ton poste approuvé.');
     }
 }
