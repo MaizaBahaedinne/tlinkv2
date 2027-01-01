@@ -6,6 +6,7 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\InfoSession;
+use App\Support\Plural;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -72,6 +73,6 @@ class InfoSessionController extends AdminController
 
         AuditLogger::record($request->user()->id, 'admin.info_session.updated', null, null, ['questions' => count($questions), 'pass_percent' => (int) $data['pass_percent']], $request->ip());
 
-        return redirect()->route('admin.info-session.edit')->with('status', 'Info session enregistrée : '.count($questions).' question(s).');
+        return redirect()->route('admin.info-session.edit')->with('status', 'Info session enregistrée : '.Plural::fr(count($questions), 'question(s)').'.');
     }
 }

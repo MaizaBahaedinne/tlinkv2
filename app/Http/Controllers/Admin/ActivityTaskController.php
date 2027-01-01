@@ -8,9 +8,11 @@ use App\Models\ClubActivity;
 use App\Models\User;
 use App\Support\Challenges\ActivityAccess;
 use App\Support\Challenges\ActivityTaskTemplates;
+use App\Support\Plural;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -66,7 +68,7 @@ class ActivityTaskController extends AdminController
         $this->audit($request, 'admin.activity.tasks_imported', $activity, ['title' => $activity->title, 'created' => $created, 'set' => ActivityTaskTemplates::setKey($activity->type)]);
 
         return back()->with('status', $created > 0
-            ? "{$created} tâche(s) reprise(s) de la liste « ".ActivityTaskTemplates::forType($activity->type)['label'].' ».'
+            ? Plural::fr($created, 'tâche(s) reprise(s)').' de la liste « '.ActivityTaskTemplates::forType($activity->type)['label'].' ».'
             : 'La liste type est déjà reprise en totalité.');
     }
 
@@ -217,7 +219,7 @@ class ActivityTaskController extends AdminController
     private function syncAssignees(Request $request, ActivityTask $task, array $ids): void
     {
         $task->assignees()->sync($ids);
-        \Illuminate\Support\Facades\DB::table('activity_task_assignees')->where('task_id', $task->id)->where('user_id', $request->user()->id)->whereNull('seen_at')->update(['seen_at' => now()]);
+        DB::table('activity_task_assignees')->where('task_id', $task->id)->where('user_id', $request->user()->id)->whereNull('seen_at')->update(['seen_at' => now()]);
     }
 
     private function key(string $team, string $label): string

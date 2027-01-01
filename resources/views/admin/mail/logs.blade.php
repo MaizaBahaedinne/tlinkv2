@@ -19,7 +19,7 @@
             <form method="get" action="{{ route('admin.mail.logs') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Rechercher une adresse ou un nom…">
+                    <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Rechercher une adresse ou un nom…" aria-label="Rechercher une adresse ou un nom">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>
@@ -55,10 +55,10 @@
                     <table class="tbl">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                <th>Objet</th>
-                                <th class="hide-mobile">Modèle</th>
-                                <th>Statut</th>
+                                <th scope="col">Date</th>
+                                <th scope="col">Objet</th>
+                                <th scope="col" class="hide-mobile">Modèle</th>
+                                <th scope="col">Statut</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -96,11 +96,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Adresse</th>
-                            <th>E-mails</th>
-                            <th>Envoyés</th>
-                            <th>Échecs</th>
-                            <th class="hide-mobile">Dernier envoi</th>
+                            <th scope="col">Adresse</th>
+                            <th scope="col">E-mails</th>
+                            <th scope="col">Envoyés</th>
+                            <th scope="col">Échecs</th>
+                            <th scope="col" class="hide-mobile">Dernier envoi</th>
                         </tr>
                     </thead>
                     <tbody>

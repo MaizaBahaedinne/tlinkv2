@@ -37,7 +37,7 @@
             @if($sponsors->count())
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Organisation</th><th class="hide-mobile">Type</th><th>Statut</th><th class="hide-mobile">Contacts</th><th class="hide-mobile">Pistes en cours</th></tr></thead>
+                        <thead><tr><th scope="col">Organisation</th><th scope="col" class="hide-mobile">Type</th><th scope="col">Statut</th><th scope="col" class="hide-mobile">Contacts</th><th scope="col" class="hide-mobile">Pistes en cours</th></tr></thead>
                         <tbody>
                             @foreach($sponsors as $sponsor)
                                 <tr>

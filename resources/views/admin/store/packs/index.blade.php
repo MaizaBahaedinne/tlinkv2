@@ -18,11 +18,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Pack</th>
-                            <th>Contenu</th>
-                            <th class="num">Prix</th>
-                            <th>Disponibilité</th>
-                            <th></th>
+                            <th scope="col">Pack</th>
+                            <th scope="col">Contenu</th>
+                            <th scope="col" class="num">Prix</th>
+                            <th scope="col">Disponibilité</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -42,10 +42,10 @@
                                 </td>
                                 <td>
                                     <div class="truncate-2 text-sm">{{ $pack->items->map(fn ($item) => $item->quantity.' × '.$item->product?->name)->implode(' · ') }}</div>
-                                    <div class="cell-sub">{{ $pack->items->count() }} ligne(s)</div>
+                                    <div class="cell-sub">{{ \App\Support\Plural::fr($pack->items->count(), 'ligne(s)') }}</div>
                                 </td>
                                 <td class="num cell-main">{{ $pack->priceLabel() }}</td>
-                                <td><span class="stock-pill {{ $units === 0 ? 'is-out' : '' }}">{{ $units }} pack(s)</span></td>
+                                <td><span class="stock-pill {{ $units === 0 ? 'is-out' : '' }}">{{ \App\Support\Plural::fr($units, 'pack(s)') }}</span></td>
                                 <td class="cell-actions">
                                     <a href="{{ route('admin.store.packs.edit', $pack) }}" class="btn btn-secondary btn-sm"><x-admin.icon name="edit" :size="15" /> Modifier</a>
                                 </td>

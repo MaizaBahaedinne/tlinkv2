@@ -11,7 +11,7 @@
             <form method="get" action="{{ route('admin.audit.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un acteur…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un acteur…" aria-label="Rechercher un acteur">
                 </div>
                 <select name="action" aria-label="Action">
                     <option value="">Toutes les actions</option>
@@ -33,11 +33,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Acteur</th>
-                            <th>Action</th>
-                            <th class="hide-mobile">Cible</th>
-                            <th class="hide-mobile">IP</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Acteur</th>
+                            <th scope="col">Action</th>
+                            <th scope="col" class="hide-mobile">Cible</th>
+                            <th scope="col" class="hide-mobile">IP</th>
                         </tr>
                     </thead>
                     <tbody>

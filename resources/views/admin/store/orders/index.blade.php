@@ -13,7 +13,7 @@
             <form method="get" action="{{ route('admin.store.orders.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Référence, client, téléphone…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Référence, client, téléphone…" aria-label="Référence, client, téléphone">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts ({{ $pending }} en attente)</option>
@@ -39,13 +39,13 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Commande</th>
-                            <th>Client</th>
-                            <th>Livraison</th>
-                            <th class="num">Total</th>
-                            <th>Statut</th>
-                            <th>Paiement</th>
-                            <th></th>
+                            <th scope="col">Commande</th>
+                            <th scope="col">Client</th>
+                            <th scope="col">Livraison</th>
+                            <th scope="col" class="num">Total</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Paiement</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

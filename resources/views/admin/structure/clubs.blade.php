@@ -65,7 +65,7 @@
             <form method="get" action="{{ route('admin.clubs.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Nom du club ou de l’établissement…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Nom du club ou de l’établissement…" aria-label="Nom du club ou de l’établissement">
                 </div>
                 <select name="category" aria-label="Type de club">
                     <option value="">Tous les types</option>
@@ -119,14 +119,14 @@
                     <thead>
                         <tr>
                             @if($canEdit)
-                                <th style="width:36px"><input type="checkbox" data-check-all aria-label="Tout cocher"></th>
+                                <th scope="col" style="width:36px"><input type="checkbox" data-check-all aria-label="Tout cocher"></th>
                             @endif
-                            <th>Club</th>
-                            <th class="hide-mobile">Gouvernorat</th>
-                            <th>Statut</th>
-                            <th>Président</th>
-                            <th>Équipe</th>
-                            <th></th>
+                            <th scope="col">Club</th>
+                            <th scope="col" class="hide-mobile">Gouvernorat</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Président</th>
+                            <th scope="col">Équipe</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

@@ -205,6 +205,8 @@ class OnboardingFlowTest extends TestCase
     {
         Notification::fake();
 
+        $this->get('/inscription')->assertOk();
+        $this->travel(5)->seconds();
         $this->post('/inscription', [
             'first_name' => 'Jean', 'last_name' => 'Dupont', 'email' => 'jean@example.com',
             'password' => 'Un-mot-de-passe-solide-42', 'password_confirmation' => 'Un-mot-de-passe-solide-42',

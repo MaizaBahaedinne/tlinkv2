@@ -11,6 +11,7 @@ use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\User;
 use App\Support\ClubReach;
+use App\Support\Plural;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -270,7 +271,7 @@ class MeetingController extends AdminController
 
         $this->audit($request, 'admin.meeting.attendees.added', $meeting, ['title' => $meeting->title, 'count' => $new->count()]);
 
-        return redirect()->route('admin.meetings.show', $meeting)->with('status', $new->count().' invité(s) ajouté(s). Envoyez les invitations pour les prévenir.');
+        return redirect()->route('admin.meetings.show', $meeting)->with('status', Plural::fr($new->count(), 'invité(s) ajouté(s)').'. Envoyez les invitations pour les prévenir.');
     }
 
     public function removeAttendee(Request $request, Meeting $meeting, MeetingAttendee $attendee): RedirectResponse
@@ -323,7 +324,7 @@ class MeetingController extends AdminController
 
         $this->audit($request, 'admin.meeting.invited', $meeting, ['title' => $meeting->title, 'count' => $pending->count()]);
 
-        return back()->with('status', $pending->isEmpty() ? 'Tous les invités ont déjà reçu leur invitation.' : $pending->count().' invitation(s) envoyée(s).');
+        return back()->with('status', $pending->isEmpty() ? 'Tous les invités ont déjà reçu leur invitation.' : Plural::fr($pending->count(), 'invitation(s) envoyée(s)').'.');
     }
 
     /* ------------------------------------------------------------------ Utilitaires */

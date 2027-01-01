@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\AppModule;
 use App\Support\ModuleCatalog;
+use App\Support\Plural;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -123,7 +124,7 @@ class AppModuleController extends AdminController
 
         $added = ModuleCatalog::sync();
 
-        return back()->with('status', $added > 0 ? $added.' module(s) du catalogue ajouté(s).' : 'Le catalogue est déjà complet.');
+        return back()->with('status', $added > 0 ? Plural::fr($added, 'module(s)').' du catalogue ajouté(s).' : 'Le catalogue est déjà complet.');
     }
 
     private function authorizeGlobal(Request $request): void

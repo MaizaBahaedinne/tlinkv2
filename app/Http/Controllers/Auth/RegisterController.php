@@ -5,26 +5,37 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use App\Models\User;
+use App\Rules\PersonName;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
 {
-    public function show(): View
+    /** Temps minimal (en secondes) entre l'ouverture du formulaire et son envoi : un robot répond plus vite qu'une personne. */
+    public const MIN_SECONDS = 3;
+
+    public function show(Request $request): View
     {
+        if (! $request->session()->has('register_opened_at')) {
+            $request->session()->put('register_opened_at', now()->getTimestamp());
+        }
+
         return view('auth.register');
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $this->refuseRobots($request);
+
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:120'],
-            'last_name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:120', new PersonName],
+            'last_name' => ['required', 'string', 'max:120', new PersonName],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
@@ -43,7 +54,18 @@ class RegisterController extends Controller
 
         event(new Registered($user));
         Auth::login($user);
+        $request->session()->forget('register_opened_at');
 
         return redirect()->route('home');
+    }
+
+    /** Champ piège rempli, formulaire jamais ouvert ou envoyé trop vite : inscription refusée, avec un message utile à une vraie personne. */
+    private function refuseRobots(Request $request): void
+    {
+        $openedAt = $request->session()->get('register_opened_at');
+
+        if ($request->filled('website') || ! is_int($openedAt) || now()->getTimestamp() - $openedAt < self::MIN_SECONDS) {
+            throw ValidationException::withMessages(['email' => 'Ton inscription n’a pas pu être envoyée. Attends quelques secondes, puis réessaie.']);
+        }
     }
 }

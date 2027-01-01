@@ -16,7 +16,7 @@
             <form method="get" action="{{ route('admin.news.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $search }}" placeholder="Rechercher un titre…">
+                    <input type="search" name="q" value="{{ $search }}" placeholder="Rechercher un titre…" aria-label="Rechercher un titre">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>

@@ -15,7 +15,7 @@
             <form method="get" action="{{ route('admin.checkpoint-history.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Membre, numéro de carte ou cible…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Membre, numéro de carte ou cible…" aria-label="Membre, numéro de carte ou cible">
                 </div>
                 <select name="type" aria-label="Type">
                     <option value="">Tous les types</option>
@@ -41,7 +41,7 @@
             <div class="table-wrap">
                 <table class="tbl">
                     <thead>
-                        <tr><th>Date</th><th>Membre</th><th>Cible</th><th>Sens</th><th class="hide-mobile">Mode</th><th class="hide-mobile">Pointé par</th></tr>
+                        <tr><th scope="col">Date</th><th scope="col">Membre</th><th scope="col">Cible</th><th scope="col">Sens</th><th scope="col" class="hide-mobile">Mode</th><th scope="col" class="hide-mobile">Pointé par</th></tr>
                     </thead>
                     <tbody>
                         @foreach($scans as $scan)

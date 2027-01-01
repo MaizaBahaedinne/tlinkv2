@@ -21,13 +21,13 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Retour</th>
-                            <th>Commande</th>
-                            <th>Client</th>
-                            <th>Motif</th>
-                            <th>Souhait</th>
-                            <th>Statut</th>
-                            <th></th>
+                            <th scope="col">Retour</th>
+                            <th scope="col">Commande</th>
+                            <th scope="col">Client</th>
+                            <th scope="col">Motif</th>
+                            <th scope="col">Souhait</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

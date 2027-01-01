@@ -33,7 +33,7 @@
                 @if(! empty($filters['step']))<input type="hidden" name="step" value="{{ $filters['step'] }}">@endif
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher par nom ou e-mail…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher par nom ou e-mail…" aria-label="Rechercher par nom ou e-mail">
                 </div>
                 <button class="btn btn-primary btn-sm" type="submit">Rechercher</button>
                 @if(! empty($filters['q']))
@@ -47,11 +47,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Membre</th>
-                            <th>Avancement</th>
-                            <th class="hide-mobile">Quiz</th>
-                            <th class="hide-mobile">Inscrit le</th>
-                            <th></th>
+                            <th scope="col">Membre</th>
+                            <th scope="col">Avancement</th>
+                            <th scope="col" class="hide-mobile">Quiz</th>
+                            <th scope="col" class="hide-mobile">Inscrit le</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,7 +94,7 @@
                                 </td>
                                 <td class="hide-mobile text-sm">
                                     @if($lastAttempt)
-                                        {{ $attempts->count() }} tentative(s)<div class="cell-sub">dernière : {{ $lastAttempt->status === 'expired' ? 'temps écoulé' : $lastAttempt->score.' / '.$lastAttempt->total }}</div>
+                                        {{ \App\Support\Plural::fr($attempts->count(), 'tentative(s)') }}<div class="cell-sub">dernière : {{ $lastAttempt->status === 'expired' ? 'temps écoulé' : $lastAttempt->score.' / '.$lastAttempt->total }}</div>
                                     @else
                                         <span class="text-muted">Aucune</span>
                                     @endif

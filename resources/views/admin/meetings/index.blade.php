@@ -35,7 +35,7 @@
         @if($meetings->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Réunion</th><th>Date</th><th class="hide-mobile">Lieu</th><th class="hide-mobile">Points</th><th class="hide-mobile">Invités</th><th>Statut</th></tr></thead>
+                    <thead><tr><th scope="col">Réunion</th><th scope="col">Date</th><th scope="col" class="hide-mobile">Lieu</th><th scope="col" class="hide-mobile">Points</th><th scope="col" class="hide-mobile">Invités</th><th scope="col">Statut</th></tr></thead>
                     <tbody>
                         @foreach($meetings as $meeting)
                             <tr>

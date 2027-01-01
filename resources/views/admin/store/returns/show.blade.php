@@ -23,7 +23,7 @@
                 <div class="card-head"><h2>Articles à retourner</h2></div>
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Article</th><th class="num">Qté</th><th class="num">Valeur</th></tr></thead>
+                        <thead><tr><th scope="col">Article</th><th scope="col" class="num">Qté</th><th scope="col" class="num">Valeur</th></tr></thead>
                         <tbody>
                             @foreach($return->items as $line)
                                 <tr>

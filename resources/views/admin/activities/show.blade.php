@@ -22,11 +22,11 @@
 
     <div class="grid-3-1">
         <article class="card card-flush" style="min-width:0">
-            <div class="card-head"><div><h2>Inscriptions</h2><div class="sub">{{ $registrations->where('status', 'registered')->count() }} inscrit(s){{ $activity->capacity ? ' sur '.$activity->capacity.' places' : '' }} · {{ $registrations->whereNotNull('checked_in_at')->count() }} présent(s) validé(s)</div></div></div>
+            <div class="card-head"><div><h2>Inscriptions</h2><div class="sub">{{ \App\Support\Plural::fr($registrations->where('status', 'registered')->count(), 'inscrit(s)') }}{{ $activity->capacity ? ' sur '.$activity->capacity.' places' : '' }} · {{ \App\Support\Plural::fr($registrations->whereNotNull('checked_in_at')->count(), 'présent(s) validé(s)') }}</div></div></div>
             @if($registrations->count())
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Participant</th><th>Réponses</th><th>Statut</th><th>Présence</th></tr></thead>
+                        <thead><tr><th scope="col">Participant</th><th scope="col">Réponses</th><th scope="col">Statut</th><th scope="col">Présence</th></tr></thead>
                         <tbody>
                             @foreach($registrations as $registration)
                                 <tr>
@@ -92,7 +92,7 @@
             </article>
 
             <article class="card">
-                <div class="card-head"><div><h2>Comité d’organisation</h2><div class="sub">{{ $activity->committee->count() }} membre(s)</div></div>@if($canLead)<a href="{{ route('admin.activities.edit', $activity) }}" class="btn btn-secondary btn-sm">Modifier</a>@endif</div>
+                <div class="card-head"><div><h2>Comité d’organisation</h2><div class="sub">{{ \App\Support\Plural::fr($activity->committee->count(), 'membre(s)') }}</div></div>@if($canLead)<a href="{{ route('admin.activities.edit', $activity) }}" class="btn btn-secondary btn-sm">Modifier</a>@endif</div>
                 <div class="card-body text-sm">
                     @forelse($activity->committee as $member)
                         <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px">

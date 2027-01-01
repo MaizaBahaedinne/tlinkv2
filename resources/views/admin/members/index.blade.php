@@ -32,7 +32,7 @@
                 @if(! empty($filters['status']))<input type="hidden" name="status" value="{{ $filters['status'] }}">@endif
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un membre…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un membre…" aria-label="Rechercher un membre">
                 </div>
                 @if(count($scopes) > 1)
                     <select name="scope" aria-label="Entité">
@@ -54,12 +54,12 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Membre</th>
-                            <th>Entité</th>
-                            <th class="hide-mobile">Type</th>
-                            <th class="hide-mobile">Depuis le</th>
-                            <th>Statut</th>
-                            <th></th>
+                            <th scope="col">Membre</th>
+                            <th scope="col">Entité</th>
+                            <th scope="col" class="hide-mobile">Type</th>
+                            <th scope="col" class="hide-mobile">Depuis le</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

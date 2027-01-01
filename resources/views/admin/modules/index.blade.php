@@ -59,7 +59,7 @@
         </form>
     </article>
 
-    <p class="text-sm text-muted">{{ $modules->count() }} module(s) principaux et {{ $total - $modules->count() }} sous-module(s).</p>
+    <p class="text-sm text-muted">{{ \App\Support\Plural::fr($modules->count(), 'module(s)') }} {{ $modules->count() > 1 ? 'principaux' : 'principal' }} et {{ \App\Support\Plural::fr($total - $modules->count(), 'sous-module(s)') }}.</p>
 
     @foreach($modules as $module)
         <article class="card card-flush" style="margin-bottom:16px">
@@ -80,7 +80,7 @@
             @if($module->children->count())
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Sous-module</th><th>Actions CRUD</th><th>Statut</th><th></th></tr></thead>
+                        <thead><tr><th scope="col">Sous-module</th><th scope="col">Actions CRUD</th><th scope="col">Statut</th><th scope="col"></th></tr></thead>
                         <tbody>
                             @foreach($module->children as $child)
                                 <tr>

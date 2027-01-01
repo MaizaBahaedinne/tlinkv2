@@ -22,8 +22,8 @@
 
     <div class="stats" style="margin-bottom:16px">
         <x-admin.stat label="Encaissé (validé)" :value="$money($stats['collected'])" icon="check" tone="green" />
-        <x-admin.stat label="En attente de validation" :value="$money($stats['pending'])" icon="activity" tone="amber" :hint="$stats['pendingCount'].' paiement(s)'" />
-        <x-admin.stat label="Reste à encaisser" :value="$money($stats['toCollect'])" icon="file-text" tone="blue" :hint="$balances->count().' inscription(s) avec un solde'" />
+        <x-admin.stat label="En attente de validation" :value="$money($stats['pending'])" icon="activity" tone="amber" :hint="\App\Support\Plural::fr($stats['pendingCount'], 'paiement(s)')" />
+        <x-admin.stat label="Reste à encaisser" :value="$money($stats['toCollect'])" icon="file-text" tone="blue" :hint="\App\Support\Plural::fr($balances->count(), 'inscription(s)').' avec un solde'" />
     </div>
 
     <div class="tabs" role="tablist" aria-label="Sections des paiements" data-tabset style="margin-bottom:16px">
@@ -88,7 +88,7 @@
             @else
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Participant</th><th>Moyen</th><th>Montant</th><th class="hide-mobile">Référence</th><th>Statut</th><th></th></tr></thead>
+                        <thead><tr><th scope="col">Participant</th><th scope="col">Moyen</th><th scope="col">Montant</th><th scope="col" class="hide-mobile">Référence</th><th scope="col">Statut</th><th scope="col"></th></tr></thead>
                         <tbody>
                             @foreach($payments as $payment)
                                 <tr>
@@ -124,7 +124,7 @@
             @else
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Participant</th><th>Dû</th><th class="hide-mobile">Validé</th><th class="hide-mobile">En attente</th><th>Reste</th><th></th></tr></thead>
+                        <thead><tr><th scope="col">Participant</th><th scope="col">Dû</th><th scope="col" class="hide-mobile">Validé</th><th scope="col" class="hide-mobile">En attente</th><th scope="col">Reste</th><th scope="col"></th></tr></thead>
                         <tbody>
                             @foreach($balances as $row)
                                 <tr>

@@ -19,7 +19,7 @@
 
         <form method="get" action="{{ route('admin.newsletter.index') }}" class="card-body" style="display:flex;gap:10px;flex-wrap:wrap">
             <input type="hidden" name="status" value="{{ $status }}">
-            <input type="search" name="q" value="{{ $term }}" maxlength="100" placeholder="Rechercher une adresse e-mail" aria-label="Rechercher une adresse e-mail" style="min-width:260px">
+            <input type="search" name="q" value="{{ $term }}" maxlength="100" placeholder="Rechercher une adresse e-mail" aria-label="Rechercher une adresse e-mail" aria-label="Rechercher une adresse e-mail" style="min-width:260px">
             <button type="submit" class="btn btn-secondary">Rechercher</button>
         </form>
 
@@ -27,7 +27,7 @@
             <div class="table-wrap">
                 <table class="tbl">
                     <thead>
-                        <tr><th>E-mail</th><th>Langue</th><th>Inscrit le</th><th>Statut</th><th></th></tr>
+                        <tr><th scope="col">E-mail</th><th scope="col">Langue</th><th scope="col">Inscrit le</th><th scope="col">Statut</th><th scope="col"></th></tr>
                     </thead>
                     <tbody>
                         @foreach($subscribers as $subscriber)

@@ -37,6 +37,8 @@ class UserNamesTest extends TestCase
     {
         $payload = ['email' => 'nouveau@example.test', 'password' => 'Mot-De-Passe-Solide-42', 'password_confirmation' => 'Mot-De-Passe-Solide-42'];
 
+        $this->get('/inscription')->assertOk();
+        $this->travel(5)->seconds();
         $this->post('/inscription', $payload + ['first_name' => 'Leila'])->assertSessionHasErrors('last_name');
         $this->assertDatabaseMissing('users', ['email' => 'nouveau@example.test']);
 

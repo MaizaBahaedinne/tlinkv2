@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OrgNode;
+use App\Rules\PersonName;
 use App\Support\AuditLogger;
 use App\Support\MyOffice;
 use App\Support\OrgChart\OrgChartRules;
@@ -75,8 +76,8 @@ class SponsorshipController extends Controller
         }
 
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:120'],
-            'last_name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:120', new PersonName],
+            'last_name' => ['required', 'string', 'max:120', new PersonName],
             'email' => ['required', 'email', 'max:255'],
         ], [
             'first_name.required' => 'Indique le prénom de la personne.',

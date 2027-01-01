@@ -40,7 +40,7 @@
                 <div class="card-head">
                     <div>
                         <h2>Ordre du jour</h2>
-                        <p class="sub">{{ $meeting->items->count() }} point(s) · {{ $plannedMinutes }} min prévues sur {{ $meeting->duration_minutes }}.
+                        <p class="sub">{{ \App\Support\Plural::fr($meeting->items->count(), 'point(s)') }} · {{ $plannedMinutes }} min prévues sur {{ $meeting->duration_minutes }}.
                             @if($plannedMinutes > $meeting->duration_minutes)<strong style="color:var(--danger,#b42318)">L’ordre du jour dépasse la durée de la réunion.</strong>@endif</p>
                     </div>
                 </div>
@@ -96,7 +96,7 @@
 
         <article class="card card-flush">
             <div class="card-head">
-                <div><h2>Invités et présences</h2><p class="sub">{{ $meeting->attendees->count() }} invité(s) · {{ $meeting->attendees->where('response', 'accepted')->count() }} confirmé(s) · {{ $meeting->attendees->where('attendance', 'present')->count() }} présent(s).</p></div>
+                <div><h2>Invités et présences</h2><p class="sub">{{ \App\Support\Plural::fr($meeting->attendees->count(), 'invité(s)') }} · {{ \App\Support\Plural::fr($meeting->attendees->where('response', 'accepted')->count(), 'confirmé(s)') }} · {{ \App\Support\Plural::fr($meeting->attendees->where('attendance', 'present')->count(), 'présent(s)') }}.</p></div>
                 @if($canUpdate && $meeting->isOpen())
                     <form method="post" action="{{ route('admin.meetings.invitations', $meeting) }}">
                         @csrf
@@ -110,7 +110,7 @@
                     @csrf @method('PUT')
                     <div class="table-wrap">
                         <table class="tbl">
-                            <thead><tr><th>Invité</th><th>Réponse</th><th>Présence</th><th></th></tr></thead>
+                            <thead><tr><th scope="col">Invité</th><th scope="col">Réponse</th><th scope="col">Présence</th><th scope="col"></th></tr></thead>
                             <tbody>
                                 @foreach($meeting->attendees as $attendee)
                                     <tr>
@@ -152,7 +152,7 @@
                         </form>
                     @endif
                     <form method="get" style="display:flex;gap:8px">
-                        <input type="search" name="u" value="{{ $term }}" placeholder="Rechercher un membre (nom ou e-mail)" maxlength="80" aria-label="Rechercher un membre" style="flex:1">
+                        <input type="search" name="u" value="{{ $term }}" placeholder="Rechercher un membre (nom ou e-mail)" aria-label="Rechercher un membre (nom ou e-mail)" maxlength="80" aria-label="Rechercher un membre" style="flex:1">
                         <button class="btn btn-secondary btn-sm" type="submit"><x-admin.icon name="search" :size="15" /> Chercher</button>
                     </form>
                     @if($term !== '')

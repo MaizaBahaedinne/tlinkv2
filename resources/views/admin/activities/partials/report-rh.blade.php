@@ -6,7 +6,7 @@
     @else
         <div class="table-wrap">
             <table class="tbl">
-                <thead><tr><th>Membre</th><th>Rôle</th><th>Implication</th><th>Commentaire</th></tr></thead>
+                <thead><tr><th scope="col">Membre</th><th scope="col">Rôle</th><th scope="col">Implication</th><th scope="col">Commentaire</th></tr></thead>
                 <tbody>
                     @foreach($candidates as $candidate)
                         @php($row = (array) ($memberMap->get($candidate->id) ?? []))
@@ -42,7 +42,7 @@
     @if($report->members->isNotEmpty())
         <div class="table-wrap">
             <table class="tbl">
-                <thead><tr><th>Membre</th><th>Rôle</th><th>Implication</th><th>Commentaire</th></tr></thead>
+                <thead><tr><th scope="col">Membre</th><th scope="col">Rôle</th><th scope="col">Implication</th><th scope="col">Commentaire</th></tr></thead>
                 <tbody>
                     @foreach($report->members as $member)
                         <tr>

@@ -30,10 +30,10 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Action</th>
-                            <th>État</th>
-                            <th class="hide-mobile">Mise à jour</th>
-                            <th>Modifier</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">État</th>
+                            <th scope="col" class="hide-mobile">Mise à jour</th>
+                            <th scope="col">Modifier</th>
                         </tr>
                     </thead>
                     <tbody>

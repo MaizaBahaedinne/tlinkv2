@@ -49,7 +49,7 @@
                 <div class="table-wrap">
                     <table class="tbl">
                         <thead>
-                            <tr><th>Article</th><th class="num">Prix</th><th class="num">Qté</th><th class="num">Total</th><th class="num">Retournés</th></tr>
+                            <tr><th scope="col">Article</th><th scope="col" class="num">Prix</th><th scope="col" class="num">Qté</th><th scope="col" class="num">Total</th><th scope="col" class="num">Retournés</th></tr>
                         </thead>
                         <tbody>
                             @foreach($order->items as $item)

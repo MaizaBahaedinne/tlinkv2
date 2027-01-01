@@ -22,7 +22,7 @@
         @else
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Entité</th><th>Version</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Entité</th><th scope="col">Version</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($custom as $charter)
                             <tr>

@@ -18,7 +18,7 @@
     <article class="card card-flush">
         <div class="toolbar">
             <form method="get" action="{{ route('admin.guides.index') }}">
-                <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un guide…" aria-label="Rechercher">
+                <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un guide…" aria-label="Rechercher un guide" aria-label="Rechercher">
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>
                     @foreach(\App\Models\Guide::STATUSES as $code => $label)

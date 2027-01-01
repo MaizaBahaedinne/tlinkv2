@@ -154,7 +154,7 @@
                     <div class="card-head">
                         <div>
                             <h2>{{ $region->name }}</h2>
-                            <div class="sub">{{ $region->points->count() }} point(s) · {{ $regionStats[$region->id]['bus'] ?? 0 }} en bus · {{ $regionStats[$region->id]['own'] ?? 0 }} en véhicule personnel</div>
+                            <div class="sub">{{ \App\Support\Plural::fr($region->points->count(), 'point(s)') }} · {{ $regionStats[$region->id]['bus'] ?? 0 }} en bus · {{ $regionStats[$region->id]['own'] ?? 0 }} en véhicule personnel</div>
                         </div>
                         <div class="inline-form">
                             <button type="button" class="btn btn-secondary btn-sm" data-modal-open="point-create-{{ $region->id }}"><x-admin.icon name="plus" :size="14" /> Point de départ</button>

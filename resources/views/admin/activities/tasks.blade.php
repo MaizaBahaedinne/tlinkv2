@@ -80,7 +80,7 @@
     <div class="tb-bar">
         <div class="tb-progress" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement des tâches">
             <div class="track"><div class="fill" id="tb-fill" style="width:{{ $percent }}%"></div></div>
-            <span class="text-sm"><strong id="tb-done">{{ $doneCount }}</strong> / <span id="tb-total">{{ $all->count() }}</span> terminée(s)</span>
+            <span class="text-sm"><strong id="tb-done">{{ $doneCount }}</strong> / <span id="tb-total">{{ $all->count() }}</span> {{ \App\Support\Plural::words($all->count(), 'terminée(s)') }}</span>
         </div>
         <div class="tb-filters">
             <select id="tb-team" aria-label="Filtrer par équipe">

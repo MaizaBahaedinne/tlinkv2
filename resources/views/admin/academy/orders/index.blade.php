@@ -17,7 +17,7 @@
             <form method="get" action="{{ route('admin.academy.orders.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Référence, membre, cours…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Référence, membre, cours…" aria-label="Référence, membre, cours">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts ({{ $pending }} en attente)</option>

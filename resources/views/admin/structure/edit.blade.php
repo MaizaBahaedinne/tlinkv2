@@ -176,9 +176,9 @@
                                 <table class="tbl">
                                     <thead>
                                         <tr>
-                                            <th>Module</th>
+                                            <th scope="col">Module</th>
                                             @foreach($moduleActions as $action => $actionLabel)
-                                                <th style="text-align:center;width:64px"><button type="button" class="btn btn-ghost btn-sm" data-matrix-col="{{ $action }}" title="Tout cocher / décocher : {{ $actionLabel }}">{{ \App\Models\AppModule::ACTION_LETTERS[$action] }}</button></th>
+                                                <th scope="col" style="text-align:center;width:64px"><button type="button" class="btn btn-ghost btn-sm" data-matrix-col="{{ $action }}" title="Tout cocher / décocher : {{ $actionLabel }}">{{ \App\Models\AppModule::ACTION_LETTERS[$action] }}</button></th>
                                             @endforeach
                                         </tr>
                                     </thead>
@@ -236,7 +236,7 @@
                 @if($children->count())
                     <div class="table-wrap">
                         <table class="tbl">
-                            <thead><tr><th>Bloc</th><th>Type</th><th>Droits</th><th>Titulaires</th><th></th></tr></thead>
+                            <thead><tr><th scope="col">Bloc</th><th scope="col">Type</th><th scope="col">Droits</th><th scope="col">Titulaires</th><th scope="col"></th></tr></thead>
                             <tbody>
                                 @foreach($children as $child)
                                     @php $childRights = \App\Support\AccessLevels::forPosition((string) $child->access_level, $child->permissions); @endphp

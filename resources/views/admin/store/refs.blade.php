@@ -36,11 +36,11 @@
                         <table class="tbl">
                             <thead>
                                 <tr>
-                                    <th>Nom</th>
-                                    <th class="w-sm">Ordre</th>
-                                    @if($kind === 'categories')<th>Active</th>@endif
-                                    @if($block['counted'])<th class="num">Articles</th>@endif
-                                    <th></th>
+                                    <th scope="col">Nom</th>
+                                    <th scope="col" class="w-sm">Ordre</th>
+                                    @if($kind === 'categories')<th scope="col">Active</th>@endif
+                                    @if($block['counted'])<th scope="col" class="num">Articles</th>@endif
+                                    <th scope="col"></th>
                                 </tr>
                             </thead>
                             <tbody>

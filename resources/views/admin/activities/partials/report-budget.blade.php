@@ -34,7 +34,7 @@
     @if($report->partners->isNotEmpty())
         <div class="table-wrap">
             <table class="tbl">
-                <thead><tr><th>Partenaire</th><th>Nature</th><th>Montant</th><th>Détail</th></tr></thead>
+                <thead><tr><th scope="col">Partenaire</th><th scope="col">Nature</th><th scope="col">Montant</th><th scope="col">Détail</th></tr></thead>
                 <tbody>
                     @foreach($report->partners as $partner)
                         <tr>

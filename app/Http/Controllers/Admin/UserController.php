@@ -9,8 +9,13 @@ use App\Models\User;
 use App\Models\UserBadge;
 use App\Support\AccessLevels;
 use App\Support\MemberJourney;
+use App\Support\Plural;
+use App\Support\SuspiciousName;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -20,6 +25,8 @@ class UserController extends AdminController
 {
     private const PERMISSIONS = ['entity.manage', 'membership.manage'];
 
+    private const STATUSES = ['suspects' => 'Suspects (nom douteux)', 'suspended' => 'Suspendus'];
+
     public function index(Request $request): View
     {
         $levels = array_diff_key(AccessLevels::LEVELS, [AccessLevels::NONE => true]);
@@ -27,6 +34,7 @@ class UserController extends AdminController
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'access' => ['nullable', Rule::in(array_keys($levels))],
+            'status' => ['nullable', Rule::in(array_keys(self::STATUSES))],
         ]);
 
         $visible = $this->visibleScopes($request);
@@ -47,6 +55,8 @@ class UserController extends AdminController
                 $query->whereHas('orgPerson.assignments', fn ($assignments) => $assignments->where($current)
                     ->whereHas('node', fn ($node) => $node->where('access_level', $level)));
             })
+            ->when(($filters['status'] ?? null) === 'suspects', fn ($query) => $query->whereIn('id', SuspiciousName::userIds()))
+            ->when(($filters['status'] ?? null) === 'suspended', fn ($query) => $query->where('is_active', false))
             ->latest('id')
             ->paginate(15)
             ->withQueryString();
@@ -55,8 +65,87 @@ class UserController extends AdminController
             'users' => $users,
             'filters' => $filters,
             'levels' => $levels,
+            'statuses' => self::STATUSES,
             'canEdit' => $this->context($request)->isGlobal('entity.manage'),
         ]);
+    }
+
+    /**
+     * Actions groupées contre les faux comptes. Un compte qui a un poste ou une adhésion n'est jamais touché ici,
+     * et la suppression ne concerne que des comptes déjà suspendus : une erreur de sélection reste rattrapable.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $this->authorizeEdit($request);
+
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['suspend', 'restore', 'delete'])],
+            'users' => ['required', 'array', 'max:100'],
+            'users.*' => ['integer'],
+        ]);
+
+        $users = User::query()
+            ->whereIn('id', $data['users'])
+            ->whereKeyNot($request->user()->id)
+            ->where('is_active', $data['action'] === 'suspend')
+            ->when($data['action'] !== 'restore', fn ($query) => $query->whereDoesntHave('memberships')->whereDoesntHave('orgPerson'))
+            ->with('profile')
+            ->get();
+        $done = 0;
+
+        foreach ($users as $user) {
+            $done += match ($data['action']) {
+                'suspend' => $this->suspend($request, $user),
+                'restore' => $this->restore($request, $user),
+                'delete' => $this->destroyAccount($request, $user),
+            };
+        }
+
+        $skipped = count(array_unique($data['users'])) - $done;
+        $verb = ['suspend' => 'suspendu(s)', 'restore' => 'réactivé(s)', 'delete' => 'supprimé(s)'][$data['action']];
+        $why = $data['action'] === 'delete' ? 'seul un compte suspendu, sans poste ni adhésion, peut être supprimé' : 'compte avec un poste ou une adhésion, ou déjà dans cet état';
+
+        return back()->with($done > 0 ? 'status' : 'error', Plural::fr($done, 'compte(s) '.$verb).'.'
+            .($skipped > 0 ? ' '.Plural::fr($skipped, 'compte(s) ignoré(s)').' ('.$why.').' : ''));
+    }
+
+    private function suspend(Request $request, User $user): int
+    {
+        $user->forceFill(['is_active' => false, 'deactivated_at' => now(), 'deactivated_reason' => 'Compte suspect (action groupée)', 'remember_token' => null])->save();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $this->audit($request, 'admin.user.updated', $user, ['fields' => ['is_active'], 'bulk' => 'suspend']);
+
+        return 1;
+    }
+
+    private function restore(Request $request, User $user): int
+    {
+        $user->forceFill(['is_active' => true, 'deactivated_at' => null, 'deactivated_reason' => null])->save();
+        $this->audit($request, 'admin.user.updated', $user, ['fields' => ['is_active'], 'bulk' => 'restore']);
+
+        return 1;
+    }
+
+    private function destroyAccount(Request $request, User $user): int
+    {
+        $photo = $user->profile?->photo_path;
+
+        try {
+            DB::transaction(function () use ($user): void {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                $user->delete();
+            });
+        } catch (QueryException $exception) {
+            // Le compte est lié à des données qui doivent rester (commande, paiement…) : il reste suspendu.
+            report($exception);
+
+            return 0;
+        }
+
+        $this->deleteAvatarFile($photo);
+        $this->audit($request, 'admin.user.deleted', $user, ['name' => $user->name, 'email' => $user->email]);
+
+        return 1;
     }
 
     public function show(Request $request, User $user): View
@@ -69,7 +158,7 @@ class UserController extends AdminController
 
         $user->load('profile');
         $profile = $user->profile;
-        $journey = new MemberJourney();
+        $journey = new MemberJourney;
 
         $earned = UserBadge::query()->where('user_id', $user->id)->pluck('awarded_at', 'badge_id');
         $badges = Badge::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
@@ -108,7 +197,7 @@ class UserController extends AdminController
 
         return view('admin.users.edit', [
             'user' => $user,
-            'profile' => $user->profile ?? new Profile(),
+            'profile' => $user->profile ?? new Profile,
             'isSelf' => $user->is($request->user()),
             'genders' => ['male' => 'Homme', 'female' => 'Femme'],
             'governorates' => Governorate::query()->orderBy('name')->pluck('name', 'id')->all(),
@@ -237,9 +326,9 @@ class UserController extends AdminController
     }
 
     /**
-     * @param \Illuminate\Database\Eloquent\Builder<User> $query
-     * @param array<int, string> $scopes
-     * @return \Illuminate\Database\Eloquent\Builder<User>
+     * @param  Builder<User>  $query
+     * @param  array<int, string>  $scopes
+     * @return Builder<User>
      */
     private function restrictToScopes($query, array $scopes)
     {

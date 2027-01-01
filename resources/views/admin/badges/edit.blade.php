@@ -76,7 +76,7 @@
                     <h2>{{ $loop->iteration }}. {{ $mission->title }}</h2>
                     <p class="sub">
                         <x-admin.badge :status="$mission->is_active ? 'active' : 'inactive'" :label="$mission->is_active ? 'Active' : 'Désactivée'" />
-                        {{ $mission->checkpoints->count() }} point(s) de contrôle
+                        {{ \App\Support\Plural::fr($mission->checkpoints->count(), 'point(s)') }} de contrôle
                     </p>
                 </div>
                 <form method="post" action="{{ route('admin.badges.missions.destroy', $mission) }}" onsubmit="return confirm('Supprimer cette mission et ses points de contrôle ?')">

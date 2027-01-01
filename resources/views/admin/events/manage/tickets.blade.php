@@ -17,7 +17,7 @@
         @if($releases->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Release</th><th>Prix</th><th>Places</th><th class="hide-mobile">Fenêtre</th><th>État</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Release</th><th scope="col">Prix</th><th scope="col">Places</th><th scope="col" class="hide-mobile">Fenêtre</th><th scope="col">État</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($releases as $release)
                             <tr>

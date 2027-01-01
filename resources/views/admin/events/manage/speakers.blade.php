@@ -17,7 +17,7 @@
         @if($speakers->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Intervenant</th><th>Rôle</th><th class="hide-mobile">Origine</th><th class="hide-mobile">Étapes</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Intervenant</th><th scope="col">Rôle</th><th scope="col" class="hide-mobile">Origine</th><th scope="col" class="hide-mobile">Étapes</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($speakers as $speaker)
                             <tr>

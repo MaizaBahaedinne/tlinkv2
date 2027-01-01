@@ -15,7 +15,7 @@
             @if($premises->count())
                 <div class="table-wrap">
                     <table class="tbl">
-                        <thead><tr><th>Local</th><th class="hide-mobile">Entité</th><th>Statut</th><th></th></tr></thead>
+                        <thead><tr><th scope="col">Local</th><th scope="col" class="hide-mobile">Entité</th><th scope="col">Statut</th><th scope="col"></th></tr></thead>
                         <tbody>
                             @foreach($premises as $place)
                                 <tr>

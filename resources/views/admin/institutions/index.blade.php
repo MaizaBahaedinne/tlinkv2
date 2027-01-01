@@ -34,7 +34,7 @@
             <form method="get" action="{{ route('admin.institutions.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un établissement…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un établissement…" aria-label="Rechercher un établissement">
                 </div>
                 <select name="type" aria-label="Type">
                     <option value="">Tous les types</option>

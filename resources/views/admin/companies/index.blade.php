@@ -37,7 +37,7 @@
             <form method="get" action="{{ route('admin.companies.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher une entreprise…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher une entreprise…" aria-label="Rechercher une entreprise">
                 </div>
                 <label class="check"><input type="checkbox" name="sans_logo" value="1" @checked($onlyMissing)> Sans logo ({{ $withoutLogo }})</label>
                 <button class="btn btn-primary btn-sm" type="submit">Filtrer</button>

@@ -19,7 +19,7 @@
                 @if($filter !== '')<input type="hidden" name="filter" value="{{ $filter }}">@endif
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Article ou référence…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Article ou référence…" aria-label="Article ou référence">
                 </div>
                 <button class="btn btn-primary btn-sm" type="submit">Rechercher</button>
                 @if($term !== '')
@@ -33,11 +33,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Article</th>
-                            <th>Variante</th>
-                            <th>Stock</th>
-                            <th>Ajuster</th>
-                            <th></th>
+                            <th scope="col">Article</th>
+                            <th scope="col">Variante</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col">Ajuster</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -87,7 +87,7 @@
             <div class="table-wrap">
                 <table class="tbl">
                     <thead>
-                        <tr><th>Date</th><th>Article</th><th>Motif</th><th class="num">Variation</th><th class="num">Solde</th><th>Par</th></tr>
+                        <tr><th scope="col">Date</th><th scope="col">Article</th><th scope="col">Motif</th><th scope="col" class="num">Variation</th><th scope="col" class="num">Solde</th><th scope="col">Par</th></tr>
                     </thead>
                     <tbody>
                         @foreach($movements as $movement)

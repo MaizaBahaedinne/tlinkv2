@@ -43,7 +43,7 @@
             <form method="get" action="{{ route('admin.postes.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Poste, club ou titulaire…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Poste, club ou titulaire…" aria-label="Poste, club ou titulaire">
                 </div>
                 <select name="kind" aria-label="Type">
                     <option value="">Tous les types</option>
@@ -94,14 +94,14 @@
                     <table class="tbl">
                         <thead>
                             <tr>
-                                <th>Poste</th>
-                                <th>Périmètre</th>
+                                <th scope="col">Poste</th>
+                                <th scope="col">Périmètre</th>
                                 @foreach($permissions as $slug => $label)
-                                    <th style="text-align:center" title="{{ $label }}">{{ \App\Support\AccessLevels::SHORT[$slug] }}</th>
+                                    <th scope="col" style="text-align:center" title="{{ $label }}">{{ \App\Support\AccessLevels::SHORT[$slug] }}</th>
                                 @endforeach
-                                <th style="text-align:center" title="Agit partout, sans limite de périmètre">Plateforme entière</th>
-                                <th>Titulaires</th>
-                                <th></th>
+                                <th scope="col" style="text-align:center" title="Agit partout, sans limite de périmètre">Plateforme entière</th>
+                                <th scope="col">Titulaires</th>
+                                <th scope="col"></th>
                             </tr>
                         </thead>
                         <tbody>

@@ -7,6 +7,7 @@ use App\Models\Mission;
 use App\Models\MissionCheckpoint;
 use App\Support\Gamification\ActivityCatalog;
 use App\Support\Gamification\GamificationEngine;
+use App\Support\Plural;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -156,7 +157,7 @@ class BadgeController extends AdminController
 
         $this->audit($request, 'admin.badge.synced', $request->user(), $result);
 
-        return back()->with('status', $result['users'].' membre(s) recalculé(s), '.$result['awarded'].' badge(s) décerné(s).'.($result['failed'] > 0 ? ' '.$result['failed'].' membre(s) en erreur : voir storage/logs/laravel.log.' : ''));
+        return back()->with('status', Plural::fr($result['users'], 'membre(s) recalculé(s)').', '.Plural::fr($result['awarded'], 'badge(s) décerné(s)').'.'.($result['failed'] > 0 ? ' '.Plural::fr($result['failed'], 'membre(s)').' en erreur : voir storage/logs/laravel.log.' : ''));
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Models\Mandate;
 use App\Models\OrgNode;
 use App\Models\Profile;
 use App\Models\User;
+use App\Rules\PersonName;
 use App\Support\AuditLogger;
 use App\Support\Events\EventPayments;
 use App\Support\Events\EventRegistrar;
@@ -136,8 +137,8 @@ class EventCompletionController extends Controller
         $withCompanions = $highSchool && $request->input('has_companion') === 'yes';
 
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:120'],
-            'last_name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:120', new PersonName],
+            'last_name' => ['required', 'string', 'max:120', new PersonName],
             'gender' => ['required', Rule::in(['male', 'female'])],
             'birth_date' => ['required', 'date', 'after:1900-01-01', 'before_or_equal:today'],
             'avatar' => [$account?->profile?->photo_path ? 'nullable' : 'required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],

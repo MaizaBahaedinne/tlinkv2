@@ -26,7 +26,7 @@
         @if($mailboxes->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Adresse</th><th>Entité</th><th class="hide-mobile">Origine</th><th class="hide-mobile">Dernière relève</th><th>État</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Adresse</th><th scope="col">Entité</th><th scope="col" class="hide-mobile">Origine</th><th scope="col" class="hide-mobile">Dernière relève</th><th scope="col">État</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($mailboxes as $mailbox)
                             <tr>

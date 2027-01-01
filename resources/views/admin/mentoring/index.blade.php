@@ -26,7 +26,7 @@
                 <input type="hidden" name="statut" value="{{ $status }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="80" placeholder="Référence, titre ou demandeur" aria-label="Recherche">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="80" placeholder="Référence, titre ou demandeur" aria-label="Référence, titre ou demandeur" aria-label="Recherche">
                 </div>
                 <select name="priorite" aria-label="Priorité">
                     <option value="">Toutes les priorités</option>

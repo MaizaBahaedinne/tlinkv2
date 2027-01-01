@@ -43,7 +43,7 @@
         <div class="card-head">
             <div>
                 <h2>Publicités</h2>
-                <p class="sub">{{ $adverts->count() }} publicité(s), dont {{ $adverts->where('is_active', true)->count() }} affichée(s).</p>
+                <p class="sub">{{ \App\Support\Plural::fr($adverts->count(), 'publicité(s)') }}, dont {{ \App\Support\Plural::fr($adverts->where('is_active', true)->count(), 'affichée(s)') }}.</p>
             </div>
         </div>
 

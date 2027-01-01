@@ -13,6 +13,7 @@
     @stack('head')
 </head>
 <body class="adm-body">
+<a href="#contenu" class="adm-skip">Aller au contenu</a>
 <div class="adm">
     <aside class="adm-sidebar" aria-label="Navigation administration">
         <a href="{{ route('admin.dashboard') }}" class="adm-brand" aria-label="T.Link, administration">
@@ -87,7 +88,7 @@
             </div>
         </header>
 
-        <main class="adm-content">
+        <main class="adm-content" id="contenu" tabindex="-1">
             <div class="adm-container">
                 @if(session('status'))
                     <div class="alert alert-success" data-autohide role="status">

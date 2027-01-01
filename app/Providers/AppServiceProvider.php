@@ -103,6 +103,22 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Inscription (formulaire et API) : freine les créations de comptes en série. Limite par adresse IP assez large pour un stand ou un campus.
+        RateLimiter::for('register', function (Request $request): array {
+            $refuse = function (Request $request, array $headers) {
+                $message = 'Trop d’inscriptions depuis cette connexion. Réessaie dans quelques minutes.';
+
+                return $request->expectsJson() || $request->is('api/*')
+                    ? response()->json(['message' => $message], 429, $headers)
+                    : back(fallback: route('register'))->withInput($request->only('first_name', 'last_name', 'email'))->withErrors(['email' => $message]);
+            };
+
+            return [
+                Limit::perMinute(10)->by('register-minute:'.$request->ip())->response($refuse),
+                Limit::perHour(60)->by('register-hour:'.$request->ip())->response($refuse),
+            ];
+        });
+
         // Limiteurs nommés : un « throttle:N,M » sans nom partage un seul compteur par utilisateur entre toutes les routes,
         // ce qui provoquait des 429 sur les actions ponctuelles à cause de l'interrogation continue de la messagerie.
         foreach ([

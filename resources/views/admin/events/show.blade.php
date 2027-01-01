@@ -75,7 +75,7 @@
                 <div class="table-wrap">
                     <table class="tbl">
                         <thead>
-                            <tr><th>Participant</th><th class="hide-mobile">Inscrit le</th><th class="hide-mobile">Release</th><th>Paiement</th><th>Statut</th></tr>
+                            <tr><th scope="col">Participant</th><th scope="col" class="hide-mobile">Inscrit le</th><th scope="col" class="hide-mobile">Release</th><th scope="col">Paiement</th><th scope="col">Statut</th></tr>
                         </thead>
                         <tbody>
                             @foreach($registrations as $registration)

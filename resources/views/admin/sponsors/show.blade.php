@@ -46,7 +46,7 @@
             </article>
 
             <article class="card card-flush">
-                <div class="card-head"><div><h2>Interlocuteurs</h2><p class="sub">{{ $sponsor->contacts->count() }} contact(s).</p></div></div>
+                <div class="card-head"><div><h2>Interlocuteurs</h2><p class="sub">{{ \App\Support\Plural::fr($sponsor->contacts->count(), 'contact(s)') }}.</p></div></div>
                 @foreach($sponsor->contacts as $contact)
                     <details style="border-top:1px solid var(--line);padding:10px 16px">
                         <summary style="cursor:pointer"><strong>{{ $contact->name }}</strong>@if($contact->is_primary) <span class="badge badge-info">Principal</span>@endif <span class="text-sm text-muted">{{ collect([$contact->job_title, $contact->email, $contact->phone])->filter()->implode(' · ') }}</span></summary>
@@ -82,7 +82,7 @@
         </div>
 
         <article class="card card-flush">
-            <div class="card-head"><div><h2>Pistes de votre périmètre</h2><p class="sub">{{ $leads->count() }} piste(s) avec cette organisation.</p></div></div>
+            <div class="card-head"><div><h2>Pistes de votre périmètre</h2><p class="sub">{{ \App\Support\Plural::fr($leads->count(), 'piste(s)') }} avec cette organisation.</p></div></div>
             @foreach($leads as $lead)
                 <details style="border-top:1px solid var(--line);padding:10px 16px">
                     <summary style="cursor:pointer">

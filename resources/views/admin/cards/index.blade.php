@@ -17,7 +17,7 @@
             <form method="get" action="{{ route('admin.cards.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Nom, e-mail ou numéro de carte…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Nom, e-mail ou numéro de carte…" aria-label="Nom, e-mail ou numéro de carte">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>
@@ -35,7 +35,7 @@
         @if($cards->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Membre</th><th>Carte</th><th class="hide-mobile">Entité</th><th class="hide-mobile">Mandat</th><th>Échéance</th><th>Pointages</th><th>Statut</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Membre</th><th scope="col">Carte</th><th scope="col" class="hide-mobile">Entité</th><th scope="col" class="hide-mobile">Mandat</th><th scope="col">Échéance</th><th scope="col">Pointages</th><th scope="col">Statut</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($cards as $card)
                             <tr>

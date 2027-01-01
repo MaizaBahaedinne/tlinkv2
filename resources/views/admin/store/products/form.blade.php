@@ -98,7 +98,7 @@
             <div class="card-head">
                 <div>
                     <h2>Galerie photos</h2>
-                    <p class="sub">{{ $product->images->count() }} photo(s) en plus de la photo principale. Associez une photo à une couleur pour qu’elle s’affiche quand le membre choisit cette couleur.</p>
+                    <p class="sub">{{ \App\Support\Plural::fr($product->images->count(), 'photo(s)') }} en plus de la photo principale. Associez une photo à une couleur pour qu’elle s’affiche quand le membre choisit cette couleur.</p>
                 </div>
             </div>
 
@@ -155,7 +155,7 @@
             <div class="card-head">
                 <div>
                     <h2>Variantes et stock</h2>
-                    <p class="sub">{{ $product->variants->count() }} variante(s) · {{ $product->variants->sum('stock') }} unité(s) en stock</p>
+                    <p class="sub">{{ \App\Support\Plural::fr($product->variants->count(), 'variante(s)') }} · {{ \App\Support\Plural::fr($product->variants->sum('stock'), 'unité(s)') }} en stock</p>
                 </div>
                 <a href="{{ route('admin.store.stock.index', ['q' => $product->name]) }}" class="btn btn-secondary btn-sm"><x-admin.icon name="activity" :size="15" /> Ajuster le stock</a>
             </div>
@@ -165,13 +165,13 @@
                     <table class="tbl">
                         <thead>
                             <tr>
-                                <th>Variante</th>
-                                <th>Stock</th>
-                                <th>Référence (SKU)</th>
-                                <th class="w-md">Prix propre</th>
-                                <th class="w-sm">Seuil</th>
-                                <th>Active</th>
-                                <th></th>
+                                <th scope="col">Variante</th>
+                                <th scope="col">Stock</th>
+                                <th scope="col">Référence (SKU)</th>
+                                <th scope="col" class="w-md">Prix propre</th>
+                                <th scope="col" class="w-sm">Seuil</th>
+                                <th scope="col">Active</th>
+                                <th scope="col"></th>
                             </tr>
                         </thead>
                         <tbody>

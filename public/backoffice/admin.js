@@ -25,6 +25,41 @@
         });
     });
 
+    // Téléphone : chaque ligne de tableau devient une carte ; l'en-tête de colonne est recopié devant chaque valeur (voir .is-cards).
+    document.querySelectorAll('table.tbl').forEach(function (table) {
+        var rows = table.tHead ? table.tHead.rows : [];
+        if (rows.length !== 1 || table.querySelector('[rowspan]') || rows[0].querySelector('[colspan]')) { return; }
+        var labels = Array.prototype.map.call(rows[0].cells, function (cell) { return cell.textContent.trim(); });
+        Array.prototype.forEach.call(table.tBodies, function (body) {
+            Array.prototype.forEach.call(body.rows, function (row) {
+                if (row.cells.length !== labels.length) { return; }
+                var main = labels[0] === '' ? 1 : 0;
+                Array.prototype.forEach.call(row.cells, function (cell, index) {
+                    if (index <= main || labels[index] === '') { return; }
+                    // Un seul bloc à droite de l'étiquette, quel que soit le contenu de la cellule.
+                    var value = document.createElement('div');
+                    while (cell.firstChild) { value.appendChild(cell.firstChild); }
+                    cell.appendChild(value);
+                    cell.setAttribute('data-label', labels[index]);
+                });
+            });
+        });
+        table.classList.add('is-cards');
+    });
+
+    // Actions groupées : la barre [data-bulk-bar] n'apparaît qu'avec une sélection, et la confirmation rappelle le nombre choisi.
+    document.querySelectorAll('[data-bulk-bar]').forEach(function (bar) {
+        var form = bar.closest('form');
+        var refresh = function () {
+            var count = form.querySelectorAll('input[data-check-item]:checked').length;
+            bar.hidden = count === 0;
+            bar.querySelector('[data-bulk-count]').textContent = count + (count > 1 ? ' comptes sélectionnés' : ' compte sélectionné');
+            form.setAttribute('data-confirm-title', count > 1 ? count + ' comptes sélectionnés' : '1 compte sélectionné');
+        };
+        form.addEventListener('change', refresh);
+        refresh();
+    });
+
     // Tout cocher / décocher (case [data-check-all] et cases [data-check-item] du même formulaire)
     document.querySelectorAll('[data-check-all]').forEach(function (master) {
         master.addEventListener('change', function () {

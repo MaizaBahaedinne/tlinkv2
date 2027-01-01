@@ -25,14 +25,14 @@
                 <div class="sub">Affichage seul : le statut d’une inscription se gère depuis la fiche de l’événement.</div>
             </div>
             @if($registrations->count() > 8)
-                <input type="search" placeholder="Rechercher un participant…" aria-label="Rechercher" data-table-filter="#registrations-table" style="max-width:260px">
+                <input type="search" placeholder="Rechercher un participant…" aria-label="Rechercher un participant" aria-label="Rechercher" data-table-filter="#registrations-table" style="max-width:260px">
             @endif
         </div>
 
         @if($registrations->count())
             <div class="table-wrap">
                 <table class="tbl" id="registrations-table">
-                    <thead><tr><th>Participant</th><th class="hide-mobile">Release</th><th>Montant dû</th><th>Paiement</th><th>Statut</th></tr></thead>
+                    <thead><tr><th scope="col">Participant</th><th scope="col" class="hide-mobile">Release</th><th scope="col">Montant dû</th><th scope="col">Paiement</th><th scope="col">Statut</th></tr></thead>
                     <tbody>
                         @foreach($registrations as $registration)
                             <tr>

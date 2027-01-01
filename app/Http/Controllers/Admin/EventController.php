@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\EventRegistration;
 use App\Models\EventRegistrationImport;
 use App\Models\FoundationEvent;
 use App\Models\Governorate;
+use App\Models\User;
 use App\Support\Events\RegistrationImportParser;
 use App\Support\MembershipResponsibility;
 use App\Support\OrgAccess;
 use App\Support\OrgScopes;
+use App\Support\Plural;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class EventController extends AdminController
 
         return view('admin.events.index', [
             'events' => $events,
-                        'filters' => $filters,
+            'filters' => $filters,
             'statuses' => self::STATUSES,
             'scopes' => $this->scopeOptions($request, 'event.manage'),
         ]);
@@ -89,7 +90,7 @@ class EventController extends AdminController
         return view('admin.events.show', [
             'event' => $event,
             'scopeName' => OrgScopes::label($event->scope),
-            'organizerName' => $event->organizer_id ? \App\Models\User::query()->whereKey($event->organizer_id)->value('name') : null,
+            'organizerName' => $event->organizer_id ? User::query()->whereKey($event->organizer_id)->value('name') : null,
             'registrations' => $registrations,
             'statuses' => self::STATUSES,
             'registrationStatuses' => self::REGISTRATION_STATUSES,
@@ -138,11 +139,11 @@ class EventController extends AdminController
 
         $this->audit($request, 'admin.event.registrations_imported', $event, ['added' => $added, 'already' => $already, 'invalid' => count($parsed['invalid'])]);
 
-        $summary = $added.' inscrit(s) importé(s)';
+        $summary = Plural::fr($added, 'inscrit(s) importé(s)');
         $already += $parsed['duplicates'];
 
         if ($already > 0) {
-            $summary .= ', '.$already.' déjà présent(s) (même numéro) ignoré(s)';
+            $summary .= ', '.$already.' déjà '.Plural::words($already, 'présent(s)').' (même numéro) '.Plural::words($already, 'ignoré(s)');
         }
 
         $response = back()->with('status', $summary.'.');

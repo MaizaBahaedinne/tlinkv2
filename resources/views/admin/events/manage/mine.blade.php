@@ -10,7 +10,7 @@
         @if($events->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Événement</th><th class="hide-mobile">Date</th><th>Mon rôle</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Événement</th><th scope="col" class="hide-mobile">Date</th><th scope="col">Mon rôle</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($events as $event)
                             <tr>

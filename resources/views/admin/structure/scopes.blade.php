@@ -36,14 +36,14 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Slug</th>
-                            <th>Logo</th>
-                            <th>Libellé</th>
-                            <th>Description</th>
-                            <th>Périmètre</th>
-                            <th>Type</th>
-                            <th>Parent (héritage)</th>
-                            <th>Suppression</th>
+                            <th scope="col">Slug</th>
+                            <th scope="col">Logo</th>
+                            <th scope="col">Libellé</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Périmètre</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Parent (héritage)</th>
+                            <th scope="col">Suppression</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -180,9 +180,9 @@
             <table class="tbl">
                 <thead>
                     <tr>
-                        <th>Entité</th>
-                        <th>Validateurs désignés</th>
-                        <th>Ajouter</th>
+                        <th scope="col">Entité</th>
+                        <th scope="col">Validateurs désignés</th>
+                        <th scope="col">Ajouter</th>
                     </tr>
                 </thead>
                 <tbody>

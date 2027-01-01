@@ -37,7 +37,7 @@
     </x-admin.page-header>
 
     <section class="stats" style="margin-bottom:22px">
-        <x-admin.stat label="Postes pourvus" :value="$filled.' / '.$total" icon="users" tone="cyan" :hint="$vacant.' vacant(s)'" />
+        <x-admin.stat label="Postes pourvus" :value="$filled.' / '.$total" icon="users" tone="cyan" :hint="\App\Support\Plural::fr($vacant, 'vacant(s)')" />
         <x-admin.stat label="Adhérents" :value="$currentMembers ?? '—'" icon="user" tone="green" :hint="$mandateHint" />
         <x-admin.stat label="Activités" :value="$mandateActivities ?? '—'" icon="calendar" tone="amber" :hint="$mandateHint" />
         <x-admin.stat label="Niveau du club" :value="$levelLabel" icon="award" tone="blue" />
@@ -50,7 +50,7 @@
                 <p class="sub">Le club à gauche, un niveau de postes par colonne vers la droite. Les postes suivent le modèle du type de club (Admin > Modèles de clubs).@if($canInvite) Sur un poste vacant, invitez un candidat par lien, QR code ou e-mail.@endif</p>
             </div>
             @if($total > 0)
-                <span class="badge {{ $vacant > 0 ? 'badge-warning' : 'badge-success' }}">{{ $vacant > 0 ? $vacant.' poste(s) vacant(s)' : 'Tous les postes sont pourvus' }}</span>
+                <span class="badge {{ $vacant > 0 ? 'badge-warning' : 'badge-success' }}">{{ $vacant > 0 ? \App\Support\Plural::fr($vacant, 'poste(s) vacant(s)') : 'Tous les postes sont pourvus' }}</span>
             @endif
         </div>
         <div class="card-body">
@@ -96,9 +96,9 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Département</th>
+                            <th scope="col">Département</th>
                             @foreach($mandates as $item)
-                                <th style="text-align:right">{{ $item->label }}@if($mandate && $item->id === $mandate->id) <span class="badge badge-info">En cours</span>@endif</th>
+                                <th scope="col" style="text-align:right">{{ $item->label }}@if($mandate && $item->id === $mandate->id) <span class="badge badge-info">En cours</span>@endif</th>
                             @endforeach
                         </tr>
                     </thead>

@@ -39,7 +39,7 @@
         @if($leads->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Piste</th><th class="hide-mobile">Club</th><th>Étape</th><th class="hide-mobile">Montant</th><th>Prochaine action</th></tr></thead>
+                    <thead><tr><th scope="col">Piste</th><th scope="col" class="hide-mobile">Club</th><th scope="col">Étape</th><th scope="col" class="hide-mobile">Montant</th><th scope="col">Prochaine action</th></tr></thead>
                     <tbody>
                         @foreach($leads as $lead)
                             <tr>

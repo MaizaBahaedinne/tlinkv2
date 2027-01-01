@@ -6,6 +6,7 @@ use App\Models\ScopeValidator;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\OrgScopes;
+use App\Support\Plural;
 use App\Support\ScopeValidators;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,11 +19,17 @@ use Illuminate\View\View;
 class ScopeSettingsController extends AdminController
 {
     private const GROUP = 'org';
+
     private const CATALOG_KEY = 'scopes_catalog';
+
     private const HIERARCHY_KEY = 'scope_hierarchy';
+
     private const DESCRIPTIONS_KEY = 'scopes_descriptions';
+
     private const LOGOS_KEY = 'scopes_logos';
+
     private const TYPES_KEY = 'scopes_types';
+
     private const LOGO_RULES = ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'];
 
     public function edit(): View
@@ -93,7 +100,7 @@ class ScopeSettingsController extends AdminController
 
             $count = $this->usageCount($slug);
             if ($count > 0) {
-                return back()->withErrors(['delete.'.$slug => 'Suppression impossible: ce périmètre est utilisé ('.$count.' référence(s)).'])->withInput();
+                return back()->withErrors(['delete.'.$slug => 'Suppression impossible: ce périmètre est utilisé ('.Plural::fr($count, 'référence(s)').').'])->withInput();
             }
         }
 
@@ -149,7 +156,7 @@ class ScopeSettingsController extends AdminController
             }
         }
 
-        if (!OrgScopes::isAcyclic($hierarchy)) {
+        if (! OrgScopes::isAcyclic($hierarchy)) {
             return back()->withErrors(['parent' => 'La hiérarchie contient une boucle.'])->withInput();
         }
 
@@ -202,8 +209,8 @@ class ScopeSettingsController extends AdminController
     }
 
     /**
-     * @param array<int, string> $keptSlugs
-     * @param array<string, mixed> $removeFlags
+     * @param  array<int, string>  $keptSlugs
+     * @param  array<string, mixed>  $removeFlags
      * @return array<string, string>
      */
     private function syncLogos(Request $request, array $keptSlugs, string $newSlug, array $removeFlags): array

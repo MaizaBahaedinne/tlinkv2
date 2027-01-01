@@ -29,6 +29,7 @@ class AuditLabels
         'admin.club.updated' => 'Club modifié',
         'admin.club.deleted' => 'Club supprimé',
         'admin.user.updated' => 'Utilisateur modifié',
+        'admin.user.deleted' => 'Utilisateur supprimé',
         'admin.event.created' => 'Événement créé',
         'admin.event.updated' => 'Événement modifié',
         'admin.event.deleted' => 'Événement supprimé',

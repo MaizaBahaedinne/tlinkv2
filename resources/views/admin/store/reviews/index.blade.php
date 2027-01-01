@@ -20,12 +20,12 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Article</th>
-                            <th>Membre</th>
-                            <th>Note</th>
-                            <th>Avis</th>
-                            <th>Statut</th>
-                            <th></th>
+                            <th scope="col">Article</th>
+                            <th scope="col">Membre</th>
+                            <th scope="col">Note</th>
+                            <th scope="col">Avis</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

@@ -28,7 +28,7 @@
         @if($requests->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Entité</th><th>Bénéficiaire</th><th class="hide-mobile">Pages</th><th class="hide-mobile">Demandeur</th><th>Statut</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Entité</th><th scope="col">Bénéficiaire</th><th scope="col" class="hide-mobile">Pages</th><th scope="col" class="hide-mobile">Demandeur</th><th scope="col">Statut</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($requests as $item)
                             <tr>

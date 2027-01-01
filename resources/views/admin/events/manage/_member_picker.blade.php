@@ -3,7 +3,7 @@
 <div class="field span-2" data-member-picker data-search-url="{{ $url }}" style="position:relative;grid-column:1/-1">
     <label for="{{ $pickerId }}">Membre <span class="req">*</span></label>
     <input type="hidden" name="{{ $inputName ?? 'user_id' }}" data-picker-id>
-    <input type="search" id="{{ $pickerId }}" autocomplete="off" placeholder="Rechercher par nom ou e-mail…" data-picker-input>
+    <input type="search" id="{{ $pickerId }}" autocomplete="off" placeholder="Rechercher par nom ou e-mail…" aria-label="Rechercher par nom ou e-mail" data-picker-input>
     <p class="hint" data-picker-chosen>Tapez au moins 2 lettres puis choisissez un membre dans la liste.</p>
     <ul role="listbox" hidden data-picker-results style="position:absolute;z-index:20;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid #d9dee7;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:260px;overflow:auto"></ul>
 </div>

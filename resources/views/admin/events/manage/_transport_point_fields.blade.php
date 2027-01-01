@@ -19,7 +19,7 @@
 <div class="field" style="grid-column:1/-1" data-geo-picker>
     <label>Position sur la carte</label>
     <div class="geo-search">
-        <input type="search" data-geo-query maxlength="120" placeholder="Rechercher un lieu (gare, ville, adresse…)" aria-label="Rechercher un lieu">
+        <input type="search" data-geo-query maxlength="120" placeholder="Rechercher un lieu (gare, ville, adresse…)" aria-label="Rechercher un lieu (gare, ville, adresse…)" aria-label="Rechercher un lieu">
         <button type="button" class="btn btn-secondary btn-sm" data-geo-search>Rechercher</button>
         <button type="button" class="btn btn-ghost btn-sm" data-geo-locate>Ma position</button>
     </div>

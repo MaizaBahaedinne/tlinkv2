@@ -17,7 +17,7 @@
             <form method="get" action="{{ route('admin.academy.courses.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un cours…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un cours…" aria-label="Rechercher un cours">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>
@@ -41,7 +41,7 @@
                             <x-admin.badge :status="$course->status" :label="\App\Models\AcademyCourse::STATUSES[$course->status] ?? $course->status" />
                             <div class="text-sm text-muted">
                                 {{ $course->levelLabel() }} · {{ $course->priceLabel() }} ·
-                                {{ $course->modules_count }} module(s), {{ $course->lessons_count }} leçon(s) · {{ $course->enrollments_count }} inscrit(s)
+                                {{ \App\Support\Plural::fr($course->modules_count, 'module(s)') }}, {{ \App\Support\Plural::fr($course->lessons_count, 'leçon(s)') }} · {{ \App\Support\Plural::fr($course->enrollments_count, 'inscrit(s)') }}
                             </div>
                         </div>
                         <a href="{{ route('admin.academy.courses.edit', $course) }}" class="btn btn-secondary btn-sm"><x-admin.icon name="edit" :size="15" /> Modifier</a>

@@ -15,7 +15,7 @@
             <div class="table-wrap">
                 <table class="tbl">
                     <thead>
-                        <tr><th>Défi</th><th class="hide-mobile">Entité</th><th>Calendrier</th><th>Activités</th><th>Étape</th><th></th></tr>
+                        <tr><th scope="col">Défi</th><th scope="col" class="hide-mobile">Entité</th><th scope="col">Calendrier</th><th scope="col">Activités</th><th scope="col">Étape</th><th scope="col"></th></tr>
                     </thead>
                     <tbody>
                         @foreach($challenges as $challenge)

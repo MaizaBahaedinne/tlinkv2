@@ -22,7 +22,7 @@
                 @if(! empty($filters['status']))<input type="hidden" name="status" value="{{ $filters['status'] }}">@endif
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un membre…" style="padding-left:40px">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un membre…" aria-label="Rechercher un membre" style="padding-left:40px">
                 </div>
                 <select name="mandate" aria-label="Mandat">
                     <option value="all" @selected($filters['mandate'] === 'all')>Tous les mandats</option>
@@ -48,11 +48,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Membre</th>
-                            <th>Rattachement</th>
-                            <th>Mandat</th>
-                            <th>Statut</th>
-                            <th></th>
+                            <th scope="col">Membre</th>
+                            <th scope="col">Rattachement</th>
+                            <th scope="col">Mandat</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -145,11 +145,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Membre</th>
-                            <th>Mandat</th>
-                            <th>Rattachement</th>
-                            <th>Poste</th>
-                            <th>Statut</th>
+                            <th scope="col">Membre</th>
+                            <th scope="col">Mandat</th>
+                            <th scope="col">Rattachement</th>
+                            <th scope="col">Poste</th>
+                            <th scope="col">Statut</th>
                         </tr>
                     </thead>
                     <tbody>

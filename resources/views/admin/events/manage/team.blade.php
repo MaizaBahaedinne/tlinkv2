@@ -17,7 +17,7 @@
         @if($members->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Membre</th><th>Poste et droits</th><th class="hide-mobile">Droits ouverts</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Membre</th><th scope="col">Poste et droits</th><th scope="col" class="hide-mobile">Droits ouverts</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($members as $member)
                             <tr>
@@ -58,7 +58,7 @@
                 <div class="field span-2" style="position:relative">
                     <label for="member-search">Membre <span class="req">*</span></label>
                     <input type="hidden" name="user_id" id="member-id" value="{{ old('user_id') }}">
-                    <input type="search" id="member-search" autocomplete="off" placeholder="Rechercher par nom ou e-mail…" data-search-url="{{ route('admin.events.team.search', $event) }}">
+                    <input type="search" id="member-search" autocomplete="off" placeholder="Rechercher par nom ou e-mail…" aria-label="Rechercher par nom ou e-mail" data-search-url="{{ route('admin.events.team.search', $event) }}">
                     <p class="hint" id="member-chosen">Tapez au moins 2 lettres puis choisissez un membre dans la liste.</p>
                     <ul id="member-results" role="listbox" hidden style="position:absolute;z-index:20;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid #d9dee7;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:260px;overflow:auto"></ul>
                 </div>

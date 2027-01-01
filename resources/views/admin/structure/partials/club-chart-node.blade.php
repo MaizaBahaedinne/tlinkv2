@@ -19,7 +19,7 @@
         </div>
 
         @if($isDept)
-            <div class="hz-meta">{{ $teamPositions->count() > 0 ? $teamFilled.' / '.$teamPositions->count().' poste(s) pourvu(s)' : 'Département' }}</div>
+            <div class="hz-meta">{{ $teamPositions->count() > 0 ? $teamFilled.' / '.\App\Support\Plural::fr($teamPositions->count(), 'poste(s) pourvu(s)') : 'Département' }}</div>
         @endif
 
         @if($isPosition)

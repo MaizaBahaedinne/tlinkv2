@@ -14,7 +14,7 @@
 
     <div class="tr-toolbar">
         <p class="text-sm text-muted">
-            {{ $total }} sponsor(s) et partenaire(s) répartis en {{ $levels->count() }} niveau(x). Le rang 1 est affiché en premier sur la page de l’événement.
+            {{ \App\Support\Plural::fr($total, 'sponsor(s) et partenaire(s)') }} répartis en {{ \App\Support\Plural::fr($levels->count(), 'niveau(x)') }}. Le rang 1 est affiché en premier sur la page de l’événement.
         </p>
         <div class="inline-form">
             <button type="button" class="btn btn-secondary" data-modal-open="level-create"><x-admin.icon name="plus" :size="16" /> Nouveau niveau</button>
@@ -29,7 +29,7 @@
             <div class="card-head">
                 <div>
                     <h2>{{ $level->name }} <span class="badge badge-info">{{ $level->kindLabel() }}</span></h2>
-                    <div class="sub">Rang {{ $level->rank }} · {{ $level->sponsors->count() }} élément(s)</div>
+                    <div class="sub">Rang {{ $level->rank }} · {{ \App\Support\Plural::fr($level->sponsors->count(), 'élément(s)') }}</div>
                 </div>
                 <div class="inline-form">
                     <button type="button" class="btn btn-secondary btn-sm" data-modal-open="sponsor-create" data-sponsor-level="{{ $level->id }}"><x-admin.icon name="plus" :size="14" /> Ajouter</button>

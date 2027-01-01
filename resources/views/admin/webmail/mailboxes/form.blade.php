@@ -91,7 +91,7 @@
                 @else
                     <div class="table-wrap">
                         <table class="tbl">
-                            <thead><tr><th>Compte</th><th>Origine</th><th>Droits</th><th></th></tr></thead>
+                            <thead><tr><th scope="col">Compte</th><th scope="col">Origine</th><th scope="col">Droits</th><th scope="col"></th></tr></thead>
                             <tbody>
                                 @foreach($authorized as $row)
                                     <tr>

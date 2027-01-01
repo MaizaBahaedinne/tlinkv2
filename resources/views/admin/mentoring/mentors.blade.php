@@ -19,7 +19,7 @@
             <form method="get" action="{{ route('admin.mentoring.mentors.index') }}" class="toolbar" style="padding:0">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" maxlength="80" placeholder="Nom du membre (2 lettres minimum)" aria-label="Rechercher un membre">
+                    <input type="search" name="q" value="{{ $term }}" maxlength="80" placeholder="Nom du membre (2 lettres minimum)" aria-label="Nom du membre (2 lettres minimum)" aria-label="Rechercher un membre">
                 </div>
                 <button type="submit" class="btn btn-secondary btn-sm">Rechercher</button>
             </form>
@@ -54,7 +54,7 @@
                             <strong style="display:inline">{{ $row->user?->name ?? 'Membre supprimé' }}</strong>
                             @if($row->is_manager)<span class="badge badge-info">Manager mentor</span>@endif
                             @unless($row->is_active)<span class="badge badge-neutral">Inactif</span>@endunless
-                            <div class="text-sm text-muted">{{ $workload[$row->user_id] ?? 0 }} ticket(s) en cours @if(filled($row->specialties)) · {{ $row->specialties }} @endif</div>
+                            <div class="text-sm text-muted">{{ \App\Support\Plural::fr($workload[$row->user_id] ?? 0, 'ticket(s)') }} en cours @if(filled($row->specialties)) · {{ $row->specialties }} @endif</div>
                         </div>
                         @if($canWrite)
                             <form method="post" action="{{ route('admin.mentoring.mentors.update', $row) }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">

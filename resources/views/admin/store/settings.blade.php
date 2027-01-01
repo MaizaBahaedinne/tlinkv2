@@ -41,7 +41,7 @@
         <div class="card-head">
             <div>
                 <h2>Modes de livraison</h2>
-                <p class="sub">{{ $deliveries->where('is_active', true)->count() }} actif(s) sur {{ $deliveries->count() }}. Frais de base, gratuité au-delà d’un seuil et tarif par gouvernorat.</p>
+                <p class="sub">{{ \App\Support\Plural::fr($deliveries->where('is_active', true)->count(), 'actif(s)') }} sur {{ $deliveries->count() }}. Frais de base, gratuité au-delà d’un seuil et tarif par gouvernorat.</p>
             </div>
         </div>
 
@@ -94,7 +94,7 @@
         <div class="card-head">
             <div>
                 <h2>Modes de paiement</h2>
-                <p class="sub">{{ $payments->where('is_active', true)->count() }} actif(s) sur {{ $payments->count() }}. Les paiements se valident à la main depuis la commande.</p>
+                <p class="sub">{{ \App\Support\Plural::fr($payments->where('is_active', true)->count(), 'actif(s)') }} sur {{ $payments->count() }}. Les paiements se valident à la main depuis la commande.</p>
             </div>
         </div>
 

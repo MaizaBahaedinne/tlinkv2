@@ -78,7 +78,7 @@
                 <div class="card-head">
                     <div>
                         <h2>Suivi</h2>
-                        <div class="sub">{{ $events->count() }} événement(s)</div>
+                        <div class="sub">{{ \App\Support\Plural::fr($events->count(), 'événement(s)') }}</div>
                     </div>
                 </div>
 

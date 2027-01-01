@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Setting;
+use App\Support\Plural;
 use App\Support\Webmail\OvhApi;
 use App\Support\Webmail\WebmailException;
 use App\Support\Webmail\WebmailSettings;
@@ -74,7 +75,7 @@ class WebmailSettingsController extends AdminController
             return redirect()->route('admin.webmail.settings.edit')->withErrors(['test' => $exception->getMessage()]);
         }
 
-        return redirect()->route('admin.webmail.settings.edit')->with('status', 'Connexion OVH valide : '.$count.' boîte(s) existante(s) sur ce domaine.');
+        return redirect()->route('admin.webmail.settings.edit')->with('status', 'Connexion OVH valide : '.Plural::fr($count, 'boîte(s) existante(s)').' sur ce domaine.');
     }
 
     private function authorizeGlobal(Request $request): void

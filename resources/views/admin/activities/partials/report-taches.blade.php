@@ -14,13 +14,13 @@
 @if($all->isEmpty())
     <p class="text-sm text-muted">Aucune tâche n’a été définie pour cette activité.</p>
 @else
-    <p class="text-sm"><strong>{{ $doneCount }} / {{ $all->count() }}</strong> tâche(s) terminée(s)@if($all->contains(fn ($task) => $task->isLate())) · <span style="color:var(--danger)">{{ $all->filter(fn ($task) => $task->isLate())->count() }} en retard</span>@endif</p>
+    <p class="text-sm"><strong>{{ $doneCount }} / {{ $all->count() }}</strong> {{ \App\Support\Plural::words($all->count(), 'tâche(s) terminée(s)') }}@if($all->contains(fn ($task) => $task->isLate())) · <span style="color:var(--danger)">{{ $all->filter(fn ($task) => $task->isLate())->count() }} en retard</span>@endif</p>
 
     @foreach($groups as $team => $tasks)
         <h3 style="margin-top:16px">{{ \App\Models\ActivityTask::TEAMS[$team] ?? $team }}</h3>
         <div class="table-wrap">
             <table class="tbl">
-                <thead><tr><th>Tâche</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
+                <thead><tr><th scope="col">Tâche</th><th scope="col">Responsable</th><th scope="col">Échéance</th><th scope="col">Statut</th></tr></thead>
                 <tbody>
                     @foreach($tasks as $task)
                         <tr>

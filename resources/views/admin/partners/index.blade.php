@@ -43,7 +43,7 @@
         <div class="card-head">
             <div>
                 <h2>Partenaires</h2>
-                <p class="sub">{{ $partners->count() }} partenaire(s), dont {{ $partners->where('is_active', true)->count() }} affiché(s).</p>
+                <p class="sub">{{ \App\Support\Plural::fr($partners->count(), 'partenaire(s)') }}, dont {{ \App\Support\Plural::fr($partners->where('is_active', true)->count(), 'affiché(s)') }}.</p>
             </div>
         </div>
 

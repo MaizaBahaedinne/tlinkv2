@@ -55,10 +55,10 @@
             </div>
         </div>
         <div class="ustats">
-            <div><b>{{ $currentPositions->count() }}</b><span>Poste(s) {{ $currentMandate ? 'du mandat '.$currentMandate->label : 'actuel(s)' }}</span></div>
-            <div><b>{{ $membershipCount }}</b><span>Adhésion(s)</span></div>
+            <div><b>{{ $currentPositions->count() }}</b><span>{{ \App\Support\Plural::words($currentPositions->count(), $currentMandate ? 'Poste(s)' : 'Poste(s) actuel(s)') }}{{ $currentMandate ? ' du mandat '.$currentMandate->label : '' }}</span></div>
+            <div><b>{{ $membershipCount }}</b><span>{{ \App\Support\Plural::words($membershipCount, 'Adhésion(s)') }}</span></div>
             <div><b>{{ $badgesEarned }}<small class="text-muted" style="font-size:14px"> / {{ $badges->count() }}</small></b><span>Badges obtenus</span></div>
-            <div><b>{{ $postsCount }}</b><span>Publication(s)</span></div>
+            <div><b>{{ $postsCount }}</b><span>{{ \App\Support\Plural::words($postsCount, 'Publication(s)') }}</span></div>
         </div>
     </article>
 
@@ -222,7 +222,7 @@
                 <div class="card-head">
                     <div>
                         <h2>Badges</h2>
-                        <div class="sub">{{ $badgesEarned }} obtenu(s) sur {{ $badges->count() }}</div>
+                        <div class="sub">{{ \App\Support\Plural::fr($badgesEarned, 'obtenu(s)') }} sur {{ $badges->count() }}</div>
                     </div>
                 </div>
                 @if($badges->isNotEmpty())

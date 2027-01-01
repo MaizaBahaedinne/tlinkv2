@@ -17,7 +17,7 @@
             <form method="get" action="{{ route('admin.store.products.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un article…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un article…" aria-label="Rechercher un article">
                 </div>
                 <select name="category" aria-label="Catégorie">
                     <option value="">Toutes les catégories</option>
@@ -42,12 +42,12 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Article</th>
-                            <th>Catégorie</th>
-                            <th class="num">Prix</th>
-                            <th class="num">Variantes</th>
-                            <th>Stock</th>
-                            <th></th>
+                            <th scope="col">Article</th>
+                            <th scope="col">Catégorie</th>
+                            <th scope="col" class="num">Prix</th>
+                            <th scope="col" class="num">Variantes</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -81,7 +81,7 @@
                                 <td class="num">{{ $product->variants->count() }}</td>
                                 <td>
                                     <span class="stock-pill {{ $tone }}">{{ $stock }} en stock</span>
-                                    @if($low > 0 && $stock > 0)<div class="cell-sub">{{ $low }} variante(s) à réapprovisionner</div>@endif
+                                    @if($low > 0 && $stock > 0)<div class="cell-sub">{{ \App\Support\Plural::fr($low, 'variante(s)') }} à réapprovisionner</div>@endif
                                 </td>
                                 <td class="cell-actions">
                                     <a href="{{ route('admin.store.products.edit', $product) }}" class="btn btn-secondary btn-sm"><x-admin.icon name="edit" :size="15" /> Modifier</a>

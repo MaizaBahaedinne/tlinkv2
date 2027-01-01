@@ -22,11 +22,11 @@
     <div class="grid-3-1">
         <div style="min-width:0;display:grid;gap:22px">
             <article class="card card-flush">
-                <div class="card-head"><div><h2>Activités</h2><div class="sub">{{ $activities->count() }} activité(s) proposée(s) par les clubs</div></div></div>
+                <div class="card-head"><div><h2>Activités</h2><div class="sub">{{ \App\Support\Plural::fr($activities->count(), 'activité(s) proposée(s)') }} par les clubs</div></div></div>
                 @if($activities->count())
                     <div class="table-wrap">
                         <table class="tbl">
-                            <thead><tr><th>Activité</th><th>Club(s)</th><th>Nature</th><th>Inscrits</th><th>Note</th><th>Statut</th></tr></thead>
+                            <thead><tr><th scope="col">Activité</th><th scope="col">Clubs</th><th scope="col">Nature</th><th scope="col">Inscrits</th><th scope="col">Note</th><th scope="col">Statut</th></tr></thead>
                             <tbody>
                                 @foreach($activities as $activity)
                                     @php($total = $totals[$activity->id] ?? null)
@@ -52,7 +52,7 @@
                 @if($ranking->count())
                     <div class="table-wrap">
                         <table class="tbl">
-                            <thead><tr><th>Rang</th><th>Club</th><th>Activités notées</th><th>Thématique</th><th>Hors thématique</th><th>Total</th></tr></thead>
+                            <thead><tr><th scope="col">Rang</th><th scope="col">Club</th><th scope="col">Activités notées</th><th scope="col">Thématique</th><th scope="col">Hors thématique</th><th scope="col">Total</th></tr></thead>
                             <tbody>
                                 @foreach($ranking as $row)
                                     <tr>
@@ -87,7 +87,7 @@
                 </div>
             </article>
             <article class="card">
-                <div class="card-head"><div><h2>Comité</h2><div class="sub">{{ $challenge->committee->count() }} membre(s)</div></div></div>
+                <div class="card-head"><div><h2>Comité</h2><div class="sub">{{ \App\Support\Plural::fr($challenge->committee->count(), 'membre(s)') }}</div></div></div>
                 <div class="card-body">
                     @forelse($challenge->committee as $member)
                         <p class="text-sm" style="margin:0 0 6px"><strong>{{ $member->name }}</strong><br><span class="text-muted">{{ $member->email }}</span></p>

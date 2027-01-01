@@ -26,7 +26,7 @@
 
             <div class="table-wrap" style="margin-top:14px">
                 <table class="tbl">
-                    <thead><tr><th style="width:90px">Bonne réponse</th><th>Réponse proposée</th></tr></thead>
+                    <thead><tr><th scope="col" style="width:90px">Bonne réponse</th><th scope="col">Réponse proposée</th></tr></thead>
                     <tbody>
                         @for($j = 0; $j < $rows; $j++)
                             <tr>

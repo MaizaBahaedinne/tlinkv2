@@ -65,7 +65,7 @@
         <div class="card-head">
             <div>
                 <h2>Badges</h2>
-                <p class="sub">{{ $badges->count() }} badge(s), dont {{ $badges->where('is_active', true)->count() }} actif(s).</p>
+                <p class="sub">{{ \App\Support\Plural::fr($badges->count(), 'badge(s)') }}, dont {{ \App\Support\Plural::fr($badges->where('is_active', true)->count(), 'actif(s)') }}.</p>
             </div>
         </div>
 
@@ -82,7 +82,7 @@
                                 <span class="text-sm" style="font-weight:600;color:{{ $tierColors[$badge->tier] ?? '#64748b' }}">{{ $badge->tierLabel() }}</span>
                                 <x-admin.badge :status="$badge->is_active ? 'active' : 'inactive'" :label="$badge->is_active ? 'Actif' : 'Masqué'" />
                             </div>
-                            <span class="text-sm text-muted">{{ $badge->missions_count }} mission(s) · décerné à {{ $badge->user_badges_count }} membre(s)</span>
+                            <span class="text-sm text-muted">{{ \App\Support\Plural::fr($badge->missions_count, 'mission(s)') }} · décerné à {{ \App\Support\Plural::fr($badge->user_badges_count, 'membre(s)') }}</span>
                         </div>
                         <div style="display:flex;gap:8px;align-items:center">
                             <a href="{{ route('admin.badges.edit', $badge) }}" class="btn btn-primary btn-sm"><x-admin.icon name="edit" :size="15" /> Missions</a>

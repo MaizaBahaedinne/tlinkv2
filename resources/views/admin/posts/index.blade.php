@@ -11,7 +11,7 @@
             <form method="get" action="{{ route('admin.posts.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un contenu ou un auteur…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un contenu ou un auteur…" aria-label="Rechercher un contenu ou un auteur">
                 </div>
                 <select name="type" aria-label="Type">
                     <option value="">Tous les types</option>
@@ -43,12 +43,12 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Contenu</th>
-                            <th>Auteur</th>
-                            <th class="hide-mobile">Portée</th>
-                            <th class="hide-mobile">Interactions</th>
-                            <th>Commentaires</th>
-                            <th></th>
+                            <th scope="col">Contenu</th>
+                            <th scope="col">Auteur</th>
+                            <th scope="col" class="hide-mobile">Portée</th>
+                            <th scope="col" class="hide-mobile">Interactions</th>
+                            <th scope="col">Commentaires</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

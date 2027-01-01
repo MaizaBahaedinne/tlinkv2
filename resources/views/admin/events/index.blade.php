@@ -15,7 +15,7 @@
             <form method="get" action="{{ route('admin.events.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un titre ou un lieu…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher un titre ou un lieu…" aria-label="Rechercher un titre ou un lieu">
                 </div>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>
@@ -41,12 +41,12 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Événement</th>
-                            <th>Date</th>
-                            <th class="hide-mobile">Entité</th>
-                            <th>Inscrits</th>
-                            <th>Statut</th>
-                            <th></th>
+                            <th scope="col">Événement</th>
+                            <th scope="col">Date</th>
+                            <th scope="col" class="hide-mobile">Entité</th>
+                            <th scope="col">Inscrits</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

@@ -109,7 +109,7 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/connexion', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
 
     Route::get('/inscription', [RegisterController::class, 'show'])->name('register');
-    Route::post('/inscription', [RegisterController::class, 'store'])->name('register.store');
+    Route::post('/inscription', [RegisterController::class, 'store'])->middleware('throttle:register')->name('register.store');
 
     // Connexion / inscription via un compte Google.
     Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])->name('social.redirect');
@@ -742,6 +742,7 @@ Route::middleware(['auth', 'admin.can:entity.manage,membership.manage,approval.r
         // Communaute
         Route::middleware('admin.can:entity.manage,membership.manage')->group(function (): void {
             Route::get('utilisateurs', [Admin\UserController::class, 'index'])->name('users.index');
+            Route::post('utilisateurs/actions', [Admin\UserController::class, 'bulk'])->name('users.bulk');
             Route::get('utilisateurs/{user}', [Admin\UserController::class, 'show'])->name('users.show');
         });
 

@@ -15,7 +15,7 @@
         <div class="card-head">
             <div>
                 <h2>Projets</h2>
-                <p class="sub">{{ $projects->count() }} projet(s), dont {{ $projects->where('is_published', true)->count() }} visible(s) sur le site.</p>
+                <p class="sub">{{ \App\Support\Plural::fr($projects->count(), 'projet(s)') }}, dont {{ \App\Support\Plural::fr($projects->where('is_published', true)->count(), 'visible(s)') }} sur le site.</p>
             </div>
         </div>
 
@@ -32,7 +32,7 @@
                                 <x-admin.badge :status="$project->is_published ? 'active' : 'inactive'" :label="$project->is_published ? 'Visible' : 'Masqué'" />
                                 <span class="text-sm text-muted">
                                     {{ \App\Models\SiteProject::STATUSES[$project->status] ?? $project->status }}
-                                    · {{ count($project->figures('fr')) }} chiffre(s)
+                                    · {{ \App\Support\Plural::fr(count($project->figures('fr')), 'chiffre(s)') }}
                                     · {{ $project->exists ? 'Page personnalisée' : 'Page par défaut' }}
                                 </span>
                             </div>

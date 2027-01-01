@@ -97,7 +97,7 @@
                 <div class="field {{ $errors->has('committee_ids') || $errors->has('committee_roles.*') ? 'has-error' : '' }}" id="committee"
                      data-url="{{ route('admin.activities.committee') }}">
                     <p class="hint" id="committee-hint"></p>
-                    <input type="search" id="committee-search" placeholder="Rechercher une personne du club" aria-label="Rechercher une personne du comité" maxlength="80" hidden>
+                    <input type="search" id="committee-search" placeholder="Rechercher une personne du club" aria-label="Rechercher une personne du club" aria-label="Rechercher une personne du comité" maxlength="80" hidden>
                     <div class="committee-list" id="committee-list"></div>
                     @error('committee_ids')<p class="error">{{ $message }}</p>@enderror
                     @error('committee_roles.*')<p class="error">{{ $message }}</p>@enderror
@@ -275,7 +275,7 @@
                 return;
             }
 
-            hint.textContent = people.length + ' personne(s) disponible(s). Cochez celles qui font partie du comité.';
+            hint.textContent = people.length + (people.length > 1 ? ' personnes disponibles' : ' personne disponible') + '. Cochez les membres du comité.';
             search.hidden = people.length < 8;
 
             people.forEach(function (person) {

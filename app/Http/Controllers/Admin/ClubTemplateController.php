@@ -10,6 +10,7 @@ use App\Support\AdminContext;
 use App\Support\AuditLogger;
 use App\Support\ModulePermissions;
 use App\Support\OrgChart\ClubTemplates;
+use App\Support\Plural;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class ClubTemplateController extends AdminController
 
         $changes = $this->applyRows($request, $category, $data['slots']);
 
-        return $this->respond($request, $category, 'Modèle enregistré : '.$changes.' bloc(s) mis à jour dans les clubs '.ClubTemplates::CATEGORIES[$category].'.');
+        return $this->respond($request, $category, 'Modèle enregistré : '.Plural::fr($changes, 'bloc(s)').' mis à jour dans les clubs '.ClubTemplates::CATEGORIES[$category].'.');
     }
 
     /** Modifie un seul bloc : intitulé, rattachement, titulaires, niveau d'accès. */
@@ -83,7 +84,7 @@ class ClubTemplateController extends AdminController
 
         $changes = $this->applyRows($request, $category, [$key => $row]);
 
-        return $this->respond($request, $category, '« '.$row['title'].' » enregistré : '.$changes.' bloc(s) mis à jour dans les clubs.');
+        return $this->respond($request, $category, '« '.$row['title'].' » enregistré : '.Plural::fr($changes, 'bloc(s)').' mis à jour dans les clubs.');
     }
 
     public function store(Request $request, string $category): RedirectResponse|JsonResponse
@@ -124,10 +125,10 @@ class ClubTemplateController extends AdminController
             'sort_order' => ((int) $existing->max('sort_order')) + 1,
         ]);
 
-        $changes = (new ClubTemplates())->sync($category);
+        $changes = (new ClubTemplates)->sync($category);
         $this->audit($request, 'orgchart.club_template.slot_added', $slot, ['category' => $category, 'changes' => $changes]);
 
-        return $this->respond($request, $category, '« '.$slot->title.' » ajouté : '.$changes.' bloc(s) créé(s) ou mis à jour dans les clubs.', ['created' => $slot->key]);
+        return $this->respond($request, $category, '« '.$slot->title.' » ajouté : '.Plural::fr($changes, 'bloc(s) créé(s)').' ou mis à jour dans les clubs.', ['created' => $slot->key]);
     }
 
     /** Monte ou descend un bloc parmi ses frères. */
@@ -154,7 +155,7 @@ class ClubTemplateController extends AdminController
                 $row->update(['sort_order' => $first + $position]);
             }
 
-            (new ClubTemplates())->sync($category);
+            (new ClubTemplates)->sync($category);
         }
 
         return $this->respond($request, $category, 'Ordre modifié.');
@@ -165,12 +166,12 @@ class ClubTemplateController extends AdminController
     {
         $this->requireEditor($request);
 
-        $changes = (new ClubTemplates())->sync($category);
+        $changes = (new ClubTemplates)->sync($category);
         AuditLogger::record($request->user()->id, 'orgchart.club_template.updated', null, null, ['category' => $category, 'changes' => $changes], $request->ip());
 
         return $this->respond($request, $category, $changes === 0
             ? 'Tous les clubs suivent déjà ce modèle.'
-            : $changes.' bloc(s) créé(s), modifié(s) ou retiré(s) pour suivre le modèle.');
+            : Plural::fr($changes, 'bloc(s) créé(s), modifié(s) ou retiré(s)').' pour suivre le modèle.');
     }
 
     public function destroy(Request $request, string $category, string $key): RedirectResponse|JsonResponse
@@ -186,7 +187,7 @@ class ClubTemplateController extends AdminController
         $title = $slot->title;
         $slot->delete();
 
-        $changes = (new ClubTemplates())->sync($category);
+        $changes = (new ClubTemplates)->sync($category);
         AuditLogger::record($request->user()->id, 'orgchart.club_template.slot_removed', null, null, ['category' => $category, 'key' => $key, 'title' => $title, 'changes' => $changes], $request->ip());
 
         return $this->respond($request, $category, '« '.$title.' » retiré du modèle. Les blocs vides sont supprimés des clubs ; ceux qui ont des titulaires sont conservés, sans rôle.');
@@ -195,7 +196,7 @@ class ClubTemplateController extends AdminController
     /**
      * Applique des modifications de blocs (clé => intitulé, rattachement, capacité, niveau) puis aligne les clubs.
      *
-     * @param array<string, array<string, mixed>> $submitted
+     * @param  array<string, array<string, mixed>>  $submitted
      */
     private function applyRows(Request $request, string $category, array $submitted): int
     {
@@ -248,7 +249,7 @@ class ClubTemplateController extends AdminController
             ] + $rights);
         }
 
-        $changes = (new ClubTemplates())->sync($category);
+        $changes = (new ClubTemplates)->sync($category);
         AuditLogger::record($request->user()->id, 'orgchart.club_template.updated', null, null, ['category' => $category, 'slots' => count($rows), 'changes' => $changes], $request->ip());
 
         return $changes;
@@ -330,7 +331,7 @@ class ClubTemplateController extends AdminController
     }
 
     /**
-     * @param array<string, mixed> $extra
+     * @param  array<string, mixed>  $extra
      */
     private function respond(Request $request, string $category, string $message, array $extra = []): RedirectResponse|JsonResponse
     {
@@ -344,8 +345,8 @@ class ClubTemplateController extends AdminController
     /**
      * Deux blocs du même type ne portent pas le même intitulé : c'est lui qui rattache un bloc de club à son rôle.
      *
-     * @param Collection<string, ClubTemplateSlot> $existing
-     * @param array<string, array<string, mixed>> $rows
+     * @param  Collection<string, ClubTemplateSlot>  $existing
+     * @param  array<string, array<string, mixed>>  $rows
      */
     private function assertDistinctTitles(Collection $existing, array $rows, ?string $added = null): void
     {

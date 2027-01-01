@@ -10,6 +10,7 @@ use App\Models\StoreProductImage;
 use App\Models\StoreSize;
 use App\Models\StoreType;
 use App\Models\StoreVariant;
+use App\Support\Plural;
 use App\Support\Store\StoreCatalog;
 use App\Support\Store\StoreStock;
 use Illuminate\Http\RedirectResponse;
@@ -132,7 +133,7 @@ class StoreProductController extends AdminController
 
         $this->audit($request, 'admin.store.product.photos.added', $product, ['count' => count($request->file('photos'))]);
 
-        return back()->with('status', 'Photo(s) ajoutée(s) à la galerie.');
+        return back()->with('status', 'Galerie mise à jour.');
     }
 
     public function updateImage(Request $request, StoreProductImage $image): RedirectResponse
@@ -205,7 +206,7 @@ class StoreProductController extends AdminController
 
         $this->audit($request, 'admin.store.variants.created', $product, ['count' => $created]);
 
-        return back()->with($created > 0 ? 'status' : 'error', $created > 0 ? $created.' variante(s) ajoutée(s).' : 'Ces variantes existent déjà.');
+        return back()->with($created > 0 ? 'status' : 'error', $created > 0 ? Plural::fr($created, 'variante(s) ajoutée(s)').'.' : 'Ces variantes existent déjà.');
     }
 
     public function updateVariant(Request $request, StoreVariant $variant): RedirectResponse

@@ -13,6 +13,11 @@
 
     <form class="space-y-5" method="post" action="{{ route('register.store') }}">
         @csrf
+        {{-- Piège à robots : invisible pour une personne, doit rester vide. --}}
+        <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+            <label for="website">Ne pas remplir</label>
+            <input id="website" name="website" type="text" value="" tabindex="-1" autocomplete="off">
+        </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label class="mb-1.5 block text-sm font-semibold text-slate-700" for="first_name">Prénom</label>

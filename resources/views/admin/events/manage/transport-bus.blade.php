@@ -17,7 +17,7 @@
             <div>
                 <h2>{{ $bus->name }}@if($bus->plate) <span class="text-muted text-sm">({{ $bus->plate }})</span>@endif</h2>
                 <div class="sub">
-                    {{ $passengers->count() }} / {{ $bus->capacity }} passagers · {{ $passengers->where('boarding', 'present')->count() }} présent(s) · {{ $passengers->where('boarding', 'absent')->count() }} absent(s)
+                    {{ $passengers->count() }} / {{ $bus->capacity }} passagers · {{ \App\Support\Plural::fr($passengers->where('boarding', 'present')->count(), 'présent(s)') }} · {{ \App\Support\Plural::fr($passengers->where('boarding', 'absent')->count(), 'absent(s)') }}
                 </div>
             </div>
         </div>
@@ -37,13 +37,13 @@
             <div class="card-head">
                 <div>
                     <h2>Passagers en attente d’un bus</h2>
-                    <div class="sub">Ils ont choisi un point de départ de ce circuit ; affectez-les à ce bus ({{ $bus->remaining() }} place(s) restante(s)).</div>
+                    <div class="sub">Ils ont choisi un point de départ de ce circuit ; affectez-les à ce bus ({{ \App\Support\Plural::fr($bus->remaining(), 'place(s) restante(s)') }}).</div>
                 </div>
             </div>
             @error('booking') <p class="text-sm" style="padding:0 16px;color:var(--danger,#b91c1c)">{{ $message }}</p> @enderror
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Passager</th><th>Point de départ</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Passager</th><th scope="col">Point de départ</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($waiting as $candidate)
                             <tr>
@@ -78,12 +78,12 @@
                         <div class="card-head" style="padding:10px 14px">
                             <div>
                                 <strong>Point de départ : {{ $stop?->point->label() ?? 'Non défini' }}</strong>
-                                <div class="sub">{{ $group->count() }} passager(s) · départ {{ $stop?->departs_at?->format('d/m H:i') ?? '—' }}</div>
+                                <div class="sub">{{ \App\Support\Plural::fr($group->count(), 'passager(s)') }} · départ {{ $stop?->departs_at?->format('d/m H:i') ?? '—' }}</div>
                             </div>
                         </div>
                         <div class="table-wrap" style="border-top:1px solid var(--line)">
                             <table class="tbl">
-                                <thead><tr><th>Passager</th><th>Affectation</th><th>Statut</th>@if($canAttendance)<th></th>@endif</tr></thead>
+                                <thead><tr><th scope="col">Passager</th><th scope="col">Affectation</th><th scope="col">Statut</th>@if($canAttendance)<th scope="col"></th>@endif</tr></thead>
                                 <tbody>
                                     @foreach($group as $passenger)
                                         <tr>

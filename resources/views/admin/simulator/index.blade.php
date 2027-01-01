@@ -35,8 +35,8 @@
                     <table class="tbl">
                         <thead>
                             <tr>
-                                <th>Compte</th>
-                                <th>Retirer l’accès</th>
+                                <th scope="col">Compte</th>
+                                <th scope="col">Retirer l’accès</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -74,7 +74,7 @@
             <form method="get" action="{{ route('admin.simulator.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un poste…">
+                    <input type="search" name="q" value="{{ $term }}" placeholder="Rechercher un poste…" aria-label="Rechercher un poste">
                 </div>
                 <button class="btn btn-primary btn-sm" type="submit">Rechercher</button>
                 @if($term !== '')
@@ -88,11 +88,11 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Poste</th>
-                            <th class="hide-mobile">Périmètre</th>
-                            <th>Niveau</th>
-                            <th class="hide-mobile">Titulaires</th>
-                            <th>Simuler</th>
+                            <th scope="col">Poste</th>
+                            <th scope="col" class="hide-mobile">Périmètre</th>
+                            <th scope="col">Niveau</th>
+                            <th scope="col" class="hide-mobile">Titulaires</th>
+                            <th scope="col">Simuler</th>
                         </tr>
                     </thead>
                     <tbody>

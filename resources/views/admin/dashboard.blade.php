@@ -30,7 +30,7 @@
                     <div class="card-head">
                         <div>
                             <h2>Activité des 14 derniers jours</h2>
-                            <p class="sub">{{ $chart['total_users'] }} inscription(s) · {{ $chart['total_posts'] }} publication(s)</p>
+                            <p class="sub">{{ \App\Support\Plural::fr($chart['total_users'], 'inscription(s)') }} · {{ \App\Support\Plural::fr($chart['total_posts'], 'publication(s)') }}</p>
                         </div>
                         <div class="legend">
                             <span><i style="background: var(--cyan)"></i>Inscriptions</span>
@@ -40,7 +40,7 @@
                     <div class="card-body">
                         <div class="chart" role="img" aria-label="Graphique d'activité sur 14 jours">
                             @foreach($chart['days'] as $day)
-                                <div class="chart-col" title="{{ $day['label'] }} : {{ $day['users'] }} inscription(s), {{ $day['posts'] }} publication(s)">
+                                <div class="chart-col" title="{{ $day['label'] }} : {{ \App\Support\Plural::fr($day['users'], 'inscription(s)') }}, {{ \App\Support\Plural::fr($day['posts'], 'publication(s)') }}">
                                     <div class="chart-bars">
                                         <span class="chart-bar users" style="height: {{ max($day['users_pct'], 2) }}%"></span>
                                         <span class="chart-bar posts" style="height: {{ max($day['posts_pct'], 2) }}%"></span>
@@ -133,7 +133,7 @@
                             <span class="stat-icon tone-blue" style="width:38px;height:38px;border-radius:11px"><x-admin.icon name="building" :size="18" /></span>
                             <div class="grow">
                                 <strong>{{ $scopeRow['name'] }}</strong>
-                                <span class="cell-sub">{{ $scopeRow['clubs'] }} clubs · {{ $scopeRow['memberships'] }} adhésions</span>
+                                <span class="cell-sub">{{ \App\Support\Plural::fr($scopeRow['clubs'], 'club(s)') }} · {{ \App\Support\Plural::fr($scopeRow['memberships'], 'adhésion(s)') }}</span>
                             </div>
                         </a>
                     @empty

@@ -21,7 +21,7 @@
             <div class="form-grid">
                 <x-admin.input name="title" label="Titre" :value="$event->title" required :maxlength="255" :span="true" />
                 <x-admin.textarea name="description" label="Description" :value="$event->description" :maxlength="5000" />
-                <x-admin.select name="scope" label="Périmètre organisateur" :options="$scopes" :value="$event->scope" :required="! $canBeGlobal" :placeholder="$canBeGlobal ? 'Aucune (global)' : 'Sélectionner…'" />
+                <x-admin.select name="scope" label="Périmètre organisateur" :options="$scopes" :value="$event->scope" :required="! $canBeGlobal" :placeholder="$canBeGlobal ? 'Aucun (événement global)' : 'Sélectionner…'" />
                 <x-admin.select name="status" label="Statut" :options="$statuses" :value="$event->status" required :placeholder="null" />
                 <x-admin.select name="governorate_id" label="Gouvernorat" :options="$governorates" :value="$event->governorate_id" placeholder="Non renseigné" />
                 <x-admin.input name="location" label="Lieu (adresse, salle…)" :value="$event->location" :maxlength="255" />

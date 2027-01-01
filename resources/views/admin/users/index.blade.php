@@ -11,12 +11,18 @@
             <form method="get" action="{{ route('admin.users.index') }}">
                 <div class="search">
                     <x-admin.icon name="search" :size="16" />
-                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher par nom ou e-mail…">
+                    <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Rechercher par nom ou e-mail…" aria-label="Rechercher par nom ou e-mail">
                 </div>
                 <select name="access" aria-label="Niveau d'accès">
                     <option value="">Tous les niveaux d'accès</option>
                     @foreach($levels as $id => $name)
                         <option value="{{ $id }}" @selected((string) ($filters['access'] ?? '') === (string) $id)>{{ $name }}</option>
+                    @endforeach
+                </select>
+                <select name="status" aria-label="État du compte">
+                    <option value="">Tous les comptes</option>
+                    @foreach($statuses as $id => $name)
+                        <option value="{{ $id }}" @selected(($filters['status'] ?? '') === $id)>{{ $name }}</option>
                     @endforeach
                 </select>
                 <button class="btn btn-primary btn-sm" type="submit">Filtrer</button>
@@ -27,26 +33,51 @@
         </div>
 
         @if($users->count())
+            <form method="post" action="{{ route('admin.users.bulk') }}" data-confirm="Les comptes qui ont un poste ou une adhésion sont ignorés. Une suppression est définitive et ne concerne que les comptes déjà suspendus.">
+            @csrf
+            @if($canEdit)
+                <div class="toolbar" data-bulk-bar>
+                    <strong class="text-sm" data-bulk-count>Comptes cochés</strong>
+                    <select name="action" aria-label="Action à appliquer" required>
+                        <option value="">Choisir une action…</option>
+                        <option value="suspend">Suspendre</option>
+                        <option value="restore">Réactiver</option>
+                        <option value="delete">Supprimer (comptes suspendus)</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" type="submit">Appliquer</button>
+                </div>
+            @endif
             <div class="table-wrap">
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Utilisateur</th>
-                            <th>Postes</th>
-                            <th class="hide-mobile">Adhésions</th>
-                            <th class="hide-mobile">Publications</th>
-                            <th class="hide-mobile">Inscrit le</th>
-                            <th></th>
+                            @if($canEdit)
+                                <th scope="col" style="width:36px"><input type="checkbox" data-check-all aria-label="Tout cocher"></th>
+                            @endif
+                            <th scope="col">Utilisateur</th>
+                            <th scope="col">Postes</th>
+                            <th scope="col" class="hide-mobile">Adhésions</th>
+                            <th scope="col" class="hide-mobile">Publications</th>
+                            <th scope="col" class="hide-mobile">Inscrit le</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($users as $user)
                             <tr>
+                                @if($canEdit)
+                                    <td><input type="checkbox" name="users[]" value="{{ $user->id }}" data-check-item aria-label="Sélectionner {{ $user->name }}"></td>
+                                @endif
                                 <td>
                                     <div class="cell-user">
                                         <x-admin.avatar :name="$user->name" :size="38" :src="$user->profile?->photoUrl()" />
                                         <div>
                                             <a href="{{ route('admin.users.show', $user) }}" class="cell-main">{{ $user->name }}</a>
+                                            @if(! $user->is_active)
+                                                <span class="badge badge-danger">Suspendu</span>
+                                            @elseif(\App\Support\SuspiciousName::matches((string) $user->name))
+                                                <span class="badge badge-warning">Suspect</span>
+                                            @endif
                                             <div class="cell-sub">{{ $user->email }}</div>
                                         </div>
                                     </div>
@@ -72,6 +103,7 @@
                     </tbody>
                 </table>
             </div>
+            </form>
             {{ $users->links('admin.partials.pagination') }}
         @else
             <x-admin.empty icon="user" title="Aucun utilisateur" text="Aucun utilisateur ne correspond à ces critères." />

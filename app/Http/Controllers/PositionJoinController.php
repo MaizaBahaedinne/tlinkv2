@@ -8,6 +8,7 @@ use App\Models\PositionApplication;
 use App\Models\PositionInvitation;
 use App\Models\Profile;
 use App\Models\User;
+use App\Rules\PersonName;
 use App\Support\AuditLogger;
 use App\Support\LaunchGate;
 use App\Support\OrgChart\OrgChartRules;
@@ -134,8 +135,8 @@ class PositionJoinController extends Controller
     private function register(Request $request, OrgNode $node, ?PositionInvitation $invitation = null): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:120'],
-            'last_name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:120', new PersonName],
+            'last_name' => ['required', 'string', 'max:120', new PersonName],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+().\-\s]{6,20}$/'],

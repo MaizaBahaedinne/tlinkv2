@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\AppModule;
 use App\Models\ClubActivity;
-use App\Models\Mandate;
 use App\Models\Governorate;
+use App\Models\Institution;
+use App\Models\Mandate;
 use App\Models\Membership;
 use App\Models\OrgAssignment;
 use App\Models\OrgNode;
@@ -20,11 +21,15 @@ use App\Support\OrgChart\OrgChartInstaller;
 use App\Support\OrgChart\OrgChartLinker;
 use App\Support\OrgChart\OrgChartRules;
 use App\Support\OrgScopes;
+use App\Support\Plural;
+use App\Support\PositionInvitations;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -42,8 +47,7 @@ class StructureController extends AdminController
         private readonly OrgChartRules $rules,
         private readonly OrgChartInstaller $installer,
         private readonly OrgChartLinker $linker,
-    ) {
-    }
+    ) {}
 
     /* ------------------------------------------------------------------ Tableau des postes */
 
@@ -176,7 +180,7 @@ class StructureController extends AdminController
 
         AuditLogger::record($request->user()->id, 'orgchart.access.bulk_updated', null, null, ['positions' => $changed], $request->ip());
 
-        return back()->with('status', $changed === 0 ? 'Aucun changement.' : $changed.' poste(s) mis à jour.');
+        return back()->with('status', $changed === 0 ? 'Aucun changement.' : Plural::fr($changed, 'poste(s)').' mis à jour.');
     }
 
     /* ------------------------------------------------------------------ Tableau des clubs */
@@ -291,14 +295,14 @@ class StructureController extends AdminController
         $count = $query->where('status', '!=', $data['status'])->update(['status' => $data['status']]);
         AuditLogger::record($request->user()->id, 'orgchart.club.status_bulk', null, null, ['status' => $data['status'], 'clubs' => $count], $request->ip());
 
-        return back()->with('status', $count.' club(s) passé(s) en « '.OrgNode::CLUB_STATUSES[$data['status']].' ».');
+        return back()->with('status', Plural::fr($count, 'club(s) passé(s)').' en « '.OrgNode::CLUB_STATUSES[$data['status']].' ».');
     }
 
     /**
-     * @param array<string, mixed> $filters
-     * @return \Illuminate\Database\Eloquent\Builder<OrgNode>
+     * @param  array<string, mixed>  $filters
+     * @return Builder<OrgNode>
      */
-    private function clubQuery(array $filters, ?array $reach = null): \Illuminate\Database\Eloquent\Builder
+    private function clubQuery(array $filters, ?array $reach = null): Builder
     {
         return OrgNode::query()
             ->where('kind', 'club')
@@ -369,7 +373,7 @@ class StructureController extends AdminController
 
         return back()->with('status', $changes === 0
             ? 'Tous les clubs suivent déjà leur modèle.'
-            : $changes.' bloc(s) créé(s), déplacé(s) ou retiré(s) pour suivre le modèle.');
+            : Plural::fr($changes, 'bloc(s) créé(s), déplacé(s) ou retiré(s)').' pour suivre le modèle.');
     }
 
     /* ------------------------------------------------------------------ Page d'un club */
@@ -458,7 +462,7 @@ class StructureController extends AdminController
             throw ValidationException::withMessages(['email' => 'Ce poste est déjà pourvu : il n’est plus possible d’inviter un candidat.']);
         }
 
-        $result = \App\Support\PositionInvitations::send($position, [$data], $request->user());
+        $result = PositionInvitations::send($position, [$data], $request->user());
 
         if ($result['sent'] === []) {
             $reason = $result['skipped'][0]['reason'] ?? null;
@@ -490,8 +494,8 @@ class StructureController extends AdminController
     /**
      * Adhésions approuvées du club par mandat et par département (poste visé, sinon poste occupé dans le club).
      *
-     * @param Collection<int, OrgNode> $team
-     * @param Collection<int|string, Collection<int, OrgAssignment>> $assignments
+     * @param  Collection<int, OrgNode>  $team
+     * @param  Collection<int|string, Collection<int, OrgAssignment>>  $assignments
      * @return array{0: Collection<int, Mandate>, 1: array<string, string>, 2: array<string, array<int, int>>, 3: int|null}
      */
     private function clubMembershipMatrix(OrgNode $club, Collection $team, Collection $assignments, ?Mandate $current): array
@@ -623,7 +627,7 @@ class StructureController extends AdminController
             'capacities' => OrgNode::CAPACITIES,
             'governorates' => Governorate::query()->orderBy('name')->pluck('name', 'id')->all(),
             'clubStatuses' => OrgNode::CLUB_STATUSES,
-            'institutionOptions' => \App\Models\Institution::query()
+            'institutionOptions' => Institution::query()
                 ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $node->institution_id))
                 ->orderBy('name')->pluck('name', 'id')->all(),
             'hasChildren' => $node->children()->exists(),
@@ -756,11 +760,11 @@ class StructureController extends AdminController
         $full ? $this->keepingAdminAccess($request, $mutation) : DB::transaction($mutation);
 
         if ($oldLogo !== null && str_starts_with($oldLogo, 'clubs/logos/')) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($oldLogo);
+            Storage::disk('public')->delete($oldLogo);
         }
 
         if ($oldCover !== null && str_starts_with($oldCover, 'clubs/covers/')) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($oldCover);
+            Storage::disk('public')->delete($oldCover);
         }
 
         $changes = [];
@@ -894,7 +898,7 @@ class StructureController extends AdminController
         $count = $this->installer->applyTemplate($node);
         $this->audit($request, 'orgchart.club.template_applied', $node, ['title' => $node->title, 'positions' => $count]);
 
-        return back()->with('status', 'Équipe type appliquée : '.$count.' bloc(s) créé(s).');
+        return back()->with('status', 'Équipe type appliquée : '.Plural::fr($count, 'bloc(s) créé(s)').'.');
     }
 
     /* ------------------------------------------------------------------ Titulaires */
@@ -1033,7 +1037,7 @@ class StructureController extends AdminController
      * Rattachements proposes : dans un club, l'interieur du club ; ailleurs, la structure hors clubs.
      * Jamais le bloc lui-meme, ses descendants, ni un simple rattachement.
      *
-     * @param Collection<int, OrgNode> $meta
+     * @param  Collection<int, OrgNode>  $meta
      * @return array<int, string> id => chemin
      */
     private function parentOptions(OrgNode $node, Collection $meta): array
@@ -1081,7 +1085,8 @@ class StructureController extends AdminController
      * à celui qui la fait est annulée.
      *
      * @template T
-     * @param \Closure(): T $mutation
+     *
+     * @param  \Closure(): T  $mutation
      * @return T
      */
     private function keepingAdminAccess(Request $request, \Closure $mutation): mixed

@@ -17,7 +17,7 @@
         @if($sessions->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Quand</th><th>Étape</th><th class="hide-mobile">Lieu</th><th class="hide-mobile">Intervenants</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Quand</th><th scope="col">Étape</th><th scope="col" class="hide-mobile">Lieu</th><th scope="col" class="hide-mobile">Intervenants</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($sessions as $session)
                             <tr>

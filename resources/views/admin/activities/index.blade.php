@@ -15,7 +15,7 @@
             <div class="card-head"><div><h2>Invitations à co-organiser</h2><div class="sub">Un autre club vous propose de co-organiser une activité : la note du comité compte alors aussi pour votre club.</div></div></div>
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Activité</th><th>Club porteur</th><th>Votre club</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Activité</th><th scope="col">Club porteur</th><th scope="col">Votre club</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($invitations as $invitation)
                             <tr>
@@ -38,7 +38,7 @@
         @if($activities->count())
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Activité</th><th class="hide-mobile">Défi</th><th>Club</th><th>Public</th><th>Inscrits</th><th>Statut</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Activité</th><th scope="col" class="hide-mobile">Défi</th><th scope="col">Club</th><th scope="col">Public</th><th scope="col">Inscrits</th><th scope="col">Statut</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach($activities as $activity)
                             <tr>

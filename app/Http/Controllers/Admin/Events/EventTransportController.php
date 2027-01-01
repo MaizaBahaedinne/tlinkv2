@@ -14,6 +14,7 @@ use App\Models\FoundationEvent;
 use App\Models\User;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventTransport;
+use App\Support\Plural;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,7 +120,7 @@ class EventTransportController extends EventManageController
         $count = $transport->notifyPassengers($bus, 'Transport — '.$bus->name, $data['message']);
         $this->manageAudit($request, $event, 'transport.message:'.$bus->id);
 
-        return back()->with('status', $count > 0 ? 'Message envoyé à '.$count.' passager(s).' : 'Aucun passager inscrit sur ce bus pour le moment.');
+        return back()->with('status', $count > 0 ? 'Message envoyé à '.Plural::fr($count, 'passager(s)').'.' : 'Aucun passager inscrit sur ce bus pour le moment.');
     }
 
     /** Passagers ayant choisi un point de ce circuit, en attente d'un bus. */

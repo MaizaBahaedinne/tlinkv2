@@ -13,7 +13,7 @@
                 @if($imports->isEmpty())
                     Importez la liste des inscrits que vous connaissez (nom, prénom, téléphone) : envoyez ensuite à chacun son lien personnel pour compléter sa fiche.
                 @else
-                    {{ $doneCount }} fiche(s) complétée(s) sur {{ $imports->count() }}.
+                    {{ \App\Support\Plural::fr($doneCount, 'fiche(s) complétée(s)') }} sur {{ $imports->count() }}.
                 @endif
             </div>
         </div>
@@ -41,7 +41,7 @@
         <div class="table-wrap">
             <table class="tbl">
                 <thead>
-                    <tr><th>Nom</th><th>Prénom</th><th>Téléphone</th><th class="hide-mobile">Release</th><th class="hide-mobile">Parcours déclaré</th><th>Fiche</th><th></th></tr>
+                    <tr><th scope="col">Nom</th><th scope="col">Prénom</th><th scope="col">Téléphone</th><th scope="col" class="hide-mobile">Release</th><th scope="col" class="hide-mobile">Parcours déclaré</th><th scope="col">Fiche</th><th scope="col"></th></tr>
                 </thead>
                 <tbody>
                     @foreach($imports as $entry)
@@ -59,7 +59,7 @@
                                 @if($role !== '')<div>{{ $role }}</div>@endif
                                 @if($joined)<div class="text-muted">Depuis le mandat {{ $joined['mandate'] }} : {{ collect([$joined['scope'] ?? null, $joined['club'] ?? null, $joined['position'] ?? null])->filter()->implode(' · ') }}</div>@endif
                                 @if($transport = $declared['transport'] ?? null)<div class="text-muted">Transport : {{ collect([$transport['region'] ?? null, $transport['point'] ?? ($transport['mode'] ?? null)])->filter()->implode(' · ') }}</div>@endif
-                                @if($companions = $declared['companions'] ?? [])<div class="text-muted">Accompagnant(s) : {{ collect($companions)->map(fn ($c) => $c['name'].' ('.$c['relationship'].')')->implode(', ') }}</div>@endif
+                                @if($companions = $declared['companions'] ?? [])<div class="text-muted">{{ \App\Support\Plural::words(count($companions), 'Accompagnant(s)') }} : {{ collect($companions)->map(fn ($c) => $c['name'].' ('.$c['relationship'].')')->implode(', ') }}</div>@endif
                                 @if($role === '' && ! $joined && ! $transport)—@endif
                             </td>
                             <td>

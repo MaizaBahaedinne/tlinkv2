@@ -35,7 +35,7 @@
 
         <p class="sub" style="padding:0 20px 12px;margin:0">
             @if($missing > 0)
-                <strong>{{ $missing }}</strong> page(s) Facebook ou Instagram à renseigner.
+                <strong>{{ $missing }}</strong> {{ \App\Support\Plural::words($missing, 'page(s)') }} Facebook ou Instagram à renseigner.
             @else
                 Toutes les entités ont renseigné leurs pages Facebook et Instagram.
             @endif
@@ -48,9 +48,9 @@
                 <table class="tbl">
                     <thead>
                         <tr>
-                            <th>Entité</th>
-                            @foreach(\App\Models\MarketingAccount::REQUIRED as $key)<th>{{ \App\Models\MarketingAccount::PLATFORMS[$key] }}</th>@endforeach
-                            <th class="hide-mobile">Autres accès</th>
+                            <th scope="col">Entité</th>
+                            @foreach(\App\Models\MarketingAccount::REQUIRED as $key)<th scope="col">{{ \App\Models\MarketingAccount::PLATFORMS[$key] }}</th>@endforeach
+                            <th scope="col" class="hide-mobile">Autres accès</th>
                         </tr>
                     </thead>
                     <tbody>

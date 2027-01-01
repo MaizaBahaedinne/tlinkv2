@@ -35,7 +35,7 @@
 @else
     <div class="table-wrap">
         <table class="tbl">
-            <thead><tr><th>Critère</th><th>Auto-évaluation</th><th>Justification</th></tr></thead>
+            <thead><tr><th scope="col">Critère</th><th scope="col">Auto-évaluation</th><th scope="col">Justification</th></tr></thead>
             <tbody>
                 @foreach($self['rows'] as $row)
                     <tr>

@@ -20,7 +20,7 @@
         @else
             <div style="display:flex;align-items:center;gap:12px">
                 <div style="flex:1;height:8px;border-radius:999px;background:rgba(0,0,0,.08);overflow:hidden" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement des tâches"><div style="height:100%;width:{{ $percent }}%;background:var(--success)"></div></div>
-                <span class="text-sm"><strong>{{ $doneCount }} / {{ $all->count() }}</strong> terminée(s) · {{ $doingCount }} en cours · {{ $percent }} %@if($late) · <span style="color:var(--danger)">{{ $late }} en retard</span>@endif</span>
+                <span class="text-sm"><strong>{{ $doneCount }} / {{ $all->count() }}</strong> {{ \App\Support\Plural::words($all->count(), 'terminée(s)') }} · {{ $doingCount }} en cours · {{ $percent }} %@if($late) · <span style="color:var(--danger)">{{ $late }} en retard</span>@endif</span>
             </div>
         @endif
         @if($tasksLocked)<p class="text-sm text-muted" style="margin-top:8px">Les tâches sont figées : elles sont parties avec le compte rendu.</p>@endif

@@ -44,7 +44,7 @@
         <div class="card-head">
             <div>
                 <h2>Historique des mandats</h2>
-                <p class="sub">{{ $mandates->count() }} mandat(s) enregistré(s). Mandat en cours: {{ $current?->label ?? 'non défini' }}.</p>
+                <p class="sub">{{ \App\Support\Plural::fr($mandates->count(), 'mandat(s) enregistré(s)') }}. Mandat en cours: {{ $current?->label ?? 'non défini' }}.</p>
             </div>
         </div>
 
@@ -52,11 +52,11 @@
             <table class="tbl">
                 <thead>
                     <tr>
-                        <th>Mandat</th>
-                        <th>Bureau</th>
-                        <th>Statut</th>
-                        <th>Notes</th>
-                        <th></th>
+                        <th scope="col">Mandat</th>
+                        <th scope="col">Bureau</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Notes</th>
+                        <th scope="col"></th>
                     </tr>
                 </thead>
                 <tbody>
