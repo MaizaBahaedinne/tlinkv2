@@ -77,6 +77,14 @@ class SubdomainsTest extends TestCase
         $this->get('http://link.example.test/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Sitemap: '.Domains::url('site', '/sitemap.xml'));
         $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('http://webmail.example.test/robots.txt')->getContent());
         $this->get('http://link.example.test/sitemap.xml')->assertNotFound();
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('http://oublie.example.test/robots.txt')->getContent());
+        $this->assertStringContainsString('Disallow: /admin', $this->get('http://carthage.example.test/robots.txt')->getContent());
+
+        config(['services.indexnow.key' => 'cle-de-test-123']);
+
+        foreach (['example.test', 'link.example.test', 'store.example.test', 'messenger.example.test', 'carthage.example.test'] as $host) {
+            $this->get("http://{$host}/indexnow.txt")->assertOk()->assertSee('cle-de-test-123');
+        }
     }
 
     public function test_closing_tlink_alone_leaves_the_website_host_open(): void

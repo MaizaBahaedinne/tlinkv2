@@ -43,6 +43,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    // IndexNow : signale les pages modifiées à Bing et aux moteurs associés. Clé libre de 8 à 128 caractères (lettres, chiffres, tirets).
+    'indexnow' => [
+        'key' => env('INDEXNOW_KEY'),
+    ],
+
     // Notifications push des applications mobiles (Firebase Cloud Messaging, API HTTP v1) : chemin du fichier JSON du compte de service.
     'fcm' => [
         'credentials' => env('FCM_CREDENTIALS'),

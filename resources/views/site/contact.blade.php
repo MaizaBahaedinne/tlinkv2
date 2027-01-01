@@ -1,6 +1,6 @@
 @extends('site.layouts.site')
 
-@section('title', __('site.contact.title'))
+@section('title', __('site.seo.titles.contact'))
 @section('description', __('site.seo.contact'))
 @section('flush_footer', '1')
 

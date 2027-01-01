@@ -1,36 +1,50 @@
 <?php
 
+use App\Models\OrgAssignment;
+use App\Models\OrgNode;
+use App\Models\OrgPerson;
+use App\Models\User;
+use App\Support\Cards\MemberCards;
 use App\Support\Gamification\GamificationEngine;
-use App\Support\LegacyClubImporter;
+use App\Support\IndexNow;
+use App\Support\LaunchGate;
 use App\Support\Legacy\LegacyUserImporter;
+use App\Support\LegacyClubImporter;
+use App\Support\Onboarding;
 use App\Support\OrgChart\OrgChartInstaller;
 use App\Support\OrgChart\OrgChartLinker;
+use App\Support\PositionMemberships;
+use App\Support\Stories;
+use App\Support\Webmail\WebmailSync;
+use Database\Seeders\GovernorateSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
 Artisan::command('stories:purge', function () {
-    $this->info(\App\Support\Stories::purgeExpired().' story(ies) expirée(s) supprimée(s).');
+    $this->info(Stories::purgeExpired().' story(ies) expirée(s) supprimée(s).');
 })->purpose('Supprime les stories de plus de 24 h (lignes et fichiers)');
 
-\Illuminate\Support\Facades\Schedule::command('stories:purge')->hourly();
+Schedule::command('stories:purge')->hourly();
 
 Artisan::command('memberships:sync-positions', function () {
-    $this->info(\App\Support\PositionMemberships::sync().' adhésion(s) créée(s) pour les titulaires de postes du mandat en cours.');
+    $this->info(PositionMemberships::sync().' adhésion(s) créée(s) pour les titulaires de postes du mandat en cours.');
 })->purpose('Crée l\'adhésion validée du mandat en cours pour chaque titulaire d\'un poste de l\'organigramme');
 
-\Illuminate\Support\Facades\Schedule::command('memberships:sync-positions')->dailyAt('02:50');
+Schedule::command('memberships:sync-positions')->dailyAt('02:50');
 
 Artisan::command('cards:sync', function () {
-    $result = \App\Support\Cards\MemberCards::sync();
+    $result = MemberCards::sync();
 
     $this->info($result['issued'].' carte(s) émise(s), '.$result['expired'].' carte(s) expirée(s).');
 })->purpose('Émet les cartes de membre du mandat en cours (une par adhésion validée) et fait expirer les autres');
 
-\Illuminate\Support\Facades\Schedule::command('cards:sync')->dailyAt('03:00');
+Schedule::command('cards:sync')->dailyAt('03:00');
 
 Artisan::command('gamification:sync', function () {
     $result = GamificationEngine::refreshEveryone();
@@ -104,7 +118,7 @@ Artisan::command('orgchart:sync', function () {
 })->purpose('Aligne les perimetres et le rangement des clubs de l\'organigramme');
 
 Artisan::command('onboarding:waive {email : Adresse e-mail du compte} {--verify-email : Confirme aussi l\'adresse e-mail}', function (string $email) {
-    $user = \App\Models\User::query()->where('email', mb_strtolower(trim($email)))->first();
+    $user = User::query()->where('email', mb_strtolower(trim($email)))->first();
 
     if (! $user) {
         $this->error('Compte introuvable.');
@@ -124,7 +138,7 @@ Artisan::command('onboarding:restart {email? : Adresse e-mail du compte} {--all 
     // Le parcours est calculé d'après l'état réel du compte : remettre `onboarding_done_at` à NULL ne suffit pas, une étape déjà
     // franchie (e-mail vérifié, info session, ancien/nouveau, profil, adhésion approuvée) est revalidée aussitôt.
     // La dernière étape (adhésion/poste du mandat en cours) reste franchie tant que l'adhésion approuvée ou le poste existent.
-    $query = \App\Models\User::query();
+    $query = User::query();
 
     if ($this->option('all')) {
         if (! $this->confirm('Remettre TOUS les comptes dans le parcours d\'intégration ?'.($this->option('keep-email') ? '' : ' Chacun devra revérifier son e-mail : MAIL_* doit être configuré.'))) {
@@ -138,7 +152,7 @@ Artisan::command('onboarding:restart {email? : Adresse e-mail du compte} {--all 
         return self::FAILURE;
     }
 
-    $count = \App\Support\Onboarding::restart($query, (bool) $this->option('keep-email'));
+    $count = Onboarding::restart($query, (bool) $this->option('keep-email'));
 
     if ($count === 0) {
         $this->error('Compte introuvable.');
@@ -160,17 +174,17 @@ Artisan::command('admin:create {email : Adresse e-mail du compte} {--name= : Nom
 
     $installer = app(OrgChartInstaller::class);
 
-    if (! \App\Models\OrgNode::query()->where('system_key', 'national-administrators')->exists()) {
-        \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => \Database\Seeders\GovernorateSeeder::class, '--force' => true]);
+    if (! OrgNode::query()->where('system_key', 'national-administrators')->exists()) {
+        Artisan::call('db:seed', ['--class' => GovernorateSeeder::class, '--force' => true]);
         $installer->install();
     }
 
-    $user = \App\Models\User::query()->where('email', $email)->first();
+    $user = User::query()->where('email', $email)->first();
     $password = null;
 
     if (! $user) {
-        $password = (string) ($this->option('password') ?: \Illuminate\Support\Str::password(16, symbols: false));
-        $user = \App\Models\User::query()->create([
+        $password = (string) ($this->option('password') ?: Str::password(16, symbols: false));
+        $user = User::query()->create([
             'name' => trim((string) ($this->option('name') ?: 'Administrateur')),
             'email' => $email,
             'password' => $password,
@@ -183,9 +197,9 @@ Artisan::command('admin:create {email : Adresse e-mail du compte} {--name= : Nom
         ])->save();
     }
 
-    $node = \App\Models\OrgNode::query()->where('system_key', 'national-administrators')->firstOrFail();
-    $person = \App\Models\OrgPerson::query()->firstOrCreate(['user_id' => $user->id], ['full_name' => $user->name, 'contact_visible' => true]);
-    \App\Models\OrgAssignment::query()->firstOrCreate(['node_id' => $node->id, 'person_id' => $person->id]);
+    $node = OrgNode::query()->where('system_key', 'national-administrators')->firstOrFail();
+    $person = OrgPerson::query()->firstOrCreate(['user_id' => $user->id], ['full_name' => $user->name, 'contact_visible' => true]);
+    OrgAssignment::query()->firstOrCreate(['node_id' => $node->id, 'person_id' => $person->id]);
 
     $this->info('Administrateur global : '.$email);
 
@@ -199,9 +213,28 @@ Artisan::command('admin:create {email : Adresse e-mail du compte} {--name= : Nom
 })->purpose('Crée (ou promeut) un administrateur global de la plateforme');
 
 Artisan::command('webmail:sync', function () {
-    $result = \App\Support\Webmail\WebmailSync::run();
+    $result = WebmailSync::run();
 
     $this->info($result['checked'].' boîte(s) relevée(s), '.$result['notified'].' notification(s), '.$result['failed'].' échec(s).');
 })->purpose('Relève les boîtes e-mail des entités : messages non lus et notifications de nouveaux messages');
 
-\Illuminate\Support\Facades\Schedule::command('webmail:sync')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('webmail:sync')->everyFiveMinutes()->withoutOverlapping();
+
+Artisan::command('seo:indexnow {--all : Toutes les pages publiques, et pas seulement celles modifiées depuis hier}', function () {
+    if (IndexNow::key() === null) {
+        $this->warn('INDEXNOW_KEY n’est pas configurée : rien n’est envoyé.');
+
+        return;
+    }
+
+    if (LaunchGate::isSiteClosed()) {
+        $this->warn('Le site est fermé par le compte à rebours : rien n’est envoyé.');
+
+        return;
+    }
+
+    $urls = IndexNow::urls($this->option('all') ? null : now()->subDay());
+    $this->info(IndexNow::submit($urls).' page(s) signalée(s) sur '.count($urls).'.');
+})->purpose('Signale à Bing et aux moteurs associés les pages publiques modifiées');
+
+Schedule::command('seo:indexnow')->dailyAt('04:10')->environments(['production']);

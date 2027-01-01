@@ -62,7 +62,7 @@ class ShowcaseController extends Controller
         URL::defaults(['locale' => $current]);
 
         $content = Showcases::localized($key, $record, $current);
-        $scopes = Showcases::isApp($key) ? [] : OrgScopes::withDescendants($key);
+        $scopes = Showcases::scopes($key);
         $name = Showcases::name($key, $current);
         $related = $this->newsAndEvents($record, $scopes);
         $preview = $this->preview($key);

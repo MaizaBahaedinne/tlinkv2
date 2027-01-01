@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 */
 // Servi sur tous les hôtes : chaque application a ses propres règles d'exploration.
 Route::get('robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('indexnow.txt', [SeoController::class, 'indexNowKey'])->name('seo.indexnow');
 
 Domains::group('site', function (): void {
     $locales = implode('|', array_keys(config('site.locales')));

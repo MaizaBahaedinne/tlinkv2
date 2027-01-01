@@ -1,5 +1,6 @@
 @extends('auth.layout', [
-    'title' => 'Inscription | T.Link',
+    'title' => 'Créer un compte T.Link | Fondation Tunivisions',
+    'seoDescription' => 'Inscription gratuite à T.Link : rejoignez les membres et les clubs de la Fondation Tunivisions, suivez les événements et participez aux projets.',
     'heroTitle' => 'Rejoins la communauté Tunivisions.',
     'heroText' => 'Crée ton compte gratuitement pour publier, échanger et participer à la vie de la Fondation.',
 ])

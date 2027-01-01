@@ -1,5 +1,6 @@
 @extends('site.layouts.site')
 
+@section('description', __('site.seo.home'))
 @section('flush_footer', '1')
 
 @section('content')
@@ -244,6 +245,7 @@
 @endsection
 
 @push('head')
+    {{-- La grande photo vient de la feuille de style : annoncée ici, elle s'affiche plus tôt. --}}
     <link rel="preload" as="image" href="{{ $site->heroImage('hero_bg_main', asset('hero/hero-main.webp')) }}" fetchpriority="high">
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/js/site-map.js'])

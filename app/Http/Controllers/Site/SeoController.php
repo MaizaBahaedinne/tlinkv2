@@ -7,7 +7,11 @@ use App\Models\FoundationEvent;
 use App\Models\SiteNews;
 use App\Models\SiteProject;
 use App\Support\Domains;
+use App\Support\IndexNow;
 use App\Support\LaunchGate;
+use App\Support\PublicStats;
+use App\Support\Seo;
+use App\Support\ShowcaseImage;
 use App\Support\Showcases;
 use App\Support\SiteSettings;
 use Carbon\CarbonInterface;
@@ -32,10 +36,14 @@ class SeoController extends Controller
         // Le plan du site de la Fondation contient aussi les vitrines, chacune à son adresse : leur robots.txt l'autorise.
         $sitemap = 'Sitemap: '.Domains::url('site', '/sitemap.xml');
 
+        // Hôte qui n'est déclaré nulle part (sous-domaine oublié, adresse du serveur…) : il répète d'autres pages, rien à explorer.
+        $unknown = Domains::host('app') !== null && Domains::enabled()
+            && Domains::keyForHost($request->getHost()) === null && ! Domains::isProjectHost($request->getHost());
+
         $lines = match (true) {
-            $section === 'webmail' => ['User-agent: *', 'Disallow: /'],
+            $unknown, $section === 'webmail' => ['User-agent: *', 'Disallow: /'],
             // Messenger : seule sa page de présentation est publique.
-            $section === 'messenger' => ['User-agent: *', 'Allow: /$', 'Allow: /presentation/', 'Allow: /build/', 'Allow: /app-icons/', 'Allow: /vitrine/', 'Allow: /llms.txt', 'Disallow: /', '', $sitemap],
+            $section === 'messenger' => ['User-agent: *', 'Allow: /$', 'Allow: /presentation/', 'Allow: /build/', 'Allow: /app-icons/', 'Allow: /vitrine/', 'Allow: /llms.txt', 'Allow: /indexnow.txt', 'Disallow: /', '', $sitemap],
             $section !== null => ['User-agent: *', 'Disallow: /admin', 'Disallow: /api/', '', $sitemap],
             default => [
                 'User-agent: *',
@@ -50,37 +58,50 @@ class SeoController extends Controller
         return $this->text($lines);
     }
 
+    /** Preuve que la clé IndexNow vient bien de ce site. */
+    public function indexNowKey(): Response
+    {
+        return $this->text([IndexNow::key() ?? abort(404)]);
+    }
+
     public function sitemap(): Response
     {
         $locales = array_keys(config('site.locales'));
         $xml = [
             '<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
         ];
 
+        $news = SiteNews::query()->visible()->get();
+        $events = $this->publicEvents()->orderByDesc('starts_at')->get(['id', 'cover_image_path', 'updated_at']);
+        $updates = ['site.news' => $news->max('updated_at'), 'site.events' => $events->max('updated_at')];
+        $updates['site.home'] = collect($updates)->filter()->max();
+
         foreach (self::PAGES as $name) {
-            $this->addUrls($xml, $name, [], $locales);
+            $this->addUrls($xml, $name, [], $locales, $updates[$name] ?? null);
         }
 
         foreach (SiteProject::publicPages() as $project) {
             // Ajoutée plus bas, à l'adresse de sa vitrine.
-            if (Showcases::isPublished($project->scope)) {
+            if (Showcases::appOf($project->scope) === null && Showcases::isPublished($project->scope)) {
                 continue;
             }
 
-            $this->addUrls($xml, 'site.projects.show', ['slug' => $project->scope], $locales, $project->updated_at);
+            $this->addUrls($xml, 'site.projects.show', ['slug' => $project->scope], $locales, $project->updated_at, $project->coverUrl());
         }
 
         foreach ($this->openShowcases() as $key) {
-            $this->addEntries($xml, collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => Showcases::url($key, $locale)]), Showcases::record($key)?->updated_at);
+            $record = Showcases::record($key);
+            $this->addEntries($xml, collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => Showcases::url($key, $locale)]), $record?->updated_at, ShowcaseImage::url($key, $record));
         }
 
-        foreach (SiteNews::query()->visible()->get() as $news) {
-            $this->addUrls($xml, 'site.news.show', ['news' => $news->id], $news->availableLocales(), $news->updated_at);
+        foreach ($news as $item) {
+            $this->addUrls($xml, 'site.news.show', ['news' => $item->id], $item->availableLocales(), $item->updated_at, $item->coverUrl());
         }
 
-        foreach ($this->publicEvents()->orderByDesc('starts_at')->get(['id', 'updated_at']) as $event) {
-            $this->addUrls($xml, 'site.events.show', ['event' => $event->id], $locales, $event->updated_at);
+        // Le texte d'un événement n'existe qu'en une langue : une seule adresse de référence.
+        foreach ($events as $event) {
+            $this->addUrls($xml, 'site.events.show', ['event' => $event->id], [config('site.default_locale')], $event->updated_at, $event->coverUrl());
         }
 
         $xml[] = '</urlset>';
@@ -101,6 +122,10 @@ class SeoController extends Controller
             '',
             '> '.Str::squish($site->get('about_body')),
             '',
+            '## Faits clés',
+            '',
+            ...$this->facts($site),
+            '',
             '## Pages principales',
             '',
             $line(__('site.about.title'), $page('site.about'), __('site.seo.about')),
@@ -113,11 +138,9 @@ class SeoController extends Controller
 
         $sections = [
             'Services en ligne' => collect($this->openShowcases())->filter(Showcases::isApp(...))->map(fn (string $key): string => $line(Showcases::name($key), Showcases::url($key, 'fr'), Showcases::localized($key, Showcases::record($key), 'fr')['tagline'])),
-            'Projets' => SiteProject::publicPages()->map(fn (SiteProject $project): string => $line(
-                $project->text('name'),
-                Showcases::isPublished($project->scope) ? Showcases::url($project->scope, 'fr') : $page('site.projects.show', ['slug' => $project->scope]),
-                $project->text('summary'),
-            )),
+            'Projets' => SiteProject::publicPages()
+                ->reject(fn (SiteProject $project): bool => Showcases::appOf($project->scope) !== null)
+                ->map(fn (SiteProject $project): string => $line($project->text('name'), Showcases::projectUrl($project->scope, 'fr'), $project->text('summary') ?: __('site.seo.project', ['name' => $project->text('name')]))),
             'Actualités récentes' => SiteNews::query()->visible()->limit(10)->get()->map(fn (SiteNews $news): string => $line($news->text('title'), $news->publicUrl('fr'), $news->published_at->format('d/m/Y').'. '.$news->summary())),
             'Événements à venir' => $this->publicEvents()->where('status', 'published')->where('starts_at', '>=', now()->startOfDay())->orderBy('starts_at')->limit(10)->get()
                 ->map(fn (FoundationEvent $event): string => $line($event->title, $page('site.events.show', ['event' => $event->id]), $event->starts_at->format('d/m/Y').'. '.$event->location)),
@@ -129,9 +152,36 @@ class SeoController extends Controller
             }
         }
 
+        array_push($lines, '', '## Questions fréquentes');
+
+        foreach (Seo::faq(PublicStats::all()) as $item) {
+            array_push($lines, '', '### '.$item['question'], '', $item['answer']);
+        }
+
         array_push($lines, '', '## Autres langues', '', '- [English]('.route('site.home', ['locale' => 'en']).')', '- [العربية]('.route('site.home', ['locale' => 'ar']).')');
 
         return $this->text($lines);
+    }
+
+    /** @return array<int, string> */
+    private function facts(SiteSettings $site): array
+    {
+        $stats = array_map(Seo::number(...), PublicStats::all());
+        $facts = [
+            'Nom officiel' => __('site.name').' (Tunivisions Foundation)',
+            'Type' => 'organisation de jeunesse à but non lucratif',
+            'Pays' => 'Tunisie',
+            'Année de création' => Seo::FOUNDED,
+            'Clubs actifs' => "{$stats['clubs']}, dans {$stats['governorates']} gouvernorats",
+            'Membres' => $stats['members'],
+            'Site officiel' => Domains::url('site'),
+            'E-mail' => $site->get('contact_email'),
+            'Téléphone' => $site->get('contact_phone'),
+            'Adresse' => $site->get('contact_address'),
+            'Pages officielles' => implode(', ', Seo::profiles($site)),
+        ];
+
+        return collect($facts)->filter()->map(fn (string $value, string $label): string => "- {$label} : {$value}")->values()->all();
     }
 
     /** Résumé factuel d'une application ou d'un projet, à son adresse, pour les assistants IA. */
@@ -174,24 +224,25 @@ class SeoController extends Controller
      * @param  array<string, mixed>  $parameters
      * @param  array<int, string>  $locales
      */
-    private function addUrls(array &$xml, string $name, array $parameters, array $locales, ?CarbonInterface $updatedAt = null): void
+    private function addUrls(array &$xml, string $name, array $parameters, array $locales, ?CarbonInterface $updatedAt = null, ?string $image = null): void
     {
-        $this->addEntries($xml, collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => route($name, ['locale' => $locale] + $parameters)]), $updatedAt);
+        $this->addEntries($xml, collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => route($name, ['locale' => $locale] + $parameters)]), $updatedAt, $image);
     }
 
     /**
      * @param  array<int, string>  $xml
      * @param  Collection<string, string>  $urls  langue => adresse
      */
-    private function addEntries(array &$xml, Collection $urls, ?CarbonInterface $updatedAt): void
+    private function addEntries(array &$xml, Collection $urls, ?CarbonInterface $updatedAt, ?string $image = null): void
     {
         $urls = $urls->map(fn (string $url): string => e($url));
         $alternates = $urls->map(fn (string $url, string $locale): string => '<xhtml:link rel="alternate" hreflang="'.$locale.'" href="'.$url.'"/>')->implode('');
         $alternates .= '<xhtml:link rel="alternate" hreflang="x-default" href="'.$urls->get(config('site.default_locale'), $urls->first()).'"/>';
         $lastModified = $updatedAt ? '<lastmod>'.$updatedAt->toAtomString().'</lastmod>' : '';
+        $picture = $image ? '<image:image><image:loc>'.e(url($image)).'</image:loc></image:image>' : '';
 
         foreach ($urls as $url) {
-            $xml[] = '<url><loc>'.$url.'</loc>'.$lastModified.$alternates.'</url>';
+            $xml[] = '<url><loc>'.$url.'</loc>'.$lastModified.$alternates.$picture.'</url>';
         }
     }
 

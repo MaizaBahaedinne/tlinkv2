@@ -13,6 +13,17 @@ return [
     'all_scopes' => 'All',
 
     'seo' => [
+        'titles' => [
+            'about' => 'About us: mission, vision and team',
+            'projects' => 'Our projects for young people in Tunisia',
+            'news' => 'Youth and club news',
+            'events' => 'Events, forums and training in Tunisia',
+            'clubs' => 'University and high school clubs in Tunisia',
+            'contact' => 'Contact and partnerships',
+        ],
+        'home' => 'Youth organisation in Tunisia: university and high school clubs, projects, training and events across the governorates. Find your club and join us.',
+        'projects' => 'Discover the Tunivisions Foundation’s projects for young people in Tunisia: their goals, their teams, their events and how to take part.',
+        'project' => ':name, a Tunivisions Foundation project in Tunisia: overview, news, events and team.',
         'about' => 'Mission, vision, values and team of the Tunivisions Foundation, supporting Tunisian youth through its clubs, projects and events.',
         'clubs' => 'Find a Tunivisions club near you: map and directory of active university and high-school clubs across the governorates of Tunisia.',
         'news' => 'All the news from the Tunivisions Foundation: partnerships, awards, projects and youth initiatives in Tunisia.',
@@ -40,8 +51,8 @@ return [
         'events' => 'Events',
         'team' => 'Team',
         'clubs' => 'Clubs',
-        'store' => 'Stores',
-        'academy' => 'Academy',
+        'store' => 'Tunivisions Stores',
+        'academy' => 'Tunivisions Academy',
         'contact' => 'Contact',
         'join' => 'Join us',
         'members' => 'Members area',
@@ -197,6 +208,21 @@ return [
 
     'projects' => [
         'kicker' => 'Our work',
+        'card' => 'A Tunivisions Foundation project.',
+        'offer' => 'What you will find',
+        'how' => 'How to take part',
+        'contact' => 'Write to us',
+        'cta_academy' => 'Explore the courses',
+        'cta_store' => 'Explore the shop',
+        // Présentation affichée tant que la fiche n'a pas de texte dans la langue du visiteur.
+        'sections' => [
+            'academy' => [
+                ['title' => 'Who is it for?', 'text' => 'Launched in 2020, the Academy is the Foundation’s training programme. It is for students who are members of Tunivisions clubs.'],
+                ['title' => 'What you learn', 'text' => 'Soft skills, leadership and practical skills that help in your studies, at work and in community life.'],
+                ['title' => 'Our approach', 'text' => 'Active learning techniques, for training that is accessible and easy to apply.'],
+                ['title' => 'Training those who pass it on', 'text' => 'The Academy also prepares the facilitators, trainers and leaders who will share their experience in turn.'],
+            ],
+        ],
         'title' => 'Our projects',
         'intro' => 'The projects led by the Foundation, with their key figures.',
         'figures' => 'The project in figures',

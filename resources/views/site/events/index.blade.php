@@ -1,6 +1,6 @@
 @extends('site.layouts.site')
 
-@section('title', __('site.events.title'))
+@section('title', __('site.seo.titles.events'))
 @section('description', __('site.seo.events'))
 @section('flush_footer', '1')
 

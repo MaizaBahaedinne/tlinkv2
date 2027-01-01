@@ -33,6 +33,7 @@ class ShowcaseController extends AdminController
                 'isApp' => Showcases::isApp($key),
                 'published' => Showcases::isPublished($key),
                 'url' => Showcases::url($key, 'fr'),
+                'missing' => Showcases::missing($key, $records->get($key)),
                 'updatedAt' => $records->get($key)?->updated_at,
             ]),
         ]);

@@ -8,7 +8,6 @@ use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\FoundationEvent;
 use App\Models\Governorate;
-use App\Models\Membership;
 use App\Models\NewsletterSubscriber;
 use App\Models\OrgNode;
 use App\Models\Partner;
@@ -20,6 +19,7 @@ use App\Support\Domains;
 use App\Support\LaunchGate;
 use App\Support\OrgScopes;
 use App\Support\PublicOrgChart;
+use App\Support\PublicStats;
 use App\Support\Seo;
 use App\Support\Showcases;
 use App\Support\SiteSettings;
@@ -58,7 +58,7 @@ class SiteController extends Controller
             ->limit(3)
             ->get();
 
-        $stats = $this->stats();
+        $stats = PublicStats::all();
         $faq = Seo::faq($stats);
 
         return $this->render('site.home', [
@@ -80,7 +80,7 @@ class SiteController extends Controller
 
         return $this->render('site.about', [
             'schema' => [Seo::breadcrumbs([__('site.about.title') => route('site.about')])],
-            'stats' => $this->stats(),
+            'stats' => PublicStats::all(),
             'spaces' => $this->spaces($groups),
             'president' => PublicOrgChart::president(),
         ]);
@@ -223,6 +223,8 @@ class SiteController extends Controller
 
         return $this->render('site.events.show', [
             'event' => $event,
+            // Le texte d'un événement n'existe qu'en une langue : les autres adresses renvoient à celle de référence.
+            'seoLocales' => [config('site.default_locale')],
             'schema' => [
                 Seo::breadcrumbs([__('site.events.title') => route('site.events'), $event->title => route('site.events.show', ['event' => $event->id])]),
                 Seo::event($event),
@@ -233,17 +235,22 @@ class SiteController extends Controller
     public function projects(): View
     {
         return $this->render('site.projects.index', [
-            'projects' => SiteProject::publicPages(),
-            'schema' => [Seo::breadcrumbs([__('site.projects.title') => route('site.projects')])],
+            'projects' => $projects = SiteProject::publicPages(),
+            'schema' => [
+                Seo::breadcrumbs([__('site.projects.title') => route('site.projects')]),
+                Seo::itemList($projects->mapWithKeys(fn (SiteProject $project): array => [Showcases::projectUrl($project->scope) => $project->text('name')])),
+            ],
         ]);
     }
 
     public function projectShow(Request $request, string $slug): Response
     {
-        if (! Showcases::isApp($slug) && Showcases::isPublished($slug)) {
+        $app = Showcases::appOf($slug);
+
+        if ($app === null && ! Showcases::isApp($slug) && Showcases::isPublished($slug)) {
             // Le projet a sa propre adresse : l'ancienne y renvoie. Durée limitée, pour pouvoir revenir en arrière.
             return Domains::projectHost($slug) !== null
-                ? redirect()->to(Showcases::url($slug, app()->getLocale()), 301, ['Cache-Control' => 'public, max-age=3600'])
+                ? redirect()->to(Showcases::projectUrl($slug), 301, ['Cache-Control' => 'public, max-age=3600'])
                 : app(ShowcaseController::class)->page($request, $slug, app()->getLocale());
         }
 
@@ -262,6 +269,9 @@ class SiteController extends Controller
                 Seo::project($project),
             ],
             'project' => $project,
+            // Une application a déjà ses textes dans les trois langues : ils complètent la fiche.
+            'app' => $app !== null && Showcases::isPublished($app) ? $app : null,
+            'content' => $app !== null ? Showcases::localized($app, Showcases::record($app), app()->getLocale()) : null,
             'others' => $pages->where('scope', '!=', $slug)->take(3)->values(),
             'team' => collect($scopes)->flatMap(fn (string $scope) => $teamGroups[$scope] ?? collect())->values(),
             'news' => SiteNews::query()->visible()->whereIn('scope', $scopes)->limit(3)->get(),
@@ -506,18 +516,5 @@ class SiteController extends Controller
             ])
             ->values()
             ->all();
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    private function stats(): array
-    {
-        return [
-            'members' => Membership::query()->where('status', 'approved')->distinct()->count('user_id'),
-            'clubs' => $this->activeClubs()->count(),
-            'governorates' => $this->activeClubs()->whereNotNull('governorate_id')->distinct()->count('governorate_id'),
-            'events' => $this->publicEvents()->count(),
-        ];
     }
 }

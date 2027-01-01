@@ -25,6 +25,13 @@
         </script>
     @endauth
     <title>{{ $title ?? 'T.Link | Fondation Tunivisions' }}</title>
+    {{-- L'espace membre n'a rien à faire dans un moteur de recherche ; seule une page qui se décrit ($seoDescription) y figure. --}}
+    @isset($seoDescription)
+        <meta name="description" content="{{ $seoDescription }}">
+        <link rel="canonical" href="{{ url()->current() }}">
+    @else
+        <meta name="robots" content="noindex">
+    @endisset
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/js/main.ts'])
         {{-- Liens vers l'application installée : sans effet sur ordinateur. --}}

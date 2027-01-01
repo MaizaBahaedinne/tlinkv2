@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\OrgScopes;
+use App\Support\Showcases;
+use App\Support\Thumbnail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
@@ -89,8 +91,47 @@ class SiteProject extends Model
         };
     }
 
+    /** Langue réelle d'un texte : un champ « français » a parfois été rempli en anglais. */
+    public static function languageOf(string $text): string
+    {
+        if (preg_match_all('/\p{Arabic}/u', $text) > mb_strlen($text) / 4) {
+            return 'ar';
+        }
+
+        $english = preg_match_all('/\b(the|and|of|to|for|with|their|its|is|are)\b/iu', $text);
+        $french = preg_match_all('/\b(le|la|les|des|du|et|un|une|pour|dans|aux|est|sont)\b/iu', $text);
+
+        return $english > $french ? 'en' : 'fr';
+    }
+
+    /**
+     * Paragraphes de la présentation ; un long texte d'un seul bloc est coupé toutes les deux ou trois phrases.
+     *
+     * @return array<int, string>
+     */
+    public function paragraphs(): array
+    {
+        $blocks = preg_split('/\R{2,}/u', $this->text('body'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return collect($blocks)->flatMap(function (string $block): array {
+            $paragraphs = [''];
+
+            foreach (mb_strlen($block) > 600 ? preg_split('/(?<=[.!?؟])\s+(?=\p{Lu}|\p{Arabic})/u', $block) : [$block] as $sentence) {
+                $last = array_key_last($paragraphs);
+                mb_strlen($paragraphs[$last]) > 280 ? $paragraphs[] = $sentence : $paragraphs[$last] = trim($paragraphs[$last].' '.$sentence);
+            }
+
+            return $paragraphs;
+        })->map(trim(...))->filter()->values()->all();
+    }
+
     private function scopeName(): string
     {
+        // Une application porte partout le même nom : « Tunivisions Stores », « Tunivisions Academy ».
+        if ($app = Showcases::appOf($this->scope)) {
+            return Showcases::name($app);
+        }
+
         $key = "site.scopes.{$this->scope}.name";
 
         return Lang::has($key) ? (string) __($key) : (string) OrgScopes::label($this->scope);
@@ -121,7 +162,7 @@ class SiteProject extends Model
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
+        return $this->cover_path ? Thumbnail::url($this->cover_path, Thumbnail::BANNER) : null;
     }
 
     /** Logo du périmètre (null s'il n'existe pas). */
@@ -129,7 +170,7 @@ class SiteProject extends Model
     {
         $path = OrgScopes::logos()[$this->scope] ?? null;
 
-        return $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null;
+        return $path && Storage::disk('public')->exists($path) ? Thumbnail::url($path, Thumbnail::BANNER) : null;
     }
 
     /** Lien uniquement en http(s) (évite les schémas dangereux type javascript:). */

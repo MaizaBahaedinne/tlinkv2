@@ -3,9 +3,6 @@
 namespace App\Support;
 
 use App\Models\AcademyCourse;
-use App\Models\FoundationEvent;
-use App\Models\Membership;
-use App\Models\OrgNode;
 use App\Models\ShowcasePage;
 use App\Models\SiteProject;
 use App\Models\StoreProduct;
@@ -25,6 +22,12 @@ final class Showcases
         'messenger' => ['section' => 'messenger', 'name' => 'T.Link Messenger', 'icon' => 'messenger', 'color' => '#0b62d6'],
         'store' => ['section' => 'store', 'name' => 'Tunivisions Stores', 'icon' => 'store', 'color' => '#b45309'],
         'academy' => ['section' => 'academy', 'name' => 'Tunivisions Academy', 'icon' => 'academy', 'color' => '#5b21c9'],
+    ];
+
+    /** Projets de la Fondation qui sont en fait une application : leur fiche sur le site mène à la vitrine de l'application. */
+    private const PROJECT_APPS = [
+        'academy' => 'academy', 'tunivisions-academy' => 'academy',
+        'store' => 'store', 'stores' => 'store', 'tunivisions-store' => 'store', 'tunivisions-stores' => 'store',
     ];
 
     public const DEFAULT_COLOR = '#d00031';
@@ -74,12 +77,60 @@ final class Showcases
     public static function all(): array
     {
         return array_map(fn (array $app): string => $app['name'], self::APPS)
-            + SiteProject::allPages()->mapWithKeys(fn (SiteProject $project): array => [$project->scope => $project->text('name', 'fr')])->all();
+            + SiteProject::allPages()->reject(fn (SiteProject $project): bool => isset(self::PROJECT_APPS[$project->scope]))->mapWithKeys(fn (SiteProject $project): array => [$project->scope => $project->text('name', 'fr')])->all();
     }
 
     public static function isApp(string $key): bool
     {
         return isset(self::APPS[$key]);
+    }
+
+    /** Application que présente ce projet de la Fondation, ou null si le projet n'en est pas une. */
+    public static function appOf(?string $scope): ?string
+    {
+        return self::PROJECT_APPS[$scope] ?? null;
+    }
+
+    /** Adresse publique d'un projet, sans redirection : sa vitrine si elle est publiée, sinon sa fiche sur le site. */
+    public static function projectUrl(string $scope, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        return self::appOf($scope) === null && self::isPublished($scope)
+            ? self::url($scope, $locale)
+            : route('site.projects.show', ['locale' => $locale, 'slug' => $scope]);
+    }
+
+    /** Périmètres dont les actualités, les événements et l'équipe apparaissent sur la page. @return array<int, string> */
+    public static function scopes(string $key): array
+    {
+        $scopes = self::isApp($key) ? array_intersect(array_keys(self::PROJECT_APPS, $key, true), OrgScopes::slugs()) : [$key];
+
+        return array_values(array_unique(array_merge([], ...array_map(OrgScopes::withDescendants(...), array_values($scopes)))));
+    }
+
+    /**
+     * Ce qui manque à la page pour convaincre un visiteur et un moteur de recherche.
+     *
+     * @return array<int, string>
+     */
+    public static function missing(string $key, ?ShowcasePage $record): array
+    {
+        $content = self::localized($key, $record, 'fr');
+
+        return array_keys(array_filter([
+            'accroche' => $content['tagline'] === '',
+            'présentation du projet (100 mots au moins)' => ! self::isApp($key) && str_word_count($content['problem'].' '.$content['action']) < 100,
+            'objectifs' => $content['goals'] === [],
+            'services' => $content['services'] === [],
+            'étapes pour participer' => $content['steps'] === [],
+            'chiffres' => $content['figures'] === [],
+            'questions fréquentes' => $content['faq'] === [],
+            'photo d’accueil' => self::coverUrl($key, $record) === null,
+            'galerie' => ($record->gallery ?? []) === [],
+            'réseaux sociaux' => $content['social'] === [],
+            'logo' => self::logoUrl($key) === null,
+        ]));
     }
 
     public static function name(string $key, ?string $locale = null): string
@@ -237,15 +288,8 @@ final class Showcases
      */
     private static function liveFigures(string $key): array
     {
-        $clubs = fn () => OrgNode::query()->where('kind', 'club')->where('status', 'active');
-
         $counts = match ($key) {
-            'tlink' => [
-                'members' => Membership::query()->where('status', 'approved')->distinct()->count('user_id'),
-                'clubs' => $clubs()->count(),
-                'governorates' => $clubs()->whereNotNull('governorate_id')->distinct()->count('governorate_id'),
-                'events' => FoundationEvent::query()->whereIn('status', ['published', 'completed'])->whereNotNull('starts_at')->count(),
-            ],
+            'tlink' => PublicStats::all(),
             'academy' => [
                 'courses' => AcademyCourse::query()->where('status', 'published')->count(),
                 'lessons' => (int) AcademyCourse::query()->where('status', 'published')->withCount('lessons')->get()->sum('lessons_count'),

@@ -3,8 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\FoundationEvent;
+use App\Models\Setting;
 use App\Models\SiteNews;
+use App\Models\SiteProject;
+use App\Models\User;
+use App\Support\OrgScopes;
+use App\Support\Showcases;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SeoTest extends TestCase
@@ -52,7 +59,8 @@ class SeoTest extends TestCase
         $this->assertContains($news->publicUrl('fr'), $urls);
         $this->assertNotContains($news->publicUrl('en'), $urls);
         $this->assertNotContains($draft->publicUrl('fr'), $urls);
-        $this->assertContains(route('site.events.show', ['locale' => 'en', 'event' => $event->id]), $urls);
+        $this->assertContains(route('site.events.show', ['locale' => 'fr', 'event' => $event->id]), $urls);
+        $this->assertNotContains(route('site.events.show', ['locale' => 'en', 'event' => $event->id]), $urls);
         $this->assertNotContains(route('site.events.show', ['locale' => 'fr', 'event' => $hidden->id]), $urls);
     }
 
@@ -98,6 +106,68 @@ class SeoTest extends TestCase
         $this->assertSame('Tunis', $schema['Event']['location']['name']);
         $this->assertSame('15.00', $schema['Event']['offers']['price']);
         $this->assertCount(3, $schema['BreadcrumbList']['itemListElement']);
+    }
+
+    public function test_an_event_page_has_a_single_reference_address_and_a_readable_description(): void
+    {
+        $event = FoundationEvent::query()->create(['title' => 'Forum', 'description' => 'L\'Académie des jeunes', 'starts_at' => now()->addDays(3), 'status' => 'published']);
+
+        $this->get('/en/evenements/'.$event->id)->assertOk()
+            ->assertSee('<link rel="canonical" href="'.route('site.events.show', ['locale' => 'fr', 'event' => $event->id]).'">', false)
+            ->assertSee('<meta name="description" content="L&#039;Académie des jeunes">', false);
+    }
+
+    public function test_an_application_known_as_a_project_keeps_a_page_that_leads_to_it(): void
+    {
+        Setting::query()->updateOrCreate(['group' => 'org', 'key' => 'scopes_catalog'], ['value' => json_encode(['academy' => 'Academy', 'tunivisions-store' => 'Tunivisions Store', 'tuni-run' => 'Tuni-Run'] + OrgScopes::DEFAULT)]);
+        OrgScopes::flushCache();
+
+        $this->get('/fr/projets/tunivisions-store')->assertOk()->assertSee(Showcases::url('store', 'fr'), false)->assertSee('Découvrir la boutique');
+        $this->get('/fr/projets/tuni-run')->assertOk()->assertSee('<meta name="description" content="Tuni-Run, un projet de la Fondation Tunivisions', false);
+
+        $sitemap = $this->get('/sitemap.xml')->getContent();
+        $this->assertStringContainsString(Showcases::url('store', 'fr').'</loc>', $sitemap);
+        $this->assertStringContainsString('fr/projets/tunivisions-store</loc>', $sitemap);
+        $this->assertSame(1, substr_count($this->get('/llms.txt')->assertSee('## Questions fréquentes')->getContent(), '[Tunivisions Stores]'));
+    }
+
+    public function test_a_project_text_in_another_language_gives_way_to_the_translated_presentation(): void
+    {
+        Setting::query()->updateOrCreate(['group' => 'org', 'key' => 'scopes_catalog'], ['value' => json_encode(['academy' => 'Academy'] + OrgScopes::DEFAULT)]);
+        OrgScopes::flushCache();
+        SiteProject::blank('academy')->fill(['name' => ['fr' => 'Tunivisions Academy'], 'body' => ['fr' => 'The Academy is for the members of the clubs and their leaders.']])->save();
+
+        $this->get('/fr/projets/academy')->assertOk()->assertSee('Découvrir les formations')->assertSee('Pour qui ?')->assertDontSee('The Academy is for');
+        $this->get('/ar/projets/academy')->assertOk()->assertSee('لمن هذا المشروع؟')->assertDontSee('The Academy is for');
+        $this->get('/en/projets/academy')->assertOk()->assertSee('The Academy is for');
+    }
+
+    public function test_the_member_area_stays_out_of_search_engines_but_sign_in_pages_describe_themselves(): void
+    {
+        $this->get('/connexion')->assertOk()->assertSee('<meta name="description"', false)->assertDontSee('content="noindex"', false);
+        $this->get('/inscription')->assertOk()->assertSee('<meta name="description"', false)->assertDontSee('content="noindex"', false);
+        $this->actingAs(User::factory()->create())->get('/agenda')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_changed_pages_are_announced_only_when_a_key_is_configured(): void
+    {
+        Http::fake();
+        $this->news();
+
+        $this->get('/indexnow.txt')->assertNotFound();
+        $this->artisan('seo:indexnow')->assertSuccessful();
+        Http::assertNothingSent();
+
+        config(['services.indexnow.key' => 'cle-de-test-123']);
+        $old = $this->news();
+        $old->timestamps = false;
+        $old->forceFill(['updated_at' => now()->subDays(5)])->save();
+
+        $this->assertSame("cle-de-test-123\n", $this->get('/indexnow.txt')->assertOk()->getContent());
+        $this->artisan('seo:indexnow')->assertSuccessful();
+        Http::assertSent(fn (Request $request): bool => $request['key'] === 'cle-de-test-123'
+            && in_array(SiteNews::query()->oldest('id')->first()->publicUrl('fr'), $request['urlList'], true)
+            && ! in_array($old->publicUrl('fr'), $request['urlList'], true));
     }
 
     public function test_every_page_has_its_own_description_in_every_language(): void

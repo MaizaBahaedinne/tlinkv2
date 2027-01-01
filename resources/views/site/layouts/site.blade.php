@@ -41,8 +41,9 @@
         $isolated => \App\Support\Domains::url('app', route('login', [], false)),
         default => route('login'),
     };
-    $title = trim($__env->yieldContent('title'));
-    $description = trim($__env->yieldContent('description'));
+    // @section('x', valeur) échappe déjà la valeur : sans décodage, une apostrophe s'affiche « &#039; » dans Google.
+    $title = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES);
+    $description = html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES);
     $pageTitle = $title !== '' ? $title.' · '.__('site.name') : __('site.name').' · '.__('site.tagline');
     $metaDescription = $description !== '' ? $description : $site->get('hero_subtitle');
 
@@ -86,7 +87,7 @@
         $seoDefaultLocale = in_array(config('site.default_locale'), $seoLocales, true) ? config('site.default_locale') : $seoLocales[0];
         // Page non traduite : son adresse de référence est celle de la langue dont elle affiche le texte.
         $canonicalUrl = $isSiteRoute ? \App\Support\Seo::localizedUrl(request(), in_array($locale, $seoLocales, true) ? $locale : $seoDefaultLocale) : url()->current();
-        $ogImage = trim($__env->yieldContent('og_image')) ?: asset('hero/hero-main.webp');
+        $ogImage = html_entity_decode(trim($__env->yieldContent('og_image')), ENT_QUOTES) ?: asset('hero/hero-main.webp');
     @endphp
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $seoDescription }}">
@@ -170,7 +171,7 @@
                 </div>
             @endunless
 
-            <div class="grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:py-16 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr] lg:gap-x-12">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:py-16 {{ $isolated ? 'lg:grid-cols-[1fr_auto_auto]' : 'lg:grid-cols-[1fr_auto_auto_auto_auto]' }} lg:gap-x-8">
                 <div class="col-span-2 lg:col-span-1">
                     <picture>
                         <source srcset="{{ asset('logoFondation-white.webp') }}" type="image/webp">
@@ -211,11 +212,25 @@
                     </nav>
                 @endforeach
 
-                <div class="col-span-2 lg:col-span-1">
+                @unless($isolated)
+                    <nav aria-label="{{ __('site.projects.title') }}">
+                        <p class="text-sm text-slate-400">{{ __('site.projects.title') }}</p>
+                        <ul class="site-footer-links mt-2 grid font-semibold text-white">
+                            <li><a href="{{ route('app.showcase') }}"><span>T.Link</span></a></li>
+                            @foreach(\App\Models\SiteProject::publicPages() as $project)
+                                @unless(\App\Support\Showcases::appOf($project->scope))
+                                    <li><a href="{{ \App\Support\Showcases::projectUrl($project->scope) }}"><span>{{ $project->text('name') }}</span></a></li>
+                                @endunless
+                            @endforeach
+                        </ul>
+                    </nav>
+                @endunless
+
+                <div class="col-span-2 sm:col-span-1">
                     <p class="text-sm text-slate-400">{{ __('site.footer.contact') }}</p>
                     <ul class="site-footer-links mt-2 grid font-semibold text-white">
                         @if($email = $site->get('contact_email'))
-                            <li><a href="mailto:{{ $email }}" class="break-all"><span>{{ $email }}</span></a></li>
+                            <li><a href="mailto:{{ $email }}" class="[overflow-wrap:anywhere] lg:whitespace-nowrap"><span>{{ $email }}</span></a></li>
                         @endif
                         @if($phone = $site->get('contact_phone'))
                             <li><a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}"><span dir="ltr">{{ $phone }}</span></a></li>

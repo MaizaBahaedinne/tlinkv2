@@ -1,5 +1,6 @@
 @extends('auth.layout', [
-    'title' => 'Connexion | T.Link',
+    'title' => 'Connexion à T.Link | Fondation Tunivisions',
+    'seoDescription' => 'Connectez-vous à T.Link, la plateforme des membres et des clubs de la Fondation Tunivisions en Tunisie.',
     'heroTitle' => 'Content de te revoir sur T.Link.',
     'heroText' => 'Retrouve ta communauté, tes clubs et toutes les actualités de la Fondation Tunivisions.',
 ])

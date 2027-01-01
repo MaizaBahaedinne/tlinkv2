@@ -1,6 +1,6 @@
 @extends('site.layouts.site')
 
-@section('title', __('site.clubs.title'))
+@section('title', __('site.seo.titles.clubs'))
 @section('description', __('site.seo.clubs'))
 
 @section('content')

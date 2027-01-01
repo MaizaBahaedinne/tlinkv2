@@ -13,6 +13,17 @@ return [
     'all_scopes' => 'Tous',
 
     'seo' => [
+        'titles' => [
+            'about' => 'À propos : mission, vision et équipe',
+            'projects' => 'Nos projets pour la jeunesse en Tunisie',
+            'news' => 'Actualités de la jeunesse et des clubs',
+            'events' => 'Événements, forums et formations en Tunisie',
+            'clubs' => 'Clubs universitaires et lycéens en Tunisie',
+            'contact' => 'Contact et partenariats',
+        ],
+        'home' => 'Organisation de jeunesse en Tunisie : clubs universitaires et lycéens, projets, formations et événements dans les gouvernorats. Trouvez votre club et rejoignez-nous.',
+        'projects' => 'Découvrez les projets de la Fondation Tunivisions pour la jeunesse en Tunisie : leurs objectifs, leurs équipes, leurs événements et comment y participer.',
+        'project' => ':name, un projet de la Fondation Tunivisions en Tunisie : présentation, actualités, événements et équipe.',
         'about' => 'Mission, vision, valeurs et équipe de la Fondation Tunivisions, qui accompagne la jeunesse tunisienne à travers ses clubs, ses projets et ses événements.',
         'clubs' => 'Trouvez un club Tunivisions près de chez vous : carte et annuaire des clubs universitaires et lycéens actifs dans les gouvernorats de Tunisie.',
         'news' => 'Toutes les actualités de la Fondation Tunivisions : partenariats, distinctions, projets et initiatives des jeunes en Tunisie.',
@@ -40,8 +51,8 @@ return [
         'events' => 'Événements',
         'team' => 'Équipe',
         'clubs' => 'Clubs',
-        'store' => 'Stores',
-        'academy' => 'Academy',
+        'store' => 'Tunivisions Stores',
+        'academy' => 'Tunivisions Academy',
         'contact' => 'Contact',
         'join' => 'Rejoindre',
         'members' => 'Espace membre',
@@ -197,6 +208,21 @@ return [
 
     'projects' => [
         'kicker' => 'Nos réalisations',
+        'card' => 'Un projet de la Fondation Tunivisions.',
+        'offer' => 'Ce que vous y trouvez',
+        'how' => 'Comment participer',
+        'contact' => 'Nous écrire',
+        'cta_academy' => 'Découvrir les formations',
+        'cta_store' => 'Découvrir la boutique',
+        // Présentation affichée tant que la fiche n'a pas de texte dans la langue du visiteur.
+        'sections' => [
+            'academy' => [
+                ['title' => 'Pour qui ?', 'text' => 'Lancée en 2020, l’Academy est le programme de formation de la Fondation. Elle s’adresse aux étudiants membres des clubs Tunivisions.'],
+                ['title' => 'Ce qu’on y apprend', 'text' => 'Les compétences relationnelles, le leadership et des savoir-faire pratiques, utiles dans les études, au travail et dans la vie associative.'],
+                ['title' => 'Notre méthode', 'text' => 'Des techniques d’apprentissage actives, pour des formations accessibles et faciles à mettre en pratique.'],
+                ['title' => 'Former ceux qui transmettent', 'text' => 'L’Academy prépare aussi les animateurs, les formateurs et les responsables qui partageront à leur tour leur expérience.'],
+            ],
+        ],
         'title' => 'Nos projets',
         'intro' => 'Les projets portés par la Fondation, avec leurs chiffres clés.',
         'figures' => 'Le projet en chiffres',

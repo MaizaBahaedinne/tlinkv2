@@ -18,6 +18,9 @@ class Seo
     /** Codes de langue attendus par Open Graph. */
     public const OG_LOCALES = ['fr' => 'fr_FR', 'ar' => 'ar_AR', 'en' => 'en_US'];
 
+    /** Année de création de la Fondation, telle que publiée dans « À propos ». */
+    public const FOUNDED = '2016';
+
     /** Filtres de liste : une liste filtrée n'est qu'une vue de la liste complète, qui reste l'adresse de référence. */
     private const FILTERS = ['scope', 'gov', 'q'];
 
@@ -62,12 +65,35 @@ class Seo
             'url' => Domains::url('site'),
             'logo' => ['@type' => 'ImageObject', 'url' => asset('logoFondation.png'), 'width' => 1600, 'height' => 441],
             'description' => Str::limit(Str::squish(strip_tags($site->get('about_body'))), 500),
+            'foundingDate' => self::FOUNDED,
             'areaServed' => ['@type' => 'Country', 'name' => 'Tunisia'],
             'email' => $email,
             'telephone' => $phone,
             'address' => $address !== '' ? ['@type' => 'PostalAddress', 'streetAddress' => $address, 'addressCountry' => 'TN'] : null,
-            'sameAs' => array_values(array_filter(array_map($site->link(...), ['facebook_url', 'instagram_url', 'linkedin_url', 'youtube_url']))),
+            'contactPoint' => $email !== '' ? array_filter(['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => $email, 'telephone' => $phone, 'availableLanguage' => array_keys(config('site.locales'))]) : null,
+            'sameAs' => self::profiles($site),
         ]);
+    }
+
+    /** Pages officielles de la Fondation sur les réseaux sociaux. @return array<int, string> */
+    public static function profiles(SiteSettings $site): array
+    {
+        return array_values(array_filter(array_map($site->link(...), ['facebook_url', 'instagram_url', 'linkedin_url', 'youtube_url'])));
+    }
+
+    /**
+     * Liste de pages, dans l'ordre affiché.
+     *
+     * @param  iterable<string, string>  $items  adresse => nom
+     * @return array<string, mixed>
+     */
+    public static function itemList(iterable $items): array
+    {
+        return [
+            '@type' => 'ItemList',
+            'itemListElement' => collect($items)->map(fn (string $name, string $url): array => ['name' => $name, 'url' => $url])->values()
+                ->map(fn (array $item, int $index): array => ['@type' => 'ListItem', 'position' => $index + 1] + $item)->all(),
+        ];
     }
 
     /**
