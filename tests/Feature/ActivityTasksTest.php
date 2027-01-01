@@ -282,28 +282,29 @@ class ActivityTasksTest extends TestCase
         $this->assertSame('todo', $task->fresh()->status);
     }
 
-    public function test_my_tasks_icon_shows_in_the_navbar_with_a_badge_for_unseen_tasks(): void
+    public function test_the_agenda_icon_shows_a_badge_for_unseen_tasks_and_the_agenda_lists_them(): void
     {
         $activity = $this->freeActivity();
 
         // Sans tâche confiée : l'icône est là, sans pastille.
-        $this->actingAs($this->member)->get('/feed')->assertOk()->assertSee('title="Mes tâches"', false)->assertDontSee('data-tasks-badge', false);
+        $this->actingAs($this->member)->get('/feed')->assertOk()->assertSee('title="Agenda"', false)->assertDontSee('data-tasks-badge', false);
 
         $this->actingAs($this->president)->post($this->tasksUrl($activity), ['label' => 'Imprimer les badges', 'team' => 'event', 'assignee_ids' => [$this->member->id, $this->president->id]])->assertSessionHasNoErrors();
         $this->actingAs($this->president)->post($this->tasksUrl($activity), ['label' => 'Inviter les partenaires', 'team' => 'sponsoring', 'assignee_ids' => [$this->member->id]])->assertSessionHasNoErrors();
 
         // Le membre voit 2 tâches non vues ; le président, qui se l'est donnée lui-même, n'a pas de pastille.
-        $this->actingAs($this->member)->get('/feed')->assertOk()->assertSee('title="Mes tâches"', false)->assertSee('2 tâche(s) non vue(s)');
-        $this->actingAs($this->president)->get('/feed')->assertOk()->assertSee('title="Mes tâches"', false)->assertDontSee('data-tasks-badge', false);
+        $this->actingAs($this->member)->get('/feed')->assertOk()->assertSee('title="Agenda"', false)->assertSee('2 tâche(s) non vue(s)');
+        $this->actingAs($this->president)->get('/feed')->assertOk()->assertSee('title="Agenda"', false)->assertDontSee('data-tasks-badge', false);
 
         $notification = AppNotification::query()->where('user_id', $this->member->id)->where('type', 'activity.task.assigned')->firstOrFail();
-        $this->assertSame('/mes-taches', $notification->data['url']);
+        $this->assertSame('/agenda#tache-'.$notification->data['task_id'], $notification->data['url']);
+        $this->get('/mes-taches')->assertRedirect(route('agenda.index').'#taches');
 
-        // Ouvrir Mes tâches : les tâches apparaissent comme nouvelles, puis la pastille et les notifications disparaissent.
-        $this->actingAs($this->member)->get('/mes-taches')->assertOk()->assertSee('Imprimer les badges')->assertSee('Inviter les partenaires')->assertSee('Nouvelle')->assertSee('Avec '.$this->president->name);
+        // Ouvrir l'agenda : les tâches apparaissent comme nouvelles, puis la pastille et les notifications disparaissent.
+        $this->actingAs($this->member)->get('/agenda')->assertOk()->assertSee('Imprimer les badges')->assertSee('Inviter les partenaires')->assertSee('Nouvelle')->assertSee('Avec '.$this->president->name);
         $this->assertSame(0, AppNotification::query()->where('user_id', $this->member->id)->where('type', 'activity.task.assigned')->whereNull('read_at')->count());
-        $this->actingAs($this->member)->get('/feed')->assertOk()->assertSee('title="Mes tâches"', false)->assertDontSee('data-tasks-badge', false);
-        $this->actingAs($this->member)->get('/mes-taches')->assertOk()->assertDontSee('Nouvelle');
+        $this->actingAs($this->member)->get('/feed')->assertOk()->assertSee('title="Agenda"', false)->assertDontSee('data-tasks-badge', false);
+        $this->actingAs($this->member)->get('/agenda')->assertOk()->assertDontSee('Nouvelle');
 
         // Une nouvelle tâche confiée remet la pastille à 1.
         $this->actingAs($this->president)->post($this->tasksUrl($activity), ['label' => 'Remercier les intervenants', 'team' => 'hr', 'assignee_ids' => [$this->member->id]]);
@@ -311,6 +312,6 @@ class ActivityTasksTest extends TestCase
 
         // Les tâches des autres ne sont pas listées.
         $other = User::factory()->create();
-        $this->actingAs($other)->get('/mes-taches')->assertOk()->assertDontSee('Imprimer les badges')->assertSee('Aucune tâche ne t’est confiée');
+        $this->actingAs($other)->get('/agenda')->assertOk()->assertDontSee('Imprimer les badges')->assertSee('Aucune tâche ne t’est confiée');
     }
 }

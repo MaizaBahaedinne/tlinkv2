@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-center justify-between gap-x-5">
         <h2 id="todo-title" class="font-display text-lg font-semibold text-slate-900"><i class="fa-solid fa-list-check mr-2 text-slate-400" aria-hidden="true"></i>À traiter</h2>
         <p class="flex gap-5">
-            <a href="{{ route('tasks.mine') }}" class="{{ $link }}">{{ $todo['task_count'] > $todo['tasks']->count() ? 'Voir les '.$todo['task_count'].' tâches' : 'Mes tâches' }}</a>
+            <a href="{{ \App\Support\Challenges\MyTasks::url() }}" class="{{ $link }}">{{ $todo['task_count'] > $todo['tasks']->count() ? 'Voir les '.$todo['task_count'].' tâches' : 'Mes tâches' }}</a>
             <a href="{{ route('agenda.index') }}" class="{{ $link }}">Agenda</a>
         </p>
     </div>
@@ -31,7 +31,7 @@
                 <li class="relative flex items-center gap-3 py-3">
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {{ $task->isLate() ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700' }}" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></span>
                     <div class="min-w-0 flex-1">
-                        <a href="{{ route('tasks.mine') }}" class="text-sm font-semibold text-slate-900 after:absolute after:inset-0 hover:underline">{{ $task->label }}</a>
+                        <a href="{{ \App\Support\Challenges\MyTasks::url($task) }}" class="text-sm font-semibold text-slate-900 after:absolute after:inset-0 hover:underline">{{ $task->label }}</a>
                         <p class="text-xs text-slate-500">{{ $task->due_at ? 'Pour le '.$task->due_at->translatedFormat('j F Y') : 'Sans échéance' }}@if($task->activity) · {{ $task->activity->title }}@endif</p>
                     </div>
                     <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $task->isLate() ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700' }}">{{ $task->isLate() ? 'En retard' : $task->statusLabel() }}</span>

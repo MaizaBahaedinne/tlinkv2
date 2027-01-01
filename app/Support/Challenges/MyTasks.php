@@ -5,11 +5,18 @@ namespace App\Support\Challenges;
 use App\Models\ActivityTask;
 use App\Models\AppNotification;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** « Mes tâches » : tâches d'activité confiées à un membre, avec pastille des affectations non vues. */
 class MyTasks
 {
+    /** Adresse de la liste dans l'agenda, ou d'une tâche précise. */
+    public static function url(?ActivityTask $task = null, bool $absolute = true): string
+    {
+        return route('agenda.index', [], $absolute).($task === null ? '#taches' : '#tache-'.$task->id);
+    }
+
     /** @return array{total: int, unseen: int} */
     public static function counts(User $user): array
     {
@@ -27,7 +34,7 @@ class MyTasks
         AppNotification::query()->where('user_id', $user->id)->where('type', 'activity.task.assigned')->whereNull('read_at')->update(['read_at' => now()]);
     }
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, ActivityTask> */
+    /** @return Collection<int, ActivityTask> */
     public static function for(User $user)
     {
         return ActivityTask::query()

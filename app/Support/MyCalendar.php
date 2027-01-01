@@ -14,6 +14,7 @@ use App\Models\Meeting;
 use App\Models\User;
 use App\Support\Academy\AcademyAccess;
 use App\Support\Challenges\Challenges;
+use App\Support\Challenges\MyTasks;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -136,7 +137,7 @@ final class MyCalendar
             ->whereBetween('due_at', [$from->toDateString(), $to->toDateString()])
             ->with('activity:id,title')
             ->get()
-            ->map(fn (ActivityTask $task): array => self::entry('task', $task->label, $task->activity?->title ? 'Activité : '.$task->activity->title : $task->teamLabel(), $task->due_at->copy()->startOfDay(), null, true, route('tasks.mine'), match (true) {
+            ->map(fn (ActivityTask $task): array => self::entry('task', $task->label, $task->activity?->title ? 'Activité : '.$task->activity->title : $task->teamLabel(), $task->due_at->copy()->startOfDay(), null, true, MyTasks::url($task), match (true) {
                 $task->isDone() => 'done',
                 $task->isLate() => 'late',
                 default => null,

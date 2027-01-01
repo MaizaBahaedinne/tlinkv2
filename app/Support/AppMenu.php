@@ -21,7 +21,7 @@ final class AppMenu
     }
 
     /**
-     * Espaces qui ne sont pas déjà dans la barre du haut (Accueil, Activités, Mon bureau, Mes tâches, Mentorat).
+     * Espaces qui ne sont pas déjà dans la barre du haut (Accueil, Activités, Mon bureau, Agenda, Mentorat).
      *
      * @return array<int, array{key: string, label: string, href: string, icon: string, tone: string, badge: int, logo: string|null}>
      */

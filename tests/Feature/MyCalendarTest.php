@@ -126,7 +126,7 @@ class MyCalendarTest extends TestCase
         $this->assertSame('done', $entries['Imprimer les badges']['state']);
         $this->assertSame(2, $calendar['counts']['task']);
         $this->assertArrayHasKey('2026-11-12', $calendar['agenda']);
-        $this->assertSame(route('tasks.mine'), $entries['Réserver la salle']['url']);
+        $this->assertStringContainsString('/agenda#tache-', $entries['Réserver la salle']['url']);
     }
 
     public function test_academy_sessions_only_show_for_enrolled_courses(): void

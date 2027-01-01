@@ -32,7 +32,7 @@ final class Welcome
         $unseen = MyTasks::counts($user)['unseen'];
 
         if ($unseen > 0) {
-            return self::action($unseen > 1 ? "{$unseen} nouvelles tâches t’attendent." : 'Une nouvelle tâche t’attend.', 'Voir mes tâches', route('tasks.mine'));
+            return self::action($unseen > 1 ? "{$unseen} nouvelles tâches t’attendent." : 'Une nouvelle tâche t’attend.', 'Voir mes tâches', MyTasks::url());
         }
 
         $registered = collect($upcoming)->firstWhere('state', 'registered');

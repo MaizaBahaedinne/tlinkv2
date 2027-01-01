@@ -157,7 +157,7 @@ class MyOfficeTest extends TestCase
         $this->actingAs($member)->get('/mon-bureau')->assertOk()
             ->assertSeeInOrder(['À traiter', 'Prochain bureau', 'Réponse attendue', 'Tâche en retard', 'En retard', 'Tâche à venir', 'Tâche sans date'])
             ->assertDontSee('Tâche terminée')->assertDontSee('Réunion déclinée')->assertDontSee('Réunion suivante')
-            ->assertSee(route('tasks.mine'), false)->assertSee(route('agenda.index'), false);
+            ->assertSee(route('agenda.index').'#taches', false)->assertSee(route('agenda.index'), false);
 
         $this->actingAs(User::factory()->create())->get('/mon-bureau')->assertOk()->assertSee('Rien à traiter pour le moment.');
     }

@@ -30,7 +30,6 @@ use App\Http\Controllers\MentoringController;
 use App\Http\Controllers\MessengerController;
 use App\Http\Controllers\MyMeetingsController;
 use App\Http\Controllers\MyOfficeController;
-use App\Http\Controllers\MyTasksController;
 use App\Http\Controllers\NotificationPageController;
 use App\Http\Controllers\OrgChartController;
 use App\Http\Controllers\PositionJoinController;
@@ -400,7 +399,8 @@ Route::middleware('auth')->group(function (): void {
     });
 
     // Recherche de la barre de navigation : page de résultats + suggestions (JSON).
-    Route::get('/mes-taches', [MyTasksController::class, 'index'])->name('tasks.mine');
+    // « Mes tâches » fait partie de l'agenda ; l'ancienne adresse reste valable (notifications déjà envoyées).
+    Route::get('/mes-taches', fn () => redirect()->to(route('agenda.index').'#taches'))->name('tasks.mine');
 
     // Accès aux réseaux sociaux des entités : suivi des demandes, charte d'usage à signer, mots de passe.
     Route::get('/mes-acces-reseaux', [MarketingAccessController::class, 'index'])->name('marketing-access.index');

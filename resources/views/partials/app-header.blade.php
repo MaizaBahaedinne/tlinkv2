@@ -27,7 +27,7 @@
         ['key' => 'home', 'label' => 'Accueil', 'href' => route('home'), 'icon' => 'fa-solid fa-house', 'active' => request()->routeIs('home')],
         ($challengesEnabled ?? false) ? ['key' => 'challenges', 'label' => 'Activités', 'href' => route('challenges.index'), 'icon' => 'fa-solid fa-trophy', 'active' => request()->routeIs('challenges.*', 'activities.*')] : null,
         ($hasOffice ?? false) ? ['key' => 'office', 'label' => \App\Support\AppMenu::officeLabel($me), 'href' => route('office.index'), 'icon' => 'fa-solid fa-briefcase', 'active' => request()->routeIs('office.*')] : null,
-        ['key' => 'tasks', 'label' => 'Mes tâches', 'href' => route('tasks.mine'), 'icon' => 'fa-solid fa-clipboard-check', 'active' => request()->routeIs('tasks.mine'), 'badge' => (int) ($myTasksUnseen ?? 0), 'badgeLabel' => 'tâche(s) non vue(s)', 'badgeAttr' => 'data-tasks-badge', 'badgeTone' => 'bg-amber-400 text-slate-900'],
+        ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('agenda.index'), 'icon' => 'fa-solid fa-calendar-days', 'active' => request()->routeIs('agenda.*'), 'badge' => (int) ($myTasksUnseen ?? 0), 'badgeLabel' => 'tâche(s) non vue(s)', 'badgeAttr' => 'data-tasks-badge', 'badgeTone' => 'bg-amber-400 text-slate-900'],
         ($mentoringEnabled ?? false) ? ['key' => 'mentoring', 'label' => 'Mentorat', 'href' => route('mentoring.index'), 'icon' => 'fa-solid fa-life-ring', 'active' => request()->routeIs('mentoring.*')] : null,
         ['key' => 'clubs', 'label' => 'Clubs', 'href' => route('club.index'), 'icon' => 'fa-solid fa-people-roof', 'active' => request()->routeIs('club.*')],
         \App\Support\Domains::reachableFrom($section, 'academy') ? ['key' => 'academy', 'label' => 'Academy', 'href' => route('academy.index'), 'icon' => 'fa-solid fa-graduation-cap', 'active' => request()->routeIs('academy.*')] : null,
@@ -38,8 +38,8 @@
     ]));
 
     // Pastilles : rouge pour les messages et notifications, ambre pour les tâches, gris pour le panier.
-    // Barre principale : Accueil, Activités, Mon bureau, Mes tâches et Mentorat ; le reste (Clubs, Academy, Boutique, administration…) va dans « Plus ».
-    $essentialKeys = ['home', 'challenges', 'office', 'tasks', 'mentoring'];
+    // Barre principale : Accueil, Activités, Mon bureau, Agenda et Mentorat ; le reste (Clubs, Academy, Boutique, administration…) va dans « Plus ».
+    $essentialKeys = ['home', 'challenges', 'office', 'agenda', 'mentoring'];
     $navItems = array_values(array_filter($allNav, fn (array $item): bool => in_array($item['key'], $essentialKeys, true)));
     $moreItems = array_values(array_filter($allNav, fn (array $item): bool => ! in_array($item['key'], $essentialKeys, true)));
     // Téléphone : quatre rubriques et « Plus », pas davantage ; les suivantes passent dans « Plus ».

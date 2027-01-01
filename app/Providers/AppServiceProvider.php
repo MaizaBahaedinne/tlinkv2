@@ -194,7 +194,7 @@ class AppServiceProvider extends ServiceProvider
             // Défis et activités des clubs : entrée de la navigation (module actif).
             $view->with('challengesEnabled', $user !== null && Challenges::enabled());
 
-            // Mes tâches : icône toujours présente, pastille pour les affectations non vues.
+            // Agenda : icône toujours présente, pastille pour les affectations non vues.
             $myTasks = ($user !== null && Schema::hasTable('activity_task_assignees')) ? MyTasks::counts($user) : ['total' => 0, 'unseen' => 0];
             $view->with('myTasksTotal', $myTasks['total']);
             $view->with('myTasksUnseen', $myTasks['unseen']);

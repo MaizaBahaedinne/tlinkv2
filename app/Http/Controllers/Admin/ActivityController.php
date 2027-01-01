@@ -9,15 +9,19 @@ use App\Models\AppNotification;
 use App\Models\Challenge;
 use App\Models\ClubActivity;
 use App\Models\OrgNode;
+use App\Models\User;
 use App\Support\Challenges\ActivityAccess;
 use App\Support\Challenges\ActivityRegistrationQuestions;
 use App\Support\Challenges\Challenges;
 use App\Support\Challenges\ChallengeScoring;
+use App\Support\Challenges\MyTasks;
 use App\Support\OrgAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -273,10 +277,10 @@ class ActivityController extends AdminController
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, \App\Models\User>  $users
+     * @param  Collection<int, User>  $users
      * @return array<int, array{id: int, name: string, role: string}>
      */
-    private function people(\Illuminate\Support\Collection $users): array
+    private function people(Collection $users): array
     {
         return $users->map(fn ($user): array => ['id' => (int) $user->id, 'name' => $user->name, 'role' => (string) $user->report_role])->values()->all();
     }
@@ -340,7 +344,7 @@ class ActivityController extends AdminController
                 'type' => 'activity.committee',
                 'title' => 'Vous êtes au comité d’organisation',
                 'body' => 'Vous faites partie du comité d’organisation de « '.$activity->title.' » ('.ActivityCommitteeMember::ROLES[$committee[$userId]].').',
-                'data' => ['activity_id' => $activity->id, 'url' => route('tasks.mine', [], false)],
+                'data' => ['activity_id' => $activity->id, 'url' => MyTasks::url(absolute: false)],
             ]);
         }
 
@@ -431,7 +435,7 @@ class ActivityController extends AdminController
                 throw ValidationException::withMessages(['in_theme' => $inTheme ? 'Ce défi n’a pas de barème pour la thématique.' : 'Ce défi n’a pas de barème pour les activités hors thématique : elles n’y sont pas acceptées.']);
             }
 
-            $starts = \Illuminate\Support\Carbon::parse($data['starts_at']);
+            $starts = Carbon::parse($data['starts_at']);
 
             if ($starts->lt($challenge->starts_at->copy()->startOfDay()) || $starts->gt($challenge->ends_at)) {
                 throw ValidationException::withMessages(['starts_at' => 'L’activité doit commencer pendant le défi (du '.$challenge->starts_at->format('d/m/Y').' au '.$challenge->ends_at->format('d/m/Y').').']);

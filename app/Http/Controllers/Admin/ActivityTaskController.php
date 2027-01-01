@@ -8,6 +8,7 @@ use App\Models\ClubActivity;
 use App\Models\User;
 use App\Support\Challenges\ActivityAccess;
 use App\Support\Challenges\ActivityTaskTemplates;
+use App\Support\Challenges\MyTasks;
 use App\Support\Plural;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -210,12 +211,12 @@ class ActivityTaskController extends AdminController
                 'type' => 'activity.task.assigned',
                 'title' => 'Une tâche vous est confiée',
                 'body' => "« {$task->label} » — activité « {$activity->title} »".($task->due_at ? ', à rendre pour le '.$task->due_at->format('d/m/Y') : '').'.',
-                'data' => ['activity_id' => $activity->id, 'task_id' => $task->id, 'url' => route('tasks.mine', [], false)],
+                'data' => ['activity_id' => $activity->id, 'task_id' => $task->id, 'url' => MyTasks::url($task, false)],
             ]);
         }
     }
 
-    /** Les nouvelles affectations sont « non vues » (pastille de Mes tâches) ; celles que l'on se donne soi-même sont vues d'emblée. */
+    /** Les nouvelles affectations sont « non vues » (pastille de l'agenda) ; celles que l'on se donne soi-même sont vues d'emblée. */
     private function syncAssignees(Request $request, ActivityTask $task, array $ids): void
     {
         $task->assignees()->sync($ids);
