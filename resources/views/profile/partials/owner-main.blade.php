@@ -97,7 +97,7 @@
 
             <section class="{{ $card }}">
                 <div class="flex items-center justify-between gap-3">
-                    <h2 class="font-display text-lg font-semibold text-slate-900">Competence</h2>
+                    <h2 class="font-display text-lg font-semibold text-slate-900">Compétences</h2>
                     <button type="button" class="{{ $editBtn }}" onclick="openProfileModal('modal-skills')"><i class="fa-solid fa-pen text-[10px]"></i> Modifier</button>
                 </div>
                 <div class="mt-3 flex flex-wrap gap-2">

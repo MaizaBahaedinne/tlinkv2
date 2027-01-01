@@ -24,6 +24,8 @@
     </script>
 </head>
 <body class="app-full">
+    <a href="#contenu" class="sr-only z-[110] rounded-xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+       onclick="var main = document.querySelector('main'); if (main) { event.preventDefault(); main.tabIndex = -1; main.focus(); }">Aller au contenu</a>
     @include('partials.google-tag-noscript')
     @if (session('status'))
         {{-- Notification discrète en bas à gauche, façon Facebook : fond sombre, icône, fermeture auto après quelques secondes. --}}

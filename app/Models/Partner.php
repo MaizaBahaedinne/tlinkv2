@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Thumbnail;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Partenaire de la Fondation, affiché (logo + lien) sur le site vitrine.
@@ -16,7 +16,7 @@ class Partner extends Model
 
     public function logoUrl(): string
     {
-        return Storage::disk('public')->url($this->logo_path);
+        return Thumbnail::url($this->logo_path, Thumbnail::LOGO);
     }
 
     /** Lien uniquement en http(s) (évite les schémas dangereux type javascript:). */

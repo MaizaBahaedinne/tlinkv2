@@ -87,17 +87,10 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="pages.length > 1" class="flex justify-center gap-1.5 pb-3">
-      <button
-        v-for="(_, dot) in pages"
-        :key="dot"
-        type="button"
-        class="h-1.5 rounded-full transition-all"
-        :class="dot === activeDot ? 'w-6 bg-tlink-blue' : 'w-3 bg-slate-300 hover:bg-slate-400'"
-        :aria-label="`Partenaires, page ${dot + 1}`"
-        :aria-current="dot === activeDot ? 'true' : undefined"
-        @click="go(dot)"
-      ></button>
+    <div v-if="pages.length > 1" class="flex items-center justify-center gap-2 pb-3 text-xs font-semibold text-slate-600">
+      <button type="button" class="grid h-11 w-11 place-items-center rounded-full text-sm hover:bg-slate-100" aria-label="Partenaires précédents" @click="go((activeDot + pages.length - 1) % pages.length)"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+      <span class="min-w-12 text-center tabular-nums">{{ activeDot + 1 }} / {{ pages.length }}</span>
+      <button type="button" class="grid h-11 w-11 place-items-center rounded-full text-sm hover:bg-slate-100" aria-label="Partenaires suivants" @click="go((activeDot + 1) % pages.length)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </div>
   </section>
 </template>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Thumbnail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -39,7 +40,7 @@ class OrgPerson extends Model
     {
         $path = $this->user_id ? $this->user?->profile?->photo_path : $this->photo_path;
 
-        return $path ? '/storage/'.ltrim($path, '/') : null;
+        return $path ? '/storage/'.ltrim(Thumbnail::publicPath($path, Thumbnail::AVATAR), '/') : null;
     }
 
     /** Une personne liee a un compte est ce compte : nom, e-mail, telephone et photo sont lus a la source. */

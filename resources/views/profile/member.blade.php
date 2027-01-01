@@ -69,7 +69,7 @@
             <aside class="space-y-4 lg:col-span-4">
                 @if($skillKeywords->isNotEmpty())
                     <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
-                        <h2 class="font-display text-lg font-semibold text-slate-900">Competence</h2>
+                        <h2 class="font-display text-lg font-semibold text-slate-900">Compétences</h2>
                         <div class="mt-3 flex flex-wrap gap-2">
                             @foreach($skillKeywords as $skill)
                                 <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">{{ $skill }}</span>

@@ -288,7 +288,10 @@ async function publish() {
 
 <template>
   <section class="card px-3 py-3" aria-label="Stories">
-    <ul class="flex gap-3 overflow-x-auto pb-1">
+    <button v-if="groups.length === 0" type="button" class="flex min-h-11 w-full items-center gap-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:text-tlink-blue" @click="openAdd">
+      <span class="grid h-9 w-9 place-items-center rounded-full bg-rose-50 text-tlink-blue" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>Ajouter une story
+    </button>
+    <ul v-else class="flex gap-3 overflow-x-auto pb-1">
       <li class="shrink-0">
         <div class="relative flex w-16 flex-col items-center gap-1">
           <button

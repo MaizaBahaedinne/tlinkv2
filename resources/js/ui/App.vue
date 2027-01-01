@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import PartnersCarousel from './PartnersCarousel.vue';
+import PostText from './PostText.vue';
 import PendingMemberships from './PendingMemberships.vue';
 import StoriesBar from './StoriesBar.vue';
 import UpcomingActivities from './UpcomingActivities.vue';
@@ -15,7 +16,7 @@ type FeedPost = {
   can_manage: boolean;
   published_at: string | null;
   author?: { id: number; name: string; headline?: string | null; avatar_url?: string | null; verified?: boolean };
-  attachments: Array<{ url: string; mime_type: string; kind: 'image' | 'video' }>;
+  attachments: Array<{ url: string; srcset?: string | null; mime_type: string; kind: 'image' | 'video' }>;
   counts: { comments: number; reactions: number; shares: number; views: number };
   reactions: Record<string, number>;
   my_reaction?: string | null;
@@ -47,6 +48,7 @@ type RootData = {
     user?: { id: number; name: string; email: string; avatar_url?: string | null };
   };
   feed: FeedPost[];
+  feedHasMore?: boolean;
   composer: {
     can_publish_public: boolean;
     allowed_visibilities: string[];
@@ -96,7 +98,52 @@ const uploadState = reactive({
 });
 
 const posts = ref<FeedPost[]>(data.feed.map((post) => ({ ...post })));
-const latestPosts = computed(() => posts.value.slice(0, 20));
+
+// ---- Suite du fil : les publications plus anciennes se chargent à l'approche du bas de page. ----
+const hasMore = ref(Boolean(data.feedHasMore));
+const loadingMore = ref(false);
+const loadFailed = ref(false);
+const feedEnd = ref<HTMLElement | null>(null);
+let endObserver: IntersectionObserver | null = null;
+
+async function loadMore() {
+  const last = posts.value.at(-1);
+  if (!last || loadingMore.value || !hasMore.value) return;
+  loadingMore.value = true;
+  loadFailed.value = false;
+  try {
+    const json = await call('GET', `/feed/posts/${last.id}/precedentes`);
+    const known = new Set(posts.value.map((post) => post.id));
+    posts.value.push(...(json.posts as FeedPost[]).filter((post) => !known.has(post.id)));
+    hasMore.value = Boolean(json.has_more);
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loadingMore.value = false;
+  }
+  // La zone de fin peut être restée visible : l'observateur ne se redéclenche que si on la lui redonne.
+  if (!loadFailed.value && feedEnd.value) {
+    endObserver?.unobserve(feedEnd.value);
+    endObserver?.observe(feedEnd.value);
+  }
+}
+
+// ---- Photo en entier ----
+const lightbox = ref<HTMLDialogElement | null>(null);
+const photo = ref<{ url: string; alt: string } | null>(null);
+
+function openPhoto(url: string, alt: string) {
+  photo.value = { url, alt };
+  lightbox.value?.showModal();
+}
+
+function photoAlt(post: FeedPost): string {
+  return `Photo publiée par ${post.author?.name ?? 'un membre'}`;
+}
+
+function revealImage(event: Event) {
+  (event.target as HTMLElement).classList.remove('is-loading');
+}
 
 // ---- Actions en temps réel : aucune page n'est rechargée, l'écran suit la réponse du serveur. ----
 const toast = ref<string | null>(null);
@@ -182,14 +229,25 @@ function share(post: FeedPost) {
 }
 
 const reactingTo = ref<number | null>(null);
+const reacted = ref<number | null>(null);
 
 function chooseReaction(post: FeedPost, type: string) {
   reactingTo.value = null;
+  reacted.value = post.id;
   react(post, type);
+}
+
+function focusComposer() {
+  document.getElementById('composer')?.focus();
 }
 
 function focusComment(post: FeedPost) {
   document.getElementById(`comment-${post.id}`)?.focus();
+}
+
+function countersOf(post: FeedPost): string[] {
+  const all: Array<[number, string]> = [[post.counts.reactions, 'réaction'], [post.counts.comments, 'commentaire'], [post.counts.shares, 'partage'], [post.counts.views, 'vue']];
+  return all.filter(([count]) => count > 0).map(([count, word]) => plural(count, word));
 }
 
 function plural(count: number, word: string): string {
@@ -373,6 +431,10 @@ function closeMenuOnEscape(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+  if ('IntersectionObserver' in window && feedEnd.value) {
+    endObserver = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) void loadMore(); }, { rootMargin: '600px' });
+    endObserver.observe(feedEnd.value);
+  }
   document.addEventListener('click', closeMenuOutside);
   document.addEventListener('keydown', closeMenuOnEscape);
   document.addEventListener('visibilitychange', onVisible);
@@ -383,6 +445,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   viewObserver?.disconnect();
+  endObserver?.disconnect();
   document.removeEventListener('click', closeMenuOutside);
   document.removeEventListener('keydown', closeMenuOnEscape);
   document.removeEventListener('visibilitychange', onVisible);
@@ -415,6 +478,10 @@ function iconForReaction(type: string): string {
   return 'fa-star';
 }
 
+function titleOf(choices: Array<{ value: string; title: string }>, value: string): string {
+  return choices.find((item) => item.value === value)?.title ?? value;
+}
+
 function iconForVisibility(value: string): string {
   return allVisibilityChoices.find((item) => item.value === value)?.icon ?? 'fa-user-group';
 }
@@ -433,6 +500,17 @@ function authorInitials(name?: string): string {
     .toUpperCase();
 }
 
+const relative = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
+
+function timeAgo(value: string | null): string {
+  if (!value) return 'Brouillon';
+  const seconds = Math.min(0, (Date.parse(value) - Date.now()) / 1000);
+  if (seconds > -60) return 'à l’instant';
+  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  const [unit, size] = units.find(([, length]) => seconds <= -length) ?? ['minute', 60];
+  return relative.format(Math.round(seconds / size), unit);
+}
+
 function formatPublishedAt(value: string | null): string {
   if (!value) return 'Brouillon';
   return new Date(value).toLocaleString('fr-FR', {
@@ -444,27 +522,18 @@ function formatPublishedAt(value: string | null): string {
   });
 }
 
-function formatCommentAt(value: string | null): string {
-  if (!value) return 'A l\'instant';
-  return new Date(value).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
   form.visibility = visibilityChoices.value[0]?.value ?? 'authenticated';
 }
 </script>
 
 <template>
-  <div class="bg-tlink-sand pb-12 text-slate-800">
-    <main class="app-container mt-6">
+  <div class="flow-root pb-12 text-slate-800">
+    <main id="contenu" class="app-container mt-6" tabindex="-1">
+      <h1 class="sr-only">Fil d’actualité T.Link</h1>
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <aside class="hidden lg:col-span-3 lg:block">
-          <div class="sticky top-24 space-y-4">
+          <div class="sticky top-[5.25rem] space-y-4">
             <nav class="card p-4" aria-label="Menu">
               <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Menu</p>
               <ul class="space-y-1 text-sm">
@@ -544,6 +613,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
               name="content"
               rows="2"
               class="min-h-[4.5rem] w-full flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-tlink-blue focus:bg-white"
+              aria-label="Écrire une publication"
               placeholder="Partage une actualité de ton club, projet ou événement…"
               required
             ></textarea>
@@ -623,8 +693,8 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
               </div>
             </div>
           </div>
-            <button class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tlink-cyan text-white shadow-soft hover:bg-tlink-blue-700 disabled:opacity-60" type="submit" title="Publier" aria-label="Publier" :disabled="publishing">
-              <i class="fa-solid" :class="publishing ? 'fa-spinner fa-spin' : 'fa-paper-plane'" aria-hidden="true"></i>
+            <button class="btn-primary shrink-0" type="submit" :disabled="publishing || !form.content.trim()" :aria-busy="publishing">
+              <i v-if="publishing" class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>{{ publishing ? 'Envoi…' : 'Publier' }}
             </button>
           </div>
         </form>
@@ -634,8 +704,8 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
           {{ incoming.length }} nouvelle{{ incoming.length > 1 ? 's' : '' }} publication{{ incoming.length > 1 ? 's' : '' }}
         </button>
 
-        <template v-for="(post, postIndex) in latestPosts" :key="post.id">
-        <article v-track-view class="card p-4" :data-post="post.id">
+        <template v-for="(post, postIndex) in posts" :key="post.id">
+        <article v-track-view class="card feed-card p-4" :style="{ animationDelay: `${Math.min(postIndex % 12, 4) * 60}ms` }" :data-post="post.id">
           <div class="mb-3 flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
               <img
@@ -659,19 +729,19 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                 </p>
                 <p class="text-xs text-slate-500">{{ post.author?.headline || 'Membre Tunivisions' }}</p>
                 <p class="mt-0.5 text-xs text-slate-400">
-                  <i class="fa-regular fa-clock mr-1"></i>{{ formatPublishedAt(post.published_at) }}
+                  <time :datetime="post.published_at ?? undefined" :title="formatPublishedAt(post.published_at)">{{ timeAgo(post.published_at) }}</time>
                 </p>
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs text-slate-600" :title="post.visibility">
-                <i class="fa-solid" :class="iconForVisibility(post.visibility)"></i>
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs text-slate-600" role="img" :title="titleOf(allVisibilityChoices, post.visibility)" :aria-label="`Visibilité : ${titleOf(allVisibilityChoices, post.visibility)}`">
+                <i class="fa-solid" :class="iconForVisibility(post.visibility)" aria-hidden="true"></i>
               </span>
-              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-rose-50 text-xs text-tlink-blue" :title="post.sentiment">
-                <i class="fa-regular" :class="iconForSentiment(post.sentiment)"></i>
+              <span v-if="post.sentiment !== 'neutral'" class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-rose-50 text-xs text-tlink-blue" role="img" :title="titleOf(sentimentChoices, post.sentiment)" :aria-label="`Ton : ${titleOf(sentimentChoices, post.sentiment)}`">
+                <i class="fa-regular" :class="iconForSentiment(post.sentiment)" aria-hidden="true"></i>
               </span>
               <details v-if="post.can_manage" class="relative">
-                <summary class="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full border border-slate-300 text-xs text-slate-600 hover:bg-slate-50" title="Gérer la publication" aria-label="Gérer la publication">
+                <summary class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-slate-300 text-xs text-slate-600 hover:bg-slate-50" title="Gérer la publication" aria-label="Gérer la publication">
                   <i class="fa-solid fa-ellipsis"></i>
                 </summary>
                 <div class="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-soft">
@@ -709,20 +779,28 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
               </details>
             </div>
           </div>
-          <p class="whitespace-pre-line text-sm leading-6 text-slate-700">{{ post.content }}</p>
+          <PostText :text="post.content" />
 
           <div v-if="post.attachments.length" class="mt-3 grid gap-2">
             <template v-for="(attachment, idx) in post.attachments" :key="idx">
-              <img
-                v-if="attachment.kind === 'image'"
-                :src="attachment.url"
-                alt="media"
-                class="max-h-96 w-full rounded-xl border border-slate-200 object-cover"
-                loading="lazy"
-              />
+              <button v-if="attachment.kind === 'image'" type="button" class="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100" :aria-label="`${photoAlt(post)} : voir en entier`" @click="openPhoto(attachment.url, photoAlt(post))">
+                <img
+                  :src="attachment.url"
+                  :srcset="attachment.srcset ?? undefined"
+                  sizes="(min-width: 1024px) 46vw, 92vw"
+                  :alt="photoAlt(post)"
+                  class="feed-photo is-loading max-h-96 min-h-40 w-full object-cover"
+                  :loading="postIndex === 0 ? 'eager' : 'lazy'"
+                  decoding="async"
+                  @load="revealImage"
+                  @error="revealImage"
+                />
+                <span class="absolute bottom-2 right-2 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white" aria-hidden="true"><i class="fa-solid fa-expand mr-1.5"></i>Voir en entier</span>
+              </button>
               <video
                 v-else
                 controls
+                preload="metadata"
                 class="max-h-96 w-full rounded-xl border border-slate-200"
               >
                 <source :src="attachment.url" :type="attachment.mime_type" />
@@ -736,11 +814,8 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
             </span>
           </div>
 
-          <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-            <span>{{ plural(post.counts.reactions, 'réaction') }}</span>
-            <span>{{ plural(post.counts.comments, 'commentaire') }}</span>
-            <span>{{ plural(post.counts.shares, 'partage') }}</span>
-            <span>{{ plural(post.counts.views, 'vue') }}</span>
+          <p v-if="countersOf(post).length" class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+            <span v-for="counter in countersOf(post)" :key="counter">{{ counter }}</span>
           </p>
 
           <div v-if="data.auth.isAuthenticated" class="mt-2 border-t border-slate-100 pt-2">
@@ -766,7 +841,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                 :aria-controls="`reactions-${post.id}`"
                 @click="reactingTo = reactingTo === post.id ? null : post.id"
               >
-                <i :class="[post.my_reaction ? 'fa-solid' : 'fa-regular', iconForReaction(post.my_reaction ?? 'like')]" aria-hidden="true"></i>{{ post.my_reaction ? reactionLabels[post.my_reaction] ?? 'Réagir' : 'Réagir' }}
+                <i :key="post.my_reaction ?? 'none'" :class="[post.my_reaction ? 'fa-solid' : 'fa-regular', iconForReaction(post.my_reaction ?? 'like'), reacted === post.id && post.my_reaction ? 'react-pop' : '']" aria-hidden="true"></i>{{ post.my_reaction ? reactionLabels[post.my_reaction] ?? 'Réagir' : 'Réagir' }}
               </button>
               <button v-if="post.comments_enabled" type="button" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 transition hover:bg-slate-100" @click="focusComment(post)">
                 <i class="fa-regular fa-comment" aria-hidden="true"></i>Commenter
@@ -804,7 +879,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                       <template v-else>{{ comment.author }}</template>
                       <i v-if="comment.author_verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
                     </strong>
-                    <span class="text-xs text-slate-500">{{ formatCommentAt(comment.created_at) }}</span>
+                    <span class="text-xs text-slate-500"><time :datetime="comment.created_at ?? undefined" :title="formatPublishedAt(comment.created_at)">{{ timeAgo(comment.created_at) }}</time></span>
                   </div>
                   <p class="mt-0.5 whitespace-pre-line text-xs text-slate-700">{{ comment.content }}</p>
 
@@ -831,7 +906,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                               <template v-else>{{ reply.author }}</template>
                               <i v-if="reply.author_verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
                             </strong>
-                            <span class="text-xs text-slate-500">{{ formatCommentAt(reply.created_at) }}</span>
+                            <span class="text-xs text-slate-500"><time :datetime="reply.created_at ?? undefined" :title="formatPublishedAt(reply.created_at)">{{ timeAgo(reply.created_at) }}</time></span>
                           </div>
                           <p class="mt-0.5 whitespace-pre-line text-xs text-slate-700">{{ reply.content }}</p>
                         </div>
@@ -880,7 +955,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
           </form>
         </article>
 
-        <aside v-if="data.advert && (postIndex === 1 || (postIndex === 0 && latestPosts.length === 1))" class="card overflow-hidden p-0" aria-label="Publicité">
+        <aside v-if="data.advert && (postIndex === 1 || (postIndex === 0 && posts.length === 1))" class="card overflow-hidden p-0" aria-label="Publicité">
           <a v-if="data.advert.url" :href="data.advert.url" target="_blank" rel="noopener noreferrer sponsored" class="block">
             <img :src="data.advert.image_url" :alt="data.advert.title" class="w-full object-cover" loading="lazy" />
           </a>
@@ -889,13 +964,31 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
         </aside>
         </template>
 
-        <div v-if="latestPosts.length === 0" class="card p-6 text-center text-sm text-slate-500">
-          Aucun post pour le moment.
+        <div v-if="posts.length === 0" class="card flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <span class="grid h-16 w-16 place-items-center rounded-full bg-rose-50 text-2xl text-tlink-blue" aria-hidden="true"><i class="fa-regular fa-comments"></i></span>
+          <p class="font-display text-lg font-semibold text-slate-900">Le fil commence avec toi</p>
+          <p class="max-w-sm text-sm text-slate-600">Partage une actualité, une photo ou une idée avec la communauté.</p>
+          <button v-if="data.auth.isAuthenticated" type="button" class="btn-primary" @click="focusComposer">Écrire une publication</button>
+        </div>
+
+        <div ref="feedEnd" aria-live="polite">
+          <div v-if="loadingMore" class="space-y-4">
+            <span class="sr-only">Chargement des publications</span>
+            <div v-for="n in 2" :key="n" class="card p-4" aria-hidden="true">
+              <div class="flex items-center gap-3"><span class="skeleton h-10 w-10 rounded-full"></span><span class="skeleton h-4 w-40"></span></div>
+              <span class="skeleton mt-4 h-4 w-full"></span><span class="skeleton mt-2 h-4 w-2/3"></span><span class="skeleton mt-4 h-40 w-full"></span>
+            </div>
+          </div>
+          <div v-else-if="loadFailed" class="card flex flex-wrap items-center justify-center gap-3 p-4 text-sm text-slate-700">
+            La suite n’a pas pu être chargée.
+            <button type="button" class="btn-secondary" @click="loadMore">Réessayer</button>
+          </div>
+          <p v-else-if="!hasMore && posts.length" class="py-6 text-center text-sm font-semibold text-slate-500"><i class="fa-regular fa-circle-check mr-2 text-emerald-600" aria-hidden="true"></i>Tu es à jour</p>
         </div>
         </section>
 
         <aside class="hidden lg:col-span-3 lg:block">
-          <div class="sticky top-24 space-y-4">
+          <div class="sticky top-[5.25rem] space-y-4">
             <PartnersCarousel v-if="data.partners?.length" :partners="data.partners" :per-page="2" />
             <UpcomingActivities v-if="data.upcomingEnabled" :entries="data.upcoming ?? []" :challenges-url="data.links?.challenges" />
             <PendingMemberships v-if="data.pendingMemberships" v-bind="data.pendingMemberships" />
@@ -903,6 +996,11 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
         </aside>
       </div>
     </main>
+
+    <dialog ref="lightbox" class="m-auto max-h-[96dvh] max-w-[96vw] border-0 bg-transparent p-0 backdrop:bg-black/85" :aria-label="photo?.alt" @click="lightbox?.close()" @close="photo = null">
+      <img v-if="photo" :src="photo.url" :alt="photo.alt" class="max-h-[96dvh] w-auto max-w-full rounded-xl object-contain" />
+      <button type="button" class="fixed right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-black/70 text-lg text-white" aria-label="Fermer la photo"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </dialog>
 
     <div v-if="toast" class="fixed inset-x-0 bottom-20 z-50 mx-auto w-[90%] max-w-md rounded-2xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white shadow-soft lg:bottom-6" role="alert">{{ toast }}</div>
   </div>

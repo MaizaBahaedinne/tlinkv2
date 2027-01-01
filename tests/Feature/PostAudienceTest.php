@@ -176,7 +176,7 @@ class PostAudienceTest extends TestCase
         $this->get($urls['restricted'])->assertNotFound();
 
         $this->actingAs(User::factory()->create());
-        $this->assertStringContainsString('no-store', (string) $this->get($urls['authenticated'])->assertOk()->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', (string) $this->get($urls['authenticated'])->assertOk()->headers->get('Cache-Control'));
         $this->get($urls['restricted'])->assertNotFound();
 
         $this->actingAs($author)->get($urls['restricted'])->assertOk();

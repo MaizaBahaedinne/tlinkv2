@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Thumbnail;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Bannière publicitaire (image ou GIF) affichée dans le fil T.Link, sous la deuxième publication.
@@ -16,7 +16,7 @@ class Advert extends Model
 
     public function imageUrl(): string
     {
-        return Storage::disk('public')->url($this->image_path);
+        return Thumbnail::url($this->image_path, Thumbnail::BANNER);
     }
 
     /** Lien uniquement en http(s) (évite les schémas dangereux type javascript:). */

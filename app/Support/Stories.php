@@ -44,11 +44,11 @@ final class Stories
                 'video/quicktime' => 'mov',
                 default => 'mp4',
             }
-            : match ($mime) {
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-                default => 'jpg',
-            };
+        : match ($mime) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => 'jpg',
+        };
 
         $path = $file->storeAs('stories/'.$user->id, Str::uuid().'.'.$extension, Story::DISK);
 
@@ -86,7 +86,7 @@ final class Stories
                 'user' => [
                     'id' => $author->id,
                     'name' => $author->name,
-                    'avatar_url' => $photo && Storage::disk('public')->exists($photo) ? Storage::disk('public')->url($photo) : null,
+                    'avatar_url' => $photo && Storage::disk('public')->exists($photo) ? Thumbnail::url($photo, Thumbnail::AVATAR) : null,
                     'is_me' => $mine,
                 ],
                 'all_seen' => $mine || $items->every(fn (Story $story): bool => $seen->has($story->id)),

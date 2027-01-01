@@ -72,7 +72,20 @@ final class FeedPostPresenter
 
     private static function avatar(?string $path): ?string
     {
-        return $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null;
+        return $path && Storage::disk('public')->exists($path) ? Thumbnail::url($path, Thumbnail::AVATAR) : null;
+    }
+
+    /** Largeurs proposées au navigateur ; un GIF, peut-être animé, garde son original. */
+    private static function srcset(PostAttachment $attachment): ?string
+    {
+        if (! in_array($attachment->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return null;
+        }
+
+        return implode(', ', array_map(
+            fn (int $width): string => route('posts.attachments.show', ['attachment' => $attachment->id, 'w' => $width]).' '.$width.'w',
+            Thumbnail::PHOTO_WIDTHS,
+        ));
     }
 
     private static function present(Post $post, ?int $userId, array $reactions, ?string $myReaction): array
@@ -99,6 +112,7 @@ final class FeedPostPresenter
                 ->filter(fn (PostAttachment $attachment) => Storage::disk($attachment->disk)->exists($attachment->path))
                 ->map(fn (PostAttachment $attachment): array => [
                     'url' => route('posts.attachments.show', ['attachment' => $attachment->id]),
+                    'srcset' => self::srcset($attachment),
                     'mime_type' => $attachment->mime_type,
                     'kind' => str_starts_with($attachment->mime_type, 'video/') ? 'video' : 'image',
                 ])->values(),

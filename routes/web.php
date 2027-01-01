@@ -221,6 +221,7 @@ Route::middleware('auth')->group(function (): void {
     // Fil d'actualite de l'application T.Link (reserve aux membres connectes).
     Route::get('/feed', [FeedController::class, 'index'])->name('home');
     Route::get('/feed/posts', [FeedController::class, 'latest'])->middleware('throttle:60,1')->name('feed.posts');
+    Route::get('/feed/posts/{post}/precedentes', [FeedController::class, 'older'])->whereNumber('post')->middleware('throttle:60,1')->name('feed.older');
     Route::post('/posts/{post}/view', [FeedController::class, 'view'])->name('posts.view');
 
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');

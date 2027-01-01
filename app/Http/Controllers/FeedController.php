@@ -19,6 +19,7 @@ use App\Support\Challenges\Challenges;
 use App\Support\FeedPostPresenter;
 use App\Support\PendingMemberships;
 use App\Support\Stories;
+use App\Support\Thumbnail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,12 +53,13 @@ class FeedController extends Controller
 
         $composerPhoto = $request->user()?->profile?->photo_path;
         $composerAvatar = $composerPhoto && Storage::disk('public')->exists($composerPhoto)
-            ? Storage::disk('public')->url($composerPhoto)
+            ? Thumbnail::url($composerPhoto, Thumbnail::AVATAR)
             : null;
 
         return view('app', [
             'posts' => $posts,
             'feedPayload' => $feedPayload,
+            'feedHasMore' => $posts->hasMorePages(),
             'user' => $request->user(),
             'authUser' => $request->user() === null ? null : [
                 'id' => $request->user()->id,
@@ -117,6 +119,21 @@ class FeedController extends Controller
         $posts = FeedPostPresenter::load()->visibleTo($request->user())->latest('published_at')->latest('id')->limit(self::PER_PAGE)->get();
 
         return response()->json(['posts' => FeedPostPresenter::collection($posts, $request->user()->id)]);
+    }
+
+    /** Publications plus anciennes que celle donnée, chargées quand le membre arrive en bas du fil. */
+    public function older(Request $request, Post $post): JsonResponse
+    {
+        $posts = FeedPostPresenter::load()->visibleTo($request->user())
+            ->where(fn ($query) => $query
+                ->where('published_at', '<', $post->published_at)
+                ->orWhere(fn ($same) => $same->where('published_at', $post->published_at)->where('id', '<', $post->id)))
+            ->latest('published_at')->latest('id')->limit(self::PER_PAGE + 1)->get();
+
+        return response()->json([
+            'posts' => FeedPostPresenter::collection($posts->take(self::PER_PAGE), $request->user()->id),
+            'has_more' => $posts->count() > self::PER_PAGE,
+        ]);
     }
 
     /** Réponse commune des actions : la publication à jour pour les appels JSON, sinon retour à la page avec un message. */
@@ -357,12 +374,21 @@ class FeedController extends Controller
             abort(404);
         }
 
+        $path = $attachment->path;
+        $type = $attachment->mime_type;
+        $width = $request->integer('w');
+
+        // Les vignettes restent sur le disque privé : elles suivent la même règle de lecture que la publication.
+        if (in_array($width, Thumbnail::PHOTO_WIDTHS, true) && ($thumbnail = rescue(fn () => Thumbnail::make($disk, $path, $width, 'local'))) !== null) {
+            [$disk, $path, $type] = ['local', $thumbnail, 'image/webp'];
+        }
+
         return Storage::disk($disk)->response(
-            $attachment->path,
-            basename($attachment->path),
+            $path,
+            basename($path),
             [
-                'Content-Type' => $attachment->mime_type,
-                'Cache-Control' => $post->visibility === 'public' ? 'public, max-age=86400' : 'private, no-store',
+                'Content-Type' => $type,
+                'Cache-Control' => $post->visibility === 'public' ? 'public, max-age=86400' : 'private, max-age=3600',
             ]
         );
     }
