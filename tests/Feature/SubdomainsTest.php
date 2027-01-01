@@ -148,7 +148,7 @@ class SubdomainsTest extends TestCase
 
         $this->get('http://carthage.example.test/fr')->assertOk();
 
-        foreach (['store.example.test/connexion', 'carthage.example.test/connexion', 'carthage.example.test/inscription', 'example.test/connexion/we-are-carthage'] as $page) {
+        foreach (['link.example.test/', 'store.example.test/connexion', 'carthage.example.test/connexion', 'carthage.example.test/inscription', 'example.test/connexion/we-are-carthage'] as $page) {
             $this->get('http://'.$page)->assertStatus(503);
         }
 

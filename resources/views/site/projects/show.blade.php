@@ -18,7 +18,7 @@
             <img src="{{ $site->heroImage('hero_bg_mark_b', asset('hero/hero-mark-b.webp')) }}" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover" loading="eager" decoding="async">
         @endif
         <div class="page-hero-overlay absolute inset-0 -z-10" aria-hidden="true"></div>
-        <div class="relative mx-auto max-w-6xl px-4 pb-20 pt-16 md:pb-28 md:pt-24">
+        <div class="relative mx-auto max-w-6xl px-4 pb-20 pt-28 md:pb-28 md:pt-40">
             <a href="{{ route('site.projects') }}" class="text-sm font-bold text-white/80 hover:text-white">← {{ __('site.projects.title') }}</a>
             @if($logo)
                 <div class="mt-5 inline-flex rounded-2xl bg-white p-3 shadow-lg">

@@ -33,8 +33,8 @@ class SiteAuditTest extends TestCase
     {
         $html = $this->get('/fr')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('login'), '#').'"[^>]*>Espace membre#', $html);
-        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('register'), '#').'"[^>]*>Rejoindre<#', $html);
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('login'), '#').'"[^>]*>Se connecter<#', $html);
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('register'), '#').'"[^>]*>Créer un compte<#', $html);
     }
 
     public function test_a_past_event_is_marked_as_over_with_its_year_and_without_price(): void

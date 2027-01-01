@@ -131,82 +131,19 @@
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/({{ implode('|', array_keys($locales)) }})/*"},{"not":{"href_matches":"/*/newsletter/*"}}]},"eagerness":"moderate"}]}</script>
     @endif
     @stack('head')
-    <style>
-        /* En haut de page : barre classique pleine largeur ; au défilement : pilule flottante. */
-        #site-header { transition: padding .25s ease; }
-        #site-header .site-bar { background: #fff; border-bottom: 1px solid rgb(226 232 240); transition: max-width .25s ease, border-radius .25s ease, box-shadow .25s ease, background-color .25s ease, margin .25s ease; }
-        #site-header.is-scrolled { padding: .75rem .75rem 0; }
-        #site-header.is-scrolled .site-bar { max-width: 80rem; border-radius: 1rem; border: 1px solid rgb(255 255 255 / .6); background: rgb(255 255 255 / .96); box-shadow: 0 8px 30px rgb(15 23 42 / .1), 0 0 0 1px rgb(15 23 42 / .05); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-        @media (min-width: 1024px) { #site-header.is-scrolled .site-bar { border-radius: 9999px; padding-inline-start: 1.25rem; } }
-    </style>
 </head>
 <body class="min-h-screen bg-brand-50 font-sans text-slate-800 antialiased">
     @include('partials.google-tag-noscript')
     <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{{ __('site.skip') }}</a>
 
-    <header id="site-header" class="sticky top-0 z-40">
-        <div class="site-bar mx-auto flex items-center justify-between gap-3 px-3 py-2 sm:px-4 lg:px-8">
-            <a href="{{ $homeUrl }}" class="flex shrink-0 items-center gap-3" aria-label="{{ __('site.name') }}">
-                <picture>
-                    <source srcset="{{ asset('logoFondation.webp') }}" type="image/webp">
-                    <img src="{{ asset('logoFondation.png') }}" alt="{{ __('site.name') }}" class="h-9 w-auto sm:h-10" loading="eager" decoding="async">
-                </picture>
-            </a>
-
-            <nav class="hidden items-center gap-0.5 lg:flex" aria-label="{{ __('site.footer.navigation') }}">
-                @foreach($mainNav as $name => $label)
-                    @php $active = $routeName === $name || str_starts_with((string) $routeName, $name.'.'); @endphp
-                    <a href="{{ route($name) }}"
-                       class="relative rounded-full px-3.5 py-2 text-sm font-semibold transition-colors {{ $active ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
-                       @if($routeName === $name) aria-current="page" @endif>{{ $label }}</a>
-                @endforeach
-            </nav>
-
-            <div class="flex items-center gap-2">
-                @unless($isolated)
-                <details class="relative" id="lang-switcher">
-                    <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100" aria-label="{{ __('site.language') }}">
-                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg>
-                        <span>{{ strtoupper($locale) }}</span>
-                    </summary>
-                    <ul class="absolute end-0 z-50 mt-3 min-w-40 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
-                        @foreach($locales as $code => $meta)
-                            <li>
-                                <a href="{{ $isSiteRoute ? route($routeName, ['locale' => $code] + $route->parameters() + request()->query()) : route('site.home', ['locale' => $code]) }}"
-                                   hreflang="{{ $code }}" lang="{{ $code }}"
-                                   class="flex items-center justify-between gap-3 px-4 py-2 text-sm {{ $code === $locale ? 'bg-brand-50 font-bold text-brand-800' : 'text-slate-700 hover:bg-slate-100' }}"
-                                   @if($code === $locale) aria-current="true" @endif>
-                                    <span>{{ strtoupper($code) }}</span>
-                                    @if($code === $locale)<span aria-hidden="true">✓</span>@endif
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </details>
-                @endunless
-                @guest
-                    <a href="{{ $joinUrl }}" class="hidden rounded-full border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-brand-600 hover:text-brand-800 xl:inline-flex">{{ __('site.nav.join') }}</a>
-                @endguest
-                <a href="{{ $membersUrl }}" class="site-btn hidden items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/25 transition hover:shadow-lg hover:brightness-110 sm:inline-flex">{{ __('site.nav.members') }} <span aria-hidden="true" class="site-arrow">→</span></a>
-                <button type="button" id="site-menu-toggle" class="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 lg:hidden" aria-expanded="false" aria-controls="site-menu-panel" aria-label="{{ __('site.footer.navigation') }}">
-                    <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path data-icon="open" d="M4 7h16M4 12h16M4 17h16"/><path data-icon="close" class="hidden" d="M6 6l12 12M18 6L6 18"/></svg>
-                </button>
-            </div>
-        </div>
-
-        <div id="site-menu-panel" class="mx-3 mt-2 hidden sm:mx-auto sm:w-[calc(100%-1.5rem)] max-w-7xl overflow-hidden rounded-2xl border border-white/60 bg-white/95 p-2 shadow-[0_12px_40px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/5 backdrop-blur-xl lg:hidden">
-            <nav class="grid gap-1" aria-label="{{ __('site.footer.navigation') }}">
-                @foreach($mainNav as $name => $label)
-                    @php $active = $routeName === $name || str_starts_with((string) $routeName, $name.'.'); @endphp
-                    <a href="{{ route($name) }}" class="rounded-xl px-4 py-3 text-base font-semibold {{ $active ? 'bg-brand-50 text-brand-800' : 'text-slate-700 hover:bg-slate-100' }}">{{ $label }}</a>
-                @endforeach
-                @guest
-                    <a href="{{ $joinUrl }}" class="mt-1 rounded-xl border border-slate-300 px-4 py-3 text-center text-base font-bold text-slate-700">{{ __('site.nav.join') }}</a>
-                @endguest
-                <a href="{{ $membersUrl }}" class="mt-1 rounded-xl bg-gradient-to-r from-brand-600 to-brand-800 px-4 py-3 text-center text-base font-bold text-white">{{ __('site.nav.members') }}</a>
-            </nav>
-        </div>
-    </header>
+    @include('site.partials.navbar', [
+        // Le logo mène à l'accueil : la barre ne le répète pas.
+        'links' => collect($mainNav)->except('site.home')->map(fn (string $label, string $name): array => [route($name), $label, $routeName === $name || str_starts_with((string) $routeName, $name.'.')])->values()->all(),
+        'languages' => collect($locales)->map(fn (array $meta, string $code): string => $isSiteRoute ? route($routeName, ['locale' => $code] + $route->parameters() + request()->query()) : route('site.home', ['locale' => $code])),
+        'loginUrl' => $membersUrl,
+        'member' => auth()->user()?->loadMissing('profile'),
+        'project' => null,
+    ])
 
     <main id="contenu">
         @yield('content')
@@ -302,34 +239,6 @@
             </div>
         </div>
     </footer>
-    <script>
-        // Menu mobile : ouverture, fermeture et Échap ; la barre devient flottante dès qu'on défile.
-        (function () {
-            var header = document.getElementById('site-header');
-            function onScroll() { header.classList.toggle('is-scrolled', window.scrollY > 24); }
-            if (header) { onScroll(); window.addEventListener('scroll', onScroll, { passive: true }); }
-            var toggle = document.getElementById('site-menu-toggle');
-            var panel = document.getElementById('site-menu-panel');
-            if (!toggle || !panel) { return; }
-            function set(open) {
-                panel.classList.toggle('hidden', !open);
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                toggle.querySelector('[data-icon=open]').classList.toggle('hidden', open);
-                toggle.querySelector('[data-icon=close]').classList.toggle('hidden', !open);
-            }
-            toggle.addEventListener('click', function () { set(toggle.getAttribute('aria-expanded') !== 'true'); });
-            document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { set(false); } });
-        })();
-    </script>
-    <script>
-        // Ferme la liste des langues au clic ailleurs ou avec Échap.
-        (function () {
-            var menu = document.getElementById('lang-switcher');
-            if (!menu) { return; }
-            document.addEventListener('click', function (event) { if (!menu.contains(event.target)) { menu.removeAttribute('open'); } });
-            document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { menu.removeAttribute('open'); } });
-        })();
-    </script>
 @stack('scripts')
 @include('partials.impersonation-banner')
 @include('partials.role-simulation-banner')

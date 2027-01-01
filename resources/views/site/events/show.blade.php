@@ -37,7 +37,7 @@
             <div class="absolute -bottom-32 start-1/3 -z-10 h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
         @endif
 
-        <div class="mx-auto w-full max-w-5xl px-4 pb-8 pt-24 md:pb-12">
+        <div class="mx-auto w-full max-w-5xl px-4 pb-8 pt-28 md:pb-12">
             <a href="{{ route('site.events') }}" class="text-sm font-bold text-white/80 hover:text-white">← {{ __('site.events.title') }}</a>
 
             <div class="mt-5 flex flex-col gap-5 md:flex-row md:items-end md:gap-7">

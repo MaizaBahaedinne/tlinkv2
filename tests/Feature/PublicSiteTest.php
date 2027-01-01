@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ContactMessage;
 use App\Models\FoundationEvent;
+use App\Models\Governorate;
 use App\Models\Membership;
 use App\Models\OrgAssignment;
 use App\Models\OrgNode;
@@ -14,7 +15,6 @@ use App\Models\SiteNews;
 use App\Models\User;
 use App\Support\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
 
@@ -155,8 +155,8 @@ class PublicSiteTest extends TestCase
 
     public function test_clubs_page_exposes_governorate_markers_for_the_map(): void
     {
-        $tunis = \App\Models\Governorate::query()->create(['name' => 'Tunis', 'slug' => 'tunis', 'is_active' => true]);
-        $sfax = \App\Models\Governorate::query()->create(['name' => 'Sfax', 'slug' => 'sfax', 'is_active' => true]);
+        $tunis = Governorate::query()->create(['name' => 'Tunis', 'slug' => 'tunis', 'is_active' => true]);
+        $sfax = Governorate::query()->create(['name' => 'Sfax', 'slug' => 'sfax', 'is_active' => true]);
         $this->assertEqualsWithDelta(36.8065, $tunis->latitude, 0.0001); // coordonnées posées à la création
 
         foreach ([['A', $tunis], ['B', $tunis], ['C', $sfax]] as [$name, $governorate]) {
@@ -195,8 +195,8 @@ class PublicSiteTest extends TestCase
         $html = $this->get('/fr/clubs?scope=university')->assertOk()->getContent();
 
         $this->assertStringContainsString('id="lang-switcher"', $html);
-        foreach (['FR', 'AR', 'EN'] as $name) {
-            $this->assertStringContainsString('>'.$name.'</span>', $html);
+        foreach (array_column(config('site.locales'), 'name') as $name) {
+            $this->assertStringContainsString('>'.$name.'</a>', $html);
         }
         // Le changement de langue conserve la page et les filtres.
         $this->assertStringContainsString('/en/clubs?scope=university', $html);

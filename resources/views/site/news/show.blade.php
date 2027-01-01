@@ -30,7 +30,7 @@
         @endif
         <div class="absolute inset-0 -z-10 bg-linear-to-t from-brand-900/95 via-brand-900/55 to-black/10"></div>
 
-        <div class="mx-auto w-full max-w-4xl px-4 pb-8 pt-24 md:pb-12">
+        <div class="mx-auto w-full max-w-4xl px-4 pb-8 pt-28 md:pb-12">
             <a href="{{ route('site.news') }}" class="text-sm font-bold text-white/80 hover:text-white">← {{ __('site.news.title') }}</a>
             <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
                 <span class="rounded bg-white/20 px-2 py-0.5 text-xs font-bold backdrop-blur">{{ $item->categoryLabel() }}</span>

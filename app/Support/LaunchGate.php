@@ -197,8 +197,8 @@ class LaunchGate
         $route = $request->route();
         $name = $route?->getName();
 
-        // Se connecter depuis la vitrine d'un projet, c'est se connecter à T.Link.
-        if ($request->routeIs('showcase.login*', 'showcase.register*')) {
+        // La racine de T.Link est T.Link ; se connecter depuis la vitrine d'un projet, c'est aussi se connecter à T.Link.
+        if ($request->routeIs('app.root', 'showcase.login*', 'showcase.register*')) {
             return false;
         }
 

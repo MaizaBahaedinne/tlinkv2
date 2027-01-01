@@ -21,7 +21,7 @@
             <img src="{{ $cover }}" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover" loading="eager" decoding="async">
         @endif
         <div class="showcase-hero-overlay absolute inset-0 -z-10" aria-hidden="true"></div>
-        <div class="{{ $wrap }} grid items-center gap-10 py-16 md:py-24 lg:grid-cols-[1.5fr_1fr]">
+        <div class="{{ $wrap }} grid items-center gap-10 pb-16 pt-32 md:pb-24 md:pt-44 lg:grid-cols-[1.5fr_1fr]">
             <div class="min-w-0">
                 <h1 class="font-display text-4xl font-extrabold leading-[1.05] [overflow-wrap:anywhere] md:text-6xl"><bdi>{{ $name }}</bdi></h1>
                 <p class="mt-3 font-semibold text-white/90"><bdi lang="en">{{ __('showcase.by') }}</bdi></p>

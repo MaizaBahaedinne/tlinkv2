@@ -6,7 +6,7 @@
 <section class="page-hero relative isolate overflow-hidden text-white">
     <img src="{{ $image }}" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_28%]" loading="eager" decoding="async">
     <div class="page-hero-overlay absolute inset-0 -z-10" aria-hidden="true"></div>
-    <div class="mx-auto max-w-6xl px-4 pb-14 pt-20 md:pb-20 md:pt-28">
+    <div class="mx-auto max-w-6xl px-4 pb-14 pt-32 md:pb-20 md:pt-44">
         <p class="hero-kicker inline-flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.22em] text-white">
             <span class="h-1 w-10 rounded-full bg-brand-600" aria-hidden="true"></span>{{ $kicker }}
         </p>
