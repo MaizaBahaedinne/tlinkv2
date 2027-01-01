@@ -22,7 +22,10 @@
         @endif
 
         @if($offices->isEmpty())
-            <p class="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">Le parrainage est réservé aux membres qui occupent un poste. Vous n’en occupez pas pour le moment.</p>
+            <x-empty-state icon="fa-solid fa-user-plus" title="Le parrainage s’ouvre avec un poste" text="Il est réservé aux membres qui occupent un poste. Vous n’en occupez pas pour le moment : rejoignez un club, puis candidatez à un poste.">
+                <a href="{{ route('memberships.index') }}" class="btn-primary">Candidater à un poste</a>
+                <a href="{{ route('club.index') }}" class="btn-secondary">Explorer les clubs</a>
+            </x-empty-state>
         @else
             <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
                 <div class="min-w-0 space-y-5">

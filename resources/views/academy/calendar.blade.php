@@ -37,7 +37,9 @@
                 </div>
             </article>
         @empty
-            <p class="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Aucune session ni aucun événement à venir pour le moment.</p>
+            <x-empty-state icon="fa-regular fa-calendar" tone="bg-violet-50 text-violet-700" title="Aucune session ni aucun événement à venir" text="Les sessions en direct et les événements s’affichent ici dès qu’une date est fixée.">
+                <a href="{{ route('academy.index') }}" class="btn-primary">Voir les cours</a>
+            </x-empty-state>
         @endforelse
     </main>
 </div>

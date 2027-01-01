@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\User;
-use App\Support\Challenges\Challenges;
 use App\Support\Messenger\Messenger;
 use App\Support\Store\StoreCart;
 use App\Support\Store\StoreSettings;
@@ -22,7 +21,9 @@ final class AppMenu
     }
 
     /**
-     * @return array<int, array{key: string, label: string, href: string, icon: string, active: bool, badge: int}>
+     * Espaces qui ne sont pas déjà dans la barre du haut (Accueil, Activités, Mon bureau, Mes tâches, Mentorat).
+     *
+     * @return array<int, array{key: string, label: string, href: string, icon: string, tone: string, badge: int}>
      */
     public static function for(Request $request): array
     {
@@ -32,41 +33,32 @@ final class AppMenu
             return [];
         }
 
-        $item = static fn (string $key, string $label, string $href, string $icon, bool $active = false, int $badge = 0): array => compact('key', 'label', 'href', 'icon', 'active', 'badge');
+        $item = static fn (string $key, string $label, string $href, string $icon, string $tone, int $badge = 0): array => compact('key', 'label', 'href', 'icon', 'tone', 'badge');
 
-        $items = [$item('home', 'Accueil', route('home'), 'fa-solid fa-house', true)];
-
-        if (Challenges::enabled()) {
-            $items[] = $item('challenges', 'Activité', route('challenges.index'), 'fa-solid fa-trophy');
-        }
-
-        if (MyOffice::enabled() && (MyOffice::holdsPosition($user) || MyOfficeSpace::hasActivity($user))) {
-            $holds = MyOffice::holdsPosition($user);
-            $items[] = $item('office', self::officeLabel($user), route('office.index'), $holds ? 'fa-solid fa-briefcase' : 'fa-solid fa-people-group');
-        }
-
-        $items[] = $item('clubs', 'Clubs', route('club.index'), 'fa-solid fa-people-roof');
+        $items = [$item('clubs', 'Clubs', route('club.index'), 'fa-solid fa-people-roof', 'bg-rose-50 text-tlink-blue')];
 
         $section = Domains::sectionOf($request);
 
         if (Messenger::enabled() && Domains::reachableFrom($section, 'messenger')) {
-            $items[] = $item('messenger', 'T.Link Messenger', Domains::url('messenger', route('messenger.index', [], false)), 'fa-regular fa-comments', false, Messenger::unreadCount($user));
-        }
-
-        if (Domains::reachableFrom($section, 'webmail') && WebmailAccess::available($user)) {
-            $items[] = $item('webmail', 'T.Link Webmail', Domains::url('webmail', route('webmail.index', [], false)), 'fa-regular fa-envelope', false, WebmailAccess::unseen($user));
-        }
-
-        if (StoreSettings::enabled() && Domains::reachableFrom($section, 'store')) {
-            $items[] = $item('store', 'Tunistore', route('store.index'), 'fa-solid fa-bag-shopping', false, StoreCart::count($user));
+            $items[] = $item('messenger', 'Messenger', Domains::url('messenger', route('messenger.index', [], false)), 'fa-regular fa-comments', 'bg-sky-50 text-sky-700', Messenger::unreadCount($user));
         }
 
         if (Domains::reachableFrom($section, 'academy')) {
-            $items[] = $item('academy', 'Tunivisions Academy', route('academy.index'), 'fa-solid fa-graduation-cap');
+            $items[] = $item('academy', 'Academy', route('academy.index'), 'fa-solid fa-graduation-cap', 'bg-violet-50 text-violet-700');
         }
 
+        if (StoreSettings::enabled() && Domains::reachableFrom($section, 'store')) {
+            $items[] = $item('store', 'Boutique', route('store.index'), 'fa-solid fa-bag-shopping', 'bg-amber-50 text-amber-700', StoreCart::count($user));
+        }
+
+        if (Domains::reachableFrom($section, 'webmail') && WebmailAccess::available($user)) {
+            $items[] = $item('webmail', 'Webmail', Domains::url('webmail', route('webmail.index', [], false)), 'fa-regular fa-envelope', 'bg-rose-50 text-rose-700', WebmailAccess::unseen($user));
+        }
+
+        $items[] = $item('card', 'Ma carte de membre', route('card.show'), 'fa-regular fa-id-card', 'bg-emerald-50 text-emerald-700');
+
         if (AdminMenu::hasAccess(AdminContext::of($request))) {
-            $items[] = $item('admin', 'Administration', route('admin.dashboard'), 'fa-solid fa-list-check');
+            $items[] = $item('admin', 'Administration', route('admin.dashboard'), 'fa-solid fa-list-check', 'bg-slate-100 text-slate-700');
         }
 
         return $items;

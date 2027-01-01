@@ -23,7 +23,7 @@
                 </a>
             </li>
         @empty
-            <li class="px-6 py-10 text-center text-sm text-slate-500">{{ $empty ?? 'Aucun ticket.' }}</li>
+            <li><x-empty-state class="border-0 shadow-none" icon="fa-solid fa-life-ring" tone="bg-sky-50 text-sky-700" :title="$empty ?? 'Aucun ticket.'" /></li>
         @endforelse
     </ul>
 </div>

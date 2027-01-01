@@ -6,6 +6,7 @@ use App\Models\Challenge;
 use App\Models\ClubActivity;
 use App\Support\AccessScope;
 use App\Support\Challenges\ActivityAccess;
+use App\Support\Challenges\ActivityCalendar;
 use App\Support\Challenges\ChallengeScoring;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,8 @@ class ChallengeController extends Controller
             'open' => $challenges->get('open', collect()),
             'past' => $challenges->get('past', collect()),
             'evaluating' => $evaluating,
-            'upcoming' => \App\Support\Challenges\ActivityCalendar::for($user),
+            'upcoming' => ActivityCalendar::for($user),
+            'canPropose' => ActivityAccess::manageableClubs($user)->exists(),
         ]);
     }
 

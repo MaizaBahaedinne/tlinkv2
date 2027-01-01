@@ -13,6 +13,7 @@ use App\Models\OrgNode;
 use App\Models\OrgPerson;
 use App\Models\User;
 use App\Support\Challenges\Challenges;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -42,11 +43,12 @@ final class ClubPage
 
     private ?array $structure = null;
 
+    /** Organigramme déjà chargé, partagé entre plusieurs clubs (voir memberCounts). */
+    private ?Collection $nodes = null;
+
     private ?bool $canManage = null;
 
-    public function __construct(private readonly OrgNode $club, private readonly User $user)
-    {
-    }
+    public function __construct(private readonly OrgNode $club, private readonly User $user) {}
 
     public static function tab(?string $tab): string
     {
@@ -75,7 +77,7 @@ final class ClubPage
             return true;
         }
 
-        return $this->currentAssignments($this->nodeIds())
+        return self::currentAssignments($this->nodeIds())
             ->whereHas('person', fn (Builder $person) => $person->where('user_id', $this->user->id))
             ->exists();
     }
@@ -441,7 +443,7 @@ final class ClubPage
     }
 
     /** Sans dates, un titulaire n'est rattaché qu'au mandat en cours ; avec une date de fin seule, au mandat qui la contient. */
-    private function inMandate(Mandate $mandate, ?\Carbon\CarbonInterface $start, ?\Carbon\CarbonInterface $end, ?Mandate $current): bool
+    private function inMandate(Mandate $mandate, ?CarbonInterface $start, ?CarbonInterface $end, ?Mandate $current): bool
     {
         $windowStart = $mandate->windowStart();
         $windowEnd = $mandate->windowEnd();
@@ -481,7 +483,7 @@ final class ClubPage
             return $this->structure;
         }
 
-        $children = OrgNode::query()
+        $children = $this->nodes ?? OrgNode::query()
             ->orderBy('sort_order')->orderBy('id')
             ->get(['id', 'parent_id', 'kind', 'title', 'subtitle', 'capacity', 'access_level', 'status', 'logo_path', 'institution_id', 'sort_order'])
             ->groupBy('parent_id');
@@ -521,18 +523,52 @@ final class ClubPage
         return array_map(fn (array $row): int => (int) $row['node']->id, $this->structure()['rows']);
     }
 
+    /**
+     * Nombre de membres de plusieurs clubs, calculé comme sur leur page, en trois requêtes au total.
+     *
+     * @param  Collection<int, OrgNode>  $clubs
+     * @return array<int, int>
+     */
+    public static function memberCounts(Collection $clubs, User $user): array
+    {
+        if ($clubs->isEmpty()) {
+            return [];
+        }
+
+        $nodes = OrgNode::query()->orderBy('sort_order')->orderBy('id')->toBase()->get(['id', 'parent_id', 'kind'])->groupBy('parent_id');
+        $clubOf = [];
+
+        foreach ($clubs as $club) {
+            $page = new self($club, $user);
+            $page->nodes = $nodes;
+            $clubOf += array_fill_keys($page->nodeIds(), $club->id);
+        }
+
+        $members = Membership::query()->whereIn('node_id', $clubs->pluck('id'))->where('status', 'approved')->toBase()->get(['node_id', 'user_id'])
+            ->map(fn ($row): array => [(int) $row->node_id, 'u'.$row->user_id]);
+
+        $holders = self::currentAssignments(array_keys($clubOf))->with('person:id,user_id')->get()
+            ->filter(fn (OrgAssignment $assignment): bool => $assignment->person !== null)
+            ->map(fn (OrgAssignment $assignment): array => [$clubOf[$assignment->node_id], $assignment->person->user_id ? 'u'.$assignment->person->user_id : 'p'.$assignment->person->id]);
+
+        return $members->toBase()->concat($holders->toBase())
+            ->groupBy(0)
+            ->map(fn (Collection $rows): int => $rows->pluck(1)->unique()->count())
+            ->all();
+    }
+
     private function memberCount(): int
     {
         $users = Membership::query()->where('node_id', $this->club->id)->where('status', 'approved')->pluck('user_id');
 
-        $people = $this->currentAssignments($this->nodeIds())->with('person:id,user_id')->get()->pluck('person')->filter();
+        $people = self::currentAssignments($this->nodeIds())->with('person:id,user_id')->get()->pluck('person')->filter();
 
         return $users->merge($people->pluck('user_id')->filter())->unique()->count()
             + $people->whereNull('user_id')->pluck('id')->unique()->count();
     }
 
     /** @return Builder<OrgAssignment> */
-    private function currentAssignments(array $nodeIds): Builder
+    private static function currentAssignments(array $nodeIds): Builder
     {
         return OrgAssignment::query()
             ->whereIn('node_id', $nodeIds)
@@ -542,7 +578,7 @@ final class ClubPage
     /**
      * Titulaires des postes donnés (en cours par défaut), sans les comptes désactivés.
      *
-     * @param array<int, int> $nodeIds
+     * @param  array<int, int>  $nodeIds
      * @return Collection<int, OrgAssignment>
      */
     private function holders(array $nodeIds, bool $currentOnly = true): Collection
@@ -551,7 +587,7 @@ final class ClubPage
             return collect();
         }
 
-        $query = $currentOnly ? $this->currentAssignments($nodeIds) : OrgAssignment::query()->whereIn('node_id', $nodeIds);
+        $query = $currentOnly ? self::currentAssignments($nodeIds) : OrgAssignment::query()->whereIn('node_id', $nodeIds);
 
         return $query
             ->with(['person.user.profile:id,user_id,photo_path'])

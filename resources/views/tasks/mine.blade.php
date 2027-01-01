@@ -16,7 +16,10 @@
         </div>
 
         @if($tasks->isEmpty())
-            <p class="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">Aucune tâche ne vous est confiée pour le moment.</p>
+            <x-empty-state icon="fa-solid fa-clipboard-check" tone="bg-emerald-50 text-emerald-700" title="Aucune tâche ne vous est confiée" text="Quand un club vous confie une tâche pour une activité, elle apparaît ici avec sa date limite.">
+                <a href="{{ route('challenges.index') }}" class="btn-primary">Voir les activités</a>
+                <a href="{{ route('club.index') }}" class="btn-secondary">Explorer les clubs</a>
+            </x-empty-state>
         @else
             <div class="grid gap-4 lg:grid-cols-3">
                 @foreach(\App\Models\ActivityTask::STATUSES as $status => $statusLabel)

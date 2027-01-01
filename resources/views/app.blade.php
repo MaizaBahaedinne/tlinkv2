@@ -46,6 +46,7 @@
             links: @json($links),
             myBadges: @json($myBadges ?? []),
             menu: @json($menu ?? []),
+            welcome: @json($welcome ?? null),
             storiesEnabled: @json((bool) ($storiesEnabled ?? false)),
             stories: @json($stories ?? []),
             upcoming: @json($upcoming ?? []),

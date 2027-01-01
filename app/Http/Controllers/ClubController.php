@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ClubController extends Controller
@@ -35,6 +34,7 @@ class ClubController extends Controller
 
         return view('clubs.index', [
             'clubs' => $clubs,
+            'memberCounts' => ClubPage::memberCounts($clubs->getCollection(), $request->user()),
             'search' => $search,
             'scope' => $scope,
             'scopes' => OrgScopes::all(),

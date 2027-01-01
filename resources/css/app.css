@@ -227,6 +227,11 @@ body {
     box-shadow: var(--shadow-card);
 }
 
+/* Bannière d'accueil du fil. */
+.welcome-banner {
+    background: linear-gradient(115deg, #d00031 0%, #a3123f 45%, #5b2a86 100%);
+}
+
 /* Boutons : une seule forme, quatre variantes. */
 .btn-primary,
 .btn-secondary,

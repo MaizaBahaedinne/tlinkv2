@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\EntityPages;
+use App\Support\MarketingEntities;
 use App\Support\OrgScopes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class OrgNode extends Model
@@ -131,13 +134,13 @@ class OrgNode extends Model
             }
         });
 
-        static::saved(fn () => \App\Support\MarketingEntities::flush());
-        static::deleted(fn () => \App\Support\MarketingEntities::flush());
+        static::saved(fn () => MarketingEntities::flush());
+        static::deleted(fn () => MarketingEntities::flush());
 
         // Les pages Facebook / Instagram d'un club alimentent le coffre des comptes marketing.
         static::saved(function (self $node): void {
             if ($node->kind === 'club' && ($node->wasChanged('facebook_url') || $node->wasChanged('instagram_url'))) {
-                \App\Support\EntityPages::pull($node);
+                EntityPages::pull($node);
             }
         });
     }
@@ -209,10 +212,27 @@ class OrgNode extends Model
     }
 
     /** Logo du club ; à défaut celui de son établissement (si la relation est chargée). */
+    /** Nom sans le préfixe commun « Club Tunivisions », pour les listes où tous les noms commenceraient pareil. */
+    public function shortTitle(): string
+    {
+        $short = trim(preg_replace('/^'.preg_quote(self::CLUB_TITLE_PREFIX, '/').'\b[\s:–-]*/iu', '', $this->title));
+
+        return $short !== '' ? $short : $this->title;
+    }
+
+    /** Deux lettres qui distinguent le club quand il n'a pas de logo : « We Are Ben Arous » donne « BA ». */
+    public function monogram(): string
+    {
+        $name = trim(preg_replace('/^we are\b\s*/iu', '', $this->shortTitle())) ?: $this->shortTitle();
+        $words = preg_split('/[^\p{L}\p{N}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return mb_strtoupper(count($words) > 1 ? mb_substr($words[0], 0, 1).mb_substr($words[1], 0, 1) : mb_substr($words[0] ?? '?', 0, 2));
+    }
+
     public function logoUrl(): ?string
     {
         if ($this->logo_path) {
-            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->logo_path);
+            return Storage::disk('public')->url($this->logo_path);
         }
 
         return $this->relationLoaded('institution') ? $this->institution?->logoUrl() : null;
@@ -220,7 +240,7 @@ class OrgNode extends Model
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->cover_path) : null;
+        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
     }
 
     public function children(): HasMany

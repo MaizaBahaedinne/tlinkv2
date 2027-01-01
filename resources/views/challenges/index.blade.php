@@ -1,4 +1,4 @@
-@extends('layouts.base', ['title' => 'Défis | T.Link'])
+@extends('layouts.base', ['title' => 'Activités et défis | T.Link'])
 
 @section('content')
 <div class="min-h-screen bg-tlink-sand pb-12 text-slate-800">
@@ -6,7 +6,7 @@
 
     <div class="app-container space-y-6 py-6">
         <div>
-            <h1 class="font-display text-2xl font-semibold text-tlink-blue">Défis</h1>
+            <h1 class="font-display text-2xl font-semibold text-tlink-blue">Activités et défis</h1>
             <p class="max-w-2xl text-sm text-slate-600">Les bureaux des chapitres et des projets lancent des défis thématiques : les clubs invités y proposent des activités, un comité les note et les résultats sont publiés.</p>
         </div>
 
@@ -24,7 +24,10 @@
         <section aria-label="Activités à venir">
             <h2 class="font-display text-lg font-semibold text-slate-900">Activités à venir</h2>
             @if(empty($upcoming))
-                <p class="mt-2 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-500">Aucune activité publique à venir pour le moment.</p>
+                <x-empty-state class="mt-3" icon="fa-regular fa-calendar-plus" title="Aucune activité publique à venir" text="Les activités ouvertes à tous s’affichent ici dès qu’un club les publie. En attendant, chaque club présente les siennes sur sa page.">
+                    @if($canPropose)<a href="{{ route('admin.activities.create') }}" class="btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Proposer une activité</a>@endif
+                    <a href="{{ route('club.index') }}" class="{{ $canPropose ? 'btn-secondary' : 'btn-primary' }}">Explorer les clubs</a>
+                </x-empty-state>
             @else
                 <div class="mt-3 grid gap-4 md:grid-cols-2">
                     @foreach($upcoming as $entry)
@@ -55,11 +58,12 @@
             @endif
         </section>
 
-        @foreach([['En cours et à venir', $open, 'Aucun défi ouvert pour le moment.'], ['Terminés', $past, 'Aucun défi terminé.']] as [$heading, $list, $empty])
+        @foreach([['Défis en cours et à venir', $open], ['Défis terminés', $past]] as [$heading, $list])
+            @continue($list->isEmpty() && $loop->last)
             <section>
                 <h2 class="font-display text-lg font-semibold text-slate-900">{{ $heading }}</h2>
                 @if($list->isEmpty())
-                    <p class="mt-2 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-500">{{ $empty }}</p>
+                    <x-empty-state class="mt-3" icon="fa-solid fa-trophy" tone="bg-amber-50 text-amber-700" title="Aucun défi ouvert" text="Une notification arrive dès qu’un chapitre ou un projet lance un défi ouvert à votre club." />
                 @else
                     <div class="mt-3 grid gap-4 md:grid-cols-2">
                         @foreach($list as $challenge)

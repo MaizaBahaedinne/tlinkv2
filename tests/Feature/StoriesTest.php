@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AppModule;
 use App\Models\Story;
 use App\Models\StoryView;
 use App\Models\User;
@@ -150,7 +151,7 @@ class StoriesTest extends TestCase
 
     public function test_the_module_can_be_switched_off(): void
     {
-        \App\Models\AppModule::query()->where('key', Stories::MODULE)->update(['is_active' => false]);
+        AppModule::query()->where('key', Stories::MODULE)->update(['is_active' => false]);
         $user = User::factory()->create();
 
         $this->actingAs($user)->postJson('/stories', ['media' => UploadedFile::fake()->image('a.jpg')])->assertNotFound();
@@ -162,7 +163,7 @@ class StoriesTest extends TestCase
         $member = User::factory()->create();
         $keys = collect($this->actingAs($member)->get('/feed')->assertOk()->viewData('menu'));
 
-        $this->assertContains('challenges', $keys->pluck('key')->all());
+        $this->assertContains('clubs', $keys->pluck('key')->all());
         $this->assertContains('academy', $keys->pluck('key')->all());
         $this->assertNotContains('admin', $keys->pluck('key')->all());
         $this->assertNotContains('Mission', $keys->pluck('label')->all());

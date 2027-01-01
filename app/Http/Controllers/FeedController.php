@@ -20,6 +20,7 @@ use App\Support\FeedPostPresenter;
 use App\Support\PendingMemberships;
 use App\Support\Stories;
 use App\Support\Thumbnail;
+use App\Support\Welcome;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,9 @@ class FeedController extends Controller
             ? Thumbnail::url($composerPhoto, Thumbnail::AVATAR)
             : null;
 
+        $upcoming = ActivityCalendar::for($request->user());
+        $myBadges = $request->user() === null ? collect() : UserBadge::earnedBy($request->user()->id);
+
         return view('app', [
             'posts' => $posts,
             'feedPayload' => $feedPayload,
@@ -84,8 +88,10 @@ class FeedController extends Controller
                 'badges' => route('badges.index'),
                 'academy' => route('academy.index'),
                 'challenges' => route('challenges.index'),
+                'clubs' => route('club.index'),
             ],
-            'myBadges' => $request->user() === null ? [] : UserBadge::earnedBy($request->user()->id)
+            'welcome' => $request->user() === null ? null : Welcome::for($request->user(), $upcoming, $myBadges->count()),
+            'myBadges' => $myBadges
                 ->map(fn (UserBadge $earned): array => [
                     'id' => $earned->badge->id,
                     'name' => $earned->badge->name,
@@ -98,7 +104,7 @@ class FeedController extends Controller
             'menu' => AppMenu::for($request),
             'storiesEnabled' => $request->user() !== null && Stories::enabled(),
             'stories' => $request->user() !== null && Stories::enabled() ? Stories::feedFor($request->user()) : [],
-            'upcoming' => ActivityCalendar::for($request->user()),
+            'upcoming' => $upcoming,
             'upcomingEnabled' => $request->user() !== null && Challenges::enabled(),
             'pendingMemberships' => PendingMemberships::for($request->user()),
             'governorates' => Governorate::query()->orderBy('name')->get(['id', 'name', 'slug']),

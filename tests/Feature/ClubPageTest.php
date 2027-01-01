@@ -72,6 +72,26 @@ class ClubPageTest extends TestCase
         $this->actingAs($user)->get('/clubs/'.$club->id.'/onglets/inconnu')->assertNotFound();
     }
 
+    public function test_the_directory_counts_each_member_once_and_shortens_the_club_name(): void
+    {
+        $club = $this->club();
+        $empty = $this->club(['title' => 'Club Tunivisions Vide']);
+        $both = $this->member('Double Rôle');
+        Membership::query()->create(['user_id' => $both->id, 'node_id' => $club->id, 'status' => 'approved']);
+        Membership::query()->create(['user_id' => $this->member()->id, 'node_id' => $club->id, 'status' => 'pending']);
+        $department = $this->position($club, 'Département', kind: 'club_department');
+        $this->place($this->position($department, 'Responsable'), $both);
+        $this->place($this->position($club, 'Président'), $this->member('Présidente'));
+        $this->place($this->position($club, 'Ancien'), $this->member('Ancien'), '2020-01-01', '2021-01-01');
+
+        $response = $this->actingAs($both)->get('/clubs')->assertOk()->assertSeeTextInOrder(['Robotique', '2 membres', 'Découvrir', 'Vide']);
+
+        $counts = $response->viewData('memberCounts');
+        $this->assertSame(2, $counts[$club->id]);
+        $this->assertSame((new ClubPage($club, $both))->hero()['stats']['members'], $counts[$club->id]);
+        $this->assertArrayNotHasKey($empty->id, $counts);
+    }
+
     public function test_the_directory_lists_active_clubs_and_filters_them(): void
     {
         $this->club(['title' => 'Club Tunivisions Alpha']);

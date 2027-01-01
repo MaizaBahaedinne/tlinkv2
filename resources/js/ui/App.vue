@@ -55,9 +55,10 @@ type RootData = {
   };
   partners?: Array<{ id: number; name: string; logo_url: string; url: string | null }>;
   advert?: { id: number; title: string; image_url: string; url: string | null } | null;
-  links?: { mission?: string; badges?: string; academy?: string; challenges?: string };
+  links?: { mission?: string; badges?: string; academy?: string; challenges?: string; clubs?: string };
   myBadges?: Array<{ id: number; name: string; tier: string; tier_key?: string; chip?: string; icon: string; gradient: string }>;
-  menu?: Array<{ key: string; label: string; href: string; icon: string; active: boolean; badge: number }>;
+  menu?: Array<{ key: string; label: string; href: string; icon: string; tone: string; badge: number }>;
+  welcome?: { first_name: string; badges: number; action: { text: string; label: string; href: string } } | null;
   storiesEnabled?: boolean;
   stories?: Array<{
     user: { id: number; name: string; avatar_url: string | null; is_me: boolean };
@@ -500,6 +501,8 @@ function authorInitials(name?: string): string {
     .toUpperCase();
 }
 
+const greeting = new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour';
+
 const relative = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
 
 function timeAgo(value: string | null): string {
@@ -534,17 +537,15 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <aside class="hidden lg:col-span-3 lg:block">
           <div class="sticky top-[5.25rem] space-y-4">
-            <nav class="card p-4" aria-label="Menu">
-              <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Menu</p>
+            <nav class="card p-4" aria-label="Explorer">
+              <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Explorer</p>
               <ul class="space-y-1 text-sm">
                 <li v-for="item in data.menu ?? []" :key="item.key">
                   <a
                     :href="item.href"
-                    :aria-current="item.active ? 'page' : undefined"
-                    class="flex items-center gap-2 rounded-lg px-3 py-2"
-                    :class="item.active ? 'bg-slate-100 text-slate-800' : 'text-slate-700 hover:bg-slate-50'"
+                    class="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    <i :class="item.icon" class="w-4 text-center text-slate-500" aria-hidden="true"></i>
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl" :class="item.tone"><i :class="item.icon" aria-hidden="true"></i></span>
                     <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                     <span v-if="item.badge > 0" class="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-tlink-blue px-1.5 text-[10px] font-bold leading-5 text-white">{{ item.badge > 99 ? '99+' : item.badge }}</span>
                   </a>
@@ -578,13 +579,21 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
               </div>
               <a v-else :href="data.links?.badges ?? '/badges'" class="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-award text-lg text-slate-400"></i>
-                <span>Relevez des missions pour gagner vos premiers badges.</span>
+                <span>Relève des missions pour gagner tes premiers badges.</span>
               </a>
             </section>
           </div>
         </aside>
 
         <section class="space-y-4 lg:col-span-6">
+        <section v-if="data.welcome" class="welcome-banner flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl p-5 text-white shadow-card" aria-label="Accueil">
+          <div class="min-w-0 flex-1 basis-60">
+            <p class="font-display text-xl font-semibold">{{ greeting }} {{ data.welcome.first_name }}</p>
+            <p class="mt-1 text-sm text-white/95">{{ data.welcome.action.text }}</p>
+            <a v-if="data.welcome.badges > 0" :href="data.links?.badges ?? '/badges'" class="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25"><i class="fa-solid fa-award" aria-hidden="true"></i>{{ plural(data.welcome.badges, 'badge') }}</a>
+          </div>
+          <a :href="data.welcome.action.href" class="btn-secondary shrink-0 border-white text-tlink-blue">{{ data.welcome.action.label }}</a>
+        </section>
         <StoriesBar
           v-if="data.auth.isAuthenticated && data.storiesEnabled"
           :groups="data.stories ?? []"
@@ -593,7 +602,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
           :me-avatar="data.auth.user?.avatar_url"
         />
         <PartnersCarousel v-if="data.partners?.length" :partners="data.partners" :per-page="3" class="lg:hidden" />
-        <UpcomingActivities v-if="data.upcomingEnabled" :entries="data.upcoming ?? []" :challenges-url="data.links?.challenges" class="lg:hidden" />
+        <UpcomingActivities v-if="data.upcomingEnabled" :entries="data.upcoming ?? []" :challenges-url="data.links?.challenges" :clubs-url="data.links?.clubs" class="lg:hidden" />
         <PendingMemberships v-if="data.pendingMemberships" v-bind="data.pendingMemberships" class="lg:hidden" />
         <form v-if="data.auth.isAuthenticated" action="/posts" method="post" enctype="multipart/form-data" class="card p-4" @submit.prevent="publish">
           <input type="hidden" name="_token" :value="data.csrf" />
@@ -990,7 +999,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
         <aside class="hidden lg:col-span-3 lg:block">
           <div class="sticky top-[5.25rem] space-y-4">
             <PartnersCarousel v-if="data.partners?.length" :partners="data.partners" :per-page="2" />
-            <UpcomingActivities v-if="data.upcomingEnabled" :entries="data.upcoming ?? []" :challenges-url="data.links?.challenges" />
+            <UpcomingActivities v-if="data.upcomingEnabled" :entries="data.upcoming ?? []" :challenges-url="data.links?.challenges" :clubs-url="data.links?.clubs" />
             <PendingMemberships v-if="data.pendingMemberships" v-bind="data.pendingMemberships" />
           </div>
         </aside>

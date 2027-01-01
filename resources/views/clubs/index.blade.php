@@ -21,28 +21,45 @@
             <button type="submit" class="rounded-xl bg-tlink-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Filtrer</button>
         </form>
 
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @forelse($clubs as $club)
-                <li>
-                    <a href="{{ route('club.show', $club) }}" class="flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-soft transition hover:border-tlink-blue/40">
-                        <div class="h-24 bg-gradient-to-br from-tlink-blue via-sky-700 to-rose-500">
-                            @if($club->coverUrl())
-                                <img src="{{ $club->coverUrl() }}" alt="" loading="lazy" class="h-full w-full object-cover">
-                            @endif
-                        </div>
-                        <div class="flex flex-1 items-start gap-3 px-4 pb-4">
-                            <x-org-logo :url="$club->logoUrl()" :name="$club->title" size="sm" class="-mt-7 !h-14 !w-14 !rounded-xl !border-2 !border-white text-lg shadow-soft" />
-                            <div class="min-w-0 pt-2">
-                                <p class="truncate text-sm font-semibold text-slate-900">{{ $club->title }}</p>
-                                <p class="truncate text-xs text-slate-500">{{ collect([$club->governorate?->name, $club->founded_on ? 'depuis '.$club->founded_on->year : null])->filter()->implode(' · ') }}</p>
+        @php
+            // Sans photo de couverture, chaque club garde toujours la même couleur.
+            $tones = ['from-rose-600 to-orange-500', 'from-violet-700 to-fuchsia-500', 'from-sky-700 to-cyan-500', 'from-emerald-700 to-teal-500', 'from-amber-600 to-rose-500', 'from-indigo-700 to-sky-500'];
+        @endphp
+        @if($clubs->isEmpty())
+            <x-empty-state icon="fa-solid fa-magnifying-glass" title="Aucun club ne correspond à cette recherche" text="Un mot plus court ou un autre périmètre donne souvent plus de résultats.">
+                <a href="{{ route('club.index') }}" class="btn-primary">Voir tous les clubs</a>
+            </x-empty-state>
+        @else
+            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach($clubs as $club)
+                    @php $members = $memberCounts[$club->id] ?? 0; @endphp
+                    <li>
+                        <a href="{{ route('club.show', $club) }}" title="{{ $club->title }}" class="card group flex h-full flex-col overflow-hidden">
+                            <div class="h-24 bg-gradient-to-br {{ $tones[$club->id % count($tones)] }}">
+                                @if($club->cover_path)
+                                    <img src="{{ \App\Support\Thumbnail::url($club->cover_path, 640) }}" alt="" loading="lazy" class="h-full w-full object-cover">
+                                @endif
                             </div>
-                        </div>
-                    </a>
-                </li>
-            @empty
-                <li class="rounded-3xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500 shadow-soft sm:col-span-2 lg:col-span-3">Aucun club ne correspond à votre recherche.</li>
-            @endforelse
-        </ul>
+                            <div class="flex flex-1 items-start gap-3 px-4">
+                                @if($club->logoUrl())
+                                    <x-org-logo :url="$club->logoUrl()" name="" size="sm" class="-mt-7 !h-14 !w-14 !border-2 !border-white shadow-card" />
+                                @else
+                                    <span class="-mt-7 grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 border-white bg-white font-display text-lg font-bold text-slate-700 shadow-card" aria-hidden="true">{{ $club->monogram() }}</span>
+                                @endif
+                                <div class="min-w-0 pt-2">
+                                    <p class="line-clamp-2 font-semibold text-slate-900">{{ $club->shortTitle() }}</p>
+                                    <p class="truncate text-xs text-slate-600">{{ collect([$club->governorate?->name, $club->founded_on ? 'depuis '.$club->founded_on->year : null])->filter()->implode(' · ') }}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 px-4 pb-4 pt-3">
+                                <span class="text-xs font-semibold text-slate-600">@if($members > 0)<i class="fa-solid fa-users mr-1.5" aria-hidden="true"></i>{{ $members }} membre{{ $members > 1 ? 's' : '' }}@endif</span>
+                                <span class="btn-secondary group-hover:border-tlink-blue group-hover:text-tlink-blue">Découvrir</span>
+                            </div>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
 
         {{ $clubs->links() }}
     </main>

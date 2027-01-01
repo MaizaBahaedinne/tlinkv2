@@ -24,7 +24,7 @@
         {{-- En-tête : qui je suis, et l'essentiel en un coup d'œil --}}
         <header class="card flex flex-wrap items-center justify-between gap-4 p-5">
             <div class="flex items-center gap-4">
-                <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-tlink-blue text-lg font-semibold text-white" aria-hidden="true">{{ $initials }}</span>
+                <span class="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-tlink-blue text-lg font-semibold text-white" aria-hidden="true">@if($photo = $user->profile?->photoUrl())<img src="{{ $photo }}" alt="" class="h-full w-full object-cover">@else{{ $initials }}@endif</span>
                 <div>
                     <h1 class="font-display text-2xl font-semibold text-tlink-blue">Mon bureau</h1>
                     <p class="text-sm text-slate-600">{{ $user->name }}@if($mandate) · mandat {{ $mandate->label }}@endif</p>

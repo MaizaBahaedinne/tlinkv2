@@ -51,7 +51,7 @@
                         @endif
                     </div>
                 @empty
-                    <div class="p-6 text-sm text-slate-500">Aucune notification.</div>
+                    <x-empty-state class="border-0 shadow-none" icon="fa-regular fa-bell" title="Aucune notification" text="Les réponses, invitations et rappels d’activités arrivent ici." />
                 @endforelse
             </div>
         </div>

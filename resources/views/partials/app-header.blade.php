@@ -16,7 +16,7 @@
     $appsMenu = array_values(array_filter([
         $messengerLink ? ['key' => 'messenger', 'label' => 'Messenger', 'href' => $appUrl('messenger', 'messenger.index'), 'icon' => 'fa-regular fa-comments', 'tone' => 'bg-sky-50 text-sky-700', 'host' => 'messenger', 'badge' => $unreadMessages] : null,
         ['key' => 'academy', 'label' => 'Academy', 'href' => $appUrl('academy', 'academy.index'), 'icon' => 'fa-solid fa-graduation-cap', 'tone' => 'bg-violet-50 text-violet-700', 'host' => 'academy'],
-        ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Store', 'href' => $appUrl('store', 'store.index'), 'icon' => 'fa-solid fa-bag-shopping', 'tone' => 'bg-amber-50 text-amber-700', 'host' => 'store'] : null,
+        ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Boutique', 'href' => $appUrl('store', 'store.index'), 'icon' => 'fa-solid fa-bag-shopping', 'tone' => 'bg-amber-50 text-amber-700', 'host' => 'store'] : null,
         \App\Support\Webmail\WebmailAccess::available($me) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => $appUrl('webmail', 'webmail.index'), 'icon' => 'fa-regular fa-envelope', 'tone' => 'bg-rose-50 text-rose-700', 'host' => 'webmail', 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me)] : null,
         ($hasOffice ?? false)
             ? ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('office.index', [], false).'#calendrier', 'icon' => 'fa-regular fa-calendar-days', 'tone' => 'bg-emerald-50 text-emerald-700', 'host' => 'app']
@@ -26,19 +26,21 @@
     $appsBadge = (int) collect($appsMenu)->sum(fn (array $app): int => (int) ($app['badge'] ?? 0));
 
     $allNav = array_values(array_filter([
-        ['key' => 'home', 'label' => 'Fil', 'href' => route('home'), 'icon' => 'fa-solid fa-house', 'active' => request()->routeIs('home')],
-        ($challengesEnabled ?? false) ? ['key' => 'challenges', 'label' => 'Activité', 'href' => route('challenges.index'), 'icon' => 'fa-solid fa-trophy', 'active' => request()->routeIs('challenges.*', 'activities.*')] : null,
+        ['key' => 'home', 'label' => 'Accueil', 'href' => route('home'), 'icon' => 'fa-solid fa-house', 'active' => request()->routeIs('home')],
+        ($challengesEnabled ?? false) ? ['key' => 'challenges', 'label' => 'Activités', 'href' => route('challenges.index'), 'icon' => 'fa-solid fa-trophy', 'active' => request()->routeIs('challenges.*', 'activities.*')] : null,
         ($hasOffice ?? false) ? ['key' => 'office', 'label' => \App\Support\AppMenu::officeLabel($me), 'href' => route('office.index'), 'icon' => 'fa-solid fa-briefcase', 'active' => request()->routeIs('office.*')] : null,
-        ['key' => 'tasks', 'label' => 'Mes tâches', 'href' => route('tasks.mine'), 'icon' => 'fa-solid fa-clipboard-check', 'active' => request()->routeIs('tasks.mine'), 'badge' => (int) ($myTasksUnseen ?? 0), 'badgeLabel' => 'tâche(s) non vue(s)', 'badgeAttr' => 'data-tasks-badge'],
+        ['key' => 'tasks', 'label' => 'Mes tâches', 'href' => route('tasks.mine'), 'icon' => 'fa-solid fa-clipboard-check', 'active' => request()->routeIs('tasks.mine'), 'badge' => (int) ($myTasksUnseen ?? 0), 'badgeLabel' => 'tâche(s) non vue(s)', 'badgeAttr' => 'data-tasks-badge', 'badgeTone' => 'bg-amber-400 text-slate-900'],
         ($mentoringEnabled ?? false) ? ['key' => 'mentoring', 'label' => 'Mentorat', 'href' => route('mentoring.index'), 'icon' => 'fa-solid fa-life-ring', 'active' => request()->routeIs('mentoring.*')] : null,
+        ['key' => 'clubs', 'label' => 'Clubs', 'href' => route('club.index'), 'icon' => 'fa-solid fa-people-roof', 'active' => request()->routeIs('club.*')],
         \App\Support\Domains::reachableFrom($section, 'academy') ? ['key' => 'academy', 'label' => 'Academy', 'href' => route('academy.index'), 'icon' => 'fa-solid fa-graduation-cap', 'active' => request()->routeIs('academy.*')] : null,
-        (($storeEnabled ?? false) && \App\Support\Domains::reachableFrom($section, 'store')) ? ['key' => 'store', 'label' => 'Boutique', 'href' => route('store.index'), 'icon' => 'fa-solid fa-bag-shopping', 'active' => request()->routeIs('store.*'), 'badge' => (int) ($storeCartCount ?? 0), 'badgeLabel' => 'article(s) dans le panier'] : null,
+        (($storeEnabled ?? false) && \App\Support\Domains::reachableFrom($section, 'store')) ? ['key' => 'store', 'label' => 'Boutique', 'href' => route('store.index'), 'icon' => 'fa-solid fa-bag-shopping', 'active' => request()->routeIs('store.*'), 'badge' => (int) ($storeCartCount ?? 0), 'badgeLabel' => 'article(s) dans le panier', 'badgeTone' => 'bg-slate-700 text-white'] : null,
         (\App\Support\Domains::reachableFrom($section, 'webmail') && \App\Support\Webmail\WebmailAccess::available($me)) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => \App\Support\Domains::url('webmail', route('webmail.index', [], false)), 'icon' => 'fa-regular fa-envelope', 'active' => request()->routeIs('webmail.*'), 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me), 'badgeLabel' => 'message(s) non lu(s)'] : null,
         ($canAdmin ?? false) ? ['key' => 'admin', 'label' => 'Administration', 'href' => route('admin.dashboard'), 'icon' => 'fa-solid fa-list-check', 'active' => false] : null,
         ($canSimulate ?? false) ? ['key' => 'simulator', 'label' => 'Simulateur de rôles', 'href' => route('admin.simulator.index'), 'icon' => 'fa-solid fa-user-secret', 'active' => false] : null,
     ]));
 
-    // Barre principale : Fil, Activité, Mon bureau, Mes tâches et Mentorat ; le reste (Academy, Boutique, administration…) va dans « Plus ».
+    // Pastilles : rouge pour les messages et notifications, ambre pour les tâches, gris pour le panier.
+    // Barre principale : Accueil, Activités, Mon bureau, Mes tâches et Mentorat ; le reste (Clubs, Academy, Boutique, administration…) va dans « Plus ».
     $essentialKeys = ['home', 'challenges', 'office', 'tasks', 'mentoring'];
     $navItems = array_values(array_filter($allNav, fn (array $item): bool => in_array($item['key'], $essentialKeys, true)));
     $moreItems = array_values(array_filter($allNav, fn (array $item): bool => ! in_array($item['key'], $essentialKeys, true)));
@@ -58,27 +60,27 @@
         </a>
 
         {{-- Mobile et tablette : barre d'onglets fixée en pied de page ; ordinateur : icônes centrées dans l'en-tête. --}}
-        <nav class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] lg:static lg:z-auto lg:w-auto lg:gap-2 lg:border-0 lg:bg-transparent lg:pb-0 lg:shadow-none" aria-label="Navigation de l'application">
+        <nav class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] lg:static lg:z-auto lg:w-auto lg:gap-0 xl:gap-1 lg:border-0 lg:bg-transparent lg:pb-0 lg:shadow-none" aria-label="Navigation de l'application">
             @foreach($navItems as $item)
                 <a href="{{ $item['href'] }}" title="{{ $item['label'] }}" aria-label="{{ $item['label'] }}" @if($item['active']) aria-current="page" @endif
-                   class="relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-base transition lg:h-10 lg:w-10 lg:flex-none lg:rounded-xl {{ $item['active'] ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
+                   class="relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-base transition lg:h-11 lg:min-w-16 lg:flex-none lg:rounded-xl lg:px-1.5 {{ $item['active'] ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
                     <i class="{{ $item['icon'] }}" aria-hidden="true"></i>
                     @if(($item['badge'] ?? 0) > 0)
-                        <span @if(isset($item['badgeAttr'])) {{ $item['badgeAttr'] }} @endif class="absolute right-1/4 top-1.5 inline-flex min-w-[1.05rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.05rem] text-white lg:-right-0.5 lg:-top-0.5" aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? '' }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                        <span @if(isset($item['badgeAttr'])) {{ $item['badgeAttr'] }} @endif class="absolute right-1/4 top-1.5 inline-flex min-w-[1.05rem] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-[1.05rem] lg:right-2 lg:top-0.5 {{ $item['badgeTone'] ?? 'bg-tlink-blue text-white' }}" aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? '' }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                     @endif
-                    <span class="max-w-full truncate px-1 text-[10px] font-medium leading-none lg:hidden">{{ $item['label'] }}</span>
+                    <span class="max-w-full truncate px-1 text-[11px] font-medium leading-none">{{ $item['label'] }}</span>
                 </a>
             @endforeach
 
             @if($moreItems)
                 <details id="nav-more" class="relative flex min-w-0 flex-1 lg:flex-none">
                     <summary title="Plus" aria-label="Plus de rubriques" @if($moreActive) aria-current="page" @endif
-                             class="relative flex h-14 w-full cursor-pointer list-none flex-col items-center justify-center gap-0.5 text-base transition lg:h-10 lg:w-10 lg:rounded-xl [&::-webkit-details-marker]:hidden {{ $moreActive ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
+                             class="relative flex h-14 w-full cursor-pointer list-none flex-col items-center justify-center gap-0.5 text-base transition lg:h-11 lg:min-w-16 lg:rounded-xl lg:px-1.5 [&::-webkit-details-marker]:hidden {{ $moreActive ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
                         <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
                         @if($moreBadge > 0)
-                            <span class="absolute right-1/4 top-1.5 h-2.5 w-2.5 rounded-full bg-tlink-blue ring-2 ring-white lg:-right-0.5 lg:-top-0.5" aria-hidden="true"></span>
+                            <span class="absolute right-1/4 top-1.5 h-2.5 w-2.5 rounded-full bg-tlink-blue ring-2 ring-white lg:right-3 lg:top-1" aria-hidden="true"></span>
                         @endif
-                        <span class="max-w-full truncate px-1 text-[10px] font-medium leading-none lg:hidden">Plus</span>
+                        <span class="max-w-full truncate px-1 text-[11px] font-medium leading-none">Plus</span>
                     </summary>
                     <div class="absolute bottom-full right-2 z-40 mb-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-soft lg:bottom-auto lg:right-1/2 lg:mb-0 lg:mt-2 lg:translate-x-1/2">
                         @foreach($moreItems as $item)
@@ -87,7 +89,7 @@
                                 <i class="{{ $item['icon'] }} w-5 text-center text-slate-500" aria-hidden="true"></i>
                                 <span class="flex-1 truncate">{{ $item['label'] }}</span>
                                 @if(($item['badge'] ?? 0) > 0)
-                                    <span class="inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.15rem] text-white" aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? '' }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                                    <span class="inline-flex min-w-[1.15rem] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-[1.15rem] {{ $item['badgeTone'] ?? 'bg-tlink-blue text-white' }}" aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? '' }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                                 @endif
                             </a>
                         @endforeach
