@@ -128,7 +128,7 @@
                     </div>
                     <div class="field">
                         <label for="pm-{{ $method->id }}-sort">Ordre d’affichage</label>
-                        <input id="pm-{{ $method->id }}-sort" type="number" name="sort_order" value="{{ $method->sort_order }}" min="0">
+                        <input id="pm-{{ $method->id }}-sort" type="number" class="input-count is-left" name="sort_order" value="{{ $method->sort_order }}" min="0">
                     </div>
                     <div class="field">
                         <label class="check check-card">

@@ -1,4 +1,10 @@
-{{-- Sous-navigation de Tunivisions Stores : une entrée par page, filtrée selon les droits du poste. --}}
+{{-- Sous-navigation de Tunivisions Stores : une entrée par page, filtrée selon les droits du poste. Charge aussi le style et le script du module. --}}
+@push('head')
+    <link rel="stylesheet" href="{{ asset('backoffice/store.css') }}?v={{ @filemtime(public_path('backoffice/store.css')) ?: 1 }}">
+@endpush
+@push('scripts')
+    <script src="{{ asset('backoffice/store.js') }}?v={{ @filemtime(public_path('backoffice/store.js')) ?: 1 }}" defer></script>
+@endpush
 @php
     $storeContext = \App\Support\AdminContext::of(request());
     $storePerms = ['entity.manage'];

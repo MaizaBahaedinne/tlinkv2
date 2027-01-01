@@ -1,0 +1,48 @@
+/* ==========================================================================
+   Tunivisions Stores (administration) — chargée par admin/store/_tabs.blade.php seulement, après admin.css.
+   Les autres modules ne la reçoivent pas : ce qui leur est commun reste dans admin.css.
+   ========================================================================== */
+
+/* ---------- Listes de référence et variantes : tableaux resserrés, sans défilement ---------- */
+/* Deux listes côte à côte seulement si chacune garde la place de ses actions. */
+.store-refs { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); align-items: start; }
+.tbl.is-compact th, .tbl.is-compact td { padding-left: 8px; padding-right: 8px; }
+.tbl.is-compact :is(th, td):first-child { padding-left: 20px; }
+.tbl.is-compact :is(th, td):last-child { padding-right: 16px; }
+.tbl.is-compact td { padding-top: 10px; padding-bottom: 10px; }
+.tbl.is-compact .cell-actions .btn { width: 36px; height: 36px; }
+.tbl .w-order { width: 80px; }
+.ref-name { display: flex; align-items: center; gap: 8px; }
+.ref-name input[type='text'] { flex: 1; min-width: 0; }
+
+/* Nombres courts (ordre, seuil) : au moins 64 px, sans les flèches du navigateur qui cachaient la valeur. */
+.adm-body input.input-count { min-width: 64px; padding: 0 8px; text-align: center; appearance: textfield; -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+.adm-body input.input-count.is-left { padding: 0 12px; text-align: left; }
+.input-count::-webkit-inner-spin-button, .input-count::-webkit-outer-spin-button { margin: 0; appearance: none; -webkit-appearance: none; }
+.store-gallery-item form:first-of-type { grid-template-columns: minmax(0, 1fr) 64px auto; }
+
+.ref-add { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); background: #fefbfc; }
+.ref-add input[type='text'] { flex: 1; min-width: 0; width: auto; }
+.ref-add .btn { flex: none; }
+
+/* ---------- Fiche article : barre d'enregistrement ---------- */
+.store-editor-body { display: grid; gap: 22px; }
+.save-bar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; margin: 22px -28px -28px; padding: 12px 28px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 -8px 24px rgba(31, 18, 23, 0.06); }
+.save-bar-state { min-width: 0; }
+.save-bar-state strong { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.save-bar-state strong::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.save-bar-state small { display: block; color: var(--muted); font-size: 12px; }
+.save-bar.is-dirty .save-bar-state strong { color: var(--warning); }
+.save-bar.is-dirty .save-bar-state strong::before { background: #f5a623; }
+.save-bar .btn { flex: none; }
+/* Un champ atteint au clavier ne se retrouve pas sous la barre. */
+.store-editor :is(input, select, textarea, button, a) { scroll-margin-bottom: 96px; }
+
+@media (max-width: 960px) {
+    .save-bar { margin-inline: -16px; padding-inline: 16px; }
+    .save-bar-state .hide-mobile { display: none; }
+}
+@media (max-width: 640px) {
+    .tbl.is-compact.is-cards td { padding: 5px 0; }
+    .tbl.is-cards .ref-name { padding-right: 0; }
+}

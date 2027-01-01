@@ -18,6 +18,7 @@ use App\Support\Store\StoreOrders;
 use App\Support\Store\StoreReturns;
 use App\Support\Store\StoreSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
@@ -37,7 +38,7 @@ class StoreTest extends TestCase
 
     private function governorate(string $name = 'Tunis'): Governorate
     {
-        return Governorate::query()->firstOrCreate(['slug' => \Illuminate\Support\Str::slug($name)], ['name' => $name]);
+        return Governorate::query()->firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
     }
 
     private function open(): void
@@ -535,6 +536,22 @@ class StoreTest extends TestCase
         ] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
+    }
+
+    public function test_admin_product_form_has_one_save_bar_and_a_readable_size_guide(): void
+    {
+        [$product] = $this->product();
+
+        $html = $this->actingAs($this->admin())->get(route('admin.store.products.edit', $product))->assertOk()
+            ->assertSee("Taille | Poitrine | Longueur\nS | 52 | 68", false)
+            ->assertDontSee('#10;', false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, 'form="product-form"'));
+
+        // Refusée par le serveur, même avec un résumé vide, la fiche est signalée comme non enregistrée.
+        $this->from(route('admin.store.products.edit', $product))->put(route('admin.store.products.update', $product), ['name' => '', 'summary' => ''])->assertSessionHasErrors('name');
+        $this->get(route('admin.store.products.edit', $product))->assertSee('data-unsaved', false);
     }
 
     public function test_admin_creates_product_variants_and_adjusts_stock(): void

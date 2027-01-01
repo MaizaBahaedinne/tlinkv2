@@ -30,7 +30,7 @@
 </div>
 <div class="field">
     <label for="{{ $uid }}-sort">Ordre d’affichage</label>
-    <input id="{{ $uid }}-sort" type="number" name="sort_order" value="{{ $method->sort_order ?? 0 }}" min="0">
+    <input id="{{ $uid }}-sort" type="number" class="input-count is-left" name="sort_order" value="{{ $method->sort_order ?? 0 }}" min="0">
 </div>
 <div class="field span-2">
     <label for="{{ $uid }}-instructions">Consignes affichées au membre</label>

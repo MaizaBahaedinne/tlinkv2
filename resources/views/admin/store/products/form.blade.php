@@ -2,6 +2,7 @@
 
 @php
     $editing = $product->exists;
+    $sizeGuideExample = implode("\n", ['Taille | Poitrine | Longueur', 'S | 52 | 68', 'M | 55 | 70', 'L | 58 | 72']);
 @endphp
 
 @section('title', $editing ? $product->name : 'Nouvel article')
@@ -23,7 +24,9 @@
         <div class="callout"><x-admin.icon name="package" :size="18" /> Après avoir créé l’article, vous pourrez ajouter ses variantes (couleurs et tailles) et leur stock.</div>
     @endunless
 
-    <form method="post" enctype="multipart/form-data" action="{{ $editing ? route('admin.store.products.update', $product) : route('admin.store.products.store') }}">
+    <div class="store-editor">
+    <div class="store-editor-body">
+    <form id="product-form" method="post" enctype="multipart/form-data" action="{{ $editing ? route('admin.store.products.update', $product) : route('admin.store.products.store') }}">
         @csrf
         @if($editing) @method('PUT') @endif
 
@@ -50,7 +53,7 @@
                     <x-admin.input name="fit" label="Coupe" :value="$product->fit" maxlength="80" placeholder="Ex. Coupe droite, unisexe" />
                     <x-admin.textarea name="details" label="Description détaillée" :value="$product->details" rows="6" maxlength="10000" hint="Points forts, finitions, impression, histoire de l’article… Un paragraphe par ligne vide." />
                     <x-admin.textarea name="care" label="Entretien" :value="$product->care" rows="4" maxlength="2000" hint="Une consigne par ligne (ex. Lavage à 30 °C)." />
-                    <x-admin.textarea name="size_guide" label="Guide des tailles" :value="$product->size_guide" rows="6" maxlength="4000" hint="Une ligne par taille, colonnes séparées par « | ». La première ligne contient les titres, en cm." placeholder="Taille | Poitrine | Longueur&#10;S | 52 | 68&#10;M | 55 | 70&#10;L | 58 | 72" />
+                    <x-admin.textarea name="size_guide" label="Guide des tailles" :value="$product->size_guide" rows="6" maxlength="4000" hint="Une ligne par taille, colonnes séparées par « | ». La première ligne contient les titres, en cm." :placeholder="$sizeGuideExample" />
                 </div>
             </article>
             </div>
@@ -85,9 +88,6 @@
                             <span>À la une<small>Affiché en premier dans le catalogue.</small></span>
                         </label>
                     </div>
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">{{ $editing ? 'Enregistrer' : 'Créer l’article' }}</button>
-                    </div>
                 </article>
             </div>
         </div>
@@ -116,7 +116,7 @@
                                         <option value="{{ $color->id }}" @selected($photo->color_id === $color->id)>{{ $color->name }}</option>
                                     @endforeach
                                 </select>
-                                <input type="number" name="sort_order" value="{{ $photo->sort_order }}" min="0" aria-label="Ordre" title="Ordre d’affichage">
+                                <input type="number" name="sort_order" value="{{ $photo->sort_order }}" min="0" class="input-count" aria-label="Ordre" title="Ordre d’affichage">
                                 <button type="submit" class="btn btn-secondary btn-sm">OK</button>
                             </form>
                             <form method="post" action="{{ route('admin.store.products.images.destroy', $photo) }}" onsubmit="return confirm('Supprimer cette photo ?')">
@@ -162,14 +162,14 @@
 
             @if($product->variants->count())
                 <div class="table-wrap">
-                    <table class="tbl">
+                    <table class="tbl is-compact">
                         <thead>
                             <tr>
                                 <th scope="col">Variante</th>
                                 <th scope="col">Stock</th>
                                 <th scope="col">Référence (SKU)</th>
                                 <th scope="col" class="w-md">Prix propre</th>
-                                <th scope="col" class="w-sm">Seuil</th>
+                                <th scope="col" class="w-order">Seuil</th>
                                 <th scope="col">Active</th>
                                 <th scope="col"></th>
                             </tr>
@@ -185,11 +185,11 @@
                                     <td><span class="stock-pill {{ ! $variant->is_active ? 'is-off' : ($variant->stock === 0 ? 'is-out' : ($variant->isLow() ? 'is-low' : '')) }}">{{ $variant->stock }}</span></td>
                                     <td><input form="vu-{{ $variant->id }}" type="text" name="sku" value="{{ $variant->sku }}" maxlength="60" aria-label="Référence"></td>
                                     <td><input form="vu-{{ $variant->id }}" type="number" name="price" value="{{ $variant->price }}" step="0.01" min="0" placeholder="{{ \App\Support\Store\StoreSettings::money($variant->unitPrice()) }}" aria-label="Prix de la variante"></td>
-                                    <td><input form="vu-{{ $variant->id }}" type="number" name="low_stock_threshold" value="{{ $variant->low_stock_threshold }}" min="0" aria-label="Seuil d’alerte"></td>
-                                    <td><label class="check"><input form="vu-{{ $variant->id }}" type="checkbox" name="is_active" value="1" @checked($variant->is_active)></label></td>
+                                    <td><input form="vu-{{ $variant->id }}" type="number" name="low_stock_threshold" value="{{ $variant->low_stock_threshold }}" min="0" class="input-count" aria-label="Seuil d’alerte"></td>
+                                    <td><label class="check"><input form="vu-{{ $variant->id }}" type="checkbox" name="is_active" value="1" @checked($variant->is_active) aria-label="Variante {{ $variant->label() }} active"></label></td>
                                     <td class="cell-actions">
-                                        <button form="vu-{{ $variant->id }}" type="submit" class="btn btn-secondary btn-sm">Enregistrer</button>
-                                        <button form="vd-{{ $variant->id }}" type="submit" class="btn btn-ghost btn-sm btn-icon" aria-label="Supprimer la variante"><x-admin.icon name="trash" :size="15" /></button>
+                                        <button form="vu-{{ $variant->id }}" type="submit" class="btn btn-secondary btn-icon" aria-label="Enregistrer la variante {{ $variant->label() }}" title="Enregistrer"><x-admin.icon name="save" :size="16" /></button>
+                                        <button form="vd-{{ $variant->id }}" type="submit" class="btn btn-ghost btn-icon" aria-label="Supprimer la variante {{ $variant->label() }}" title="Supprimer"><x-admin.icon name="trash" :size="16" /></button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -246,4 +246,15 @@
             </div>
         </article>
     @endif
+    </div>
+
+    {{-- N'enregistre que la fiche (#product-form) ; la galerie et les variantes gardent leurs boutons. --}}
+    <div class="save-bar" data-save-bar="product-form" @if(array_key_exists('summary', session()->getOldInput())) data-unsaved @endif>
+        <p class="save-bar-state">
+            <strong data-save-state role="status">{{ $editing ? 'Aucune modification' : 'Nouvel article' }}</strong>
+            @if($editing)<small class="hide-mobile">Informations, fiche détaillée, photo principale et visibilité.</small>@endif
+        </p>
+        <button type="submit" form="product-form" class="btn btn-primary">{{ $editing ? 'Enregistrer' : 'Créer l’article' }}</button>
+    </div>
+    </div>
 @endsection
