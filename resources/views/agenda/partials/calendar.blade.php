@@ -4,22 +4,22 @@
     $month = $calendar['month'];
     $monthLabel = ucfirst($month->translatedFormat('F Y'));
     $weekdays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-    $monthUrl = fn (string $value) => route('office.index', ['mois' => $value]).'#calendrier';
+    $monthUrl = fn (string $value) => route('agenda.index', ['mois' => $value]);
     $maxChips = 3;
 @endphp
 
-<section id="calendrier" class="card p-5" data-cal aria-label="Mon calendrier">
+<section id="calendrier" class="card p-5" data-cal aria-labelledby="agenda-title">
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="font-display text-lg font-semibold text-slate-900"><i class="fa-solid fa-calendar-check mr-2 text-slate-400" aria-hidden="true"></i>Mon calendrier</h2>
-            <p class="text-sm text-slate-500">Mes tâches, formations, événements, activités et réunions au même endroit.</p>
+            <h1 id="agenda-title" class="font-display text-2xl font-semibold text-tlink-blue">Agenda</h1>
+            <p class="text-sm text-slate-500">Tes tâches, formations, événements, activités et réunions, et ce que préparent tes clubs.</p>
         </div>
         <nav class="flex items-center gap-1.5" aria-label="Navigation du calendrier">
-            <a href="{{ $monthUrl($calendar['prev']) }}" class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50" aria-label="Mois précédent"><i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i></a>
+            <a href="{{ $monthUrl($calendar['prev']) }}" class="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50" aria-label="Mois précédent"><i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i></a>
             <span class="min-w-[9rem] text-center text-sm font-semibold text-slate-900" aria-live="polite">{{ $monthLabel }}</span>
-            <a href="{{ $monthUrl($calendar['next']) }}" class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50" aria-label="Mois suivant"><i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i></a>
+            <a href="{{ $monthUrl($calendar['next']) }}" class="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50" aria-label="Mois suivant"><i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i></a>
             @unless($calendar['is_current'])
-                <a href="{{ route('office.index') }}#calendrier" class="ml-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Aujourd’hui</a>
+                <a href="{{ route('agenda.index') }}" class="ml-1 inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Aujourd’hui</a>
             @endunless
         </nav>
     </header>
@@ -28,7 +28,7 @@
     <ul class="mt-4 flex flex-wrap gap-2" aria-label="Types d’éléments">
         @foreach($kinds as $key => $kind)
             <li>
-                <button type="button" data-cal-filter="{{ $key }}" aria-pressed="true" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition aria-[pressed=false]:opacity-40">
+                <button type="button" data-cal-filter="{{ $key }}" aria-pressed="true" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition aria-[pressed=false]:opacity-40">
                     <span class="h-2.5 w-2.5 rounded-full {{ $kind['dot'] }}" aria-hidden="true"></span>{{ $kind['label'] }}
                     <span class="rounded-full bg-slate-100 px-1.5 text-[11px] text-slate-600">{{ $calendar['counts'][$key] }}</span>
                 </button>
@@ -43,7 +43,7 @@
         @endforeach
     </div>
 
-    <div class="mt-4 grid gap-5 lg:grid-cols-3" data-cal-layout>
+    <div class="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-3" data-cal-layout>
         {{-- Grille du mois --}}
         <div class="lg:col-span-2" data-cal-grid>
             <div class="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200">
@@ -92,7 +92,7 @@
         {{-- Prochainement, puis l'agenda du mois affiché --}}
         <div class="space-y-5" data-cal-side>
             <div>
-                <h3 class="text-sm font-semibold text-slate-800">Prochainement</h3>
+                <h2 class="text-sm font-semibold text-slate-800">Prochainement</h2>
                 <ul class="mt-2 space-y-2">
                     @forelse($calendar['upcoming'] as $entry)
                         @php $kind = $kinds[$entry['kind']]; @endphp
@@ -113,7 +113,7 @@
             </div>
 
             <div>
-                <h3 class="text-sm font-semibold text-slate-800">Agenda de {{ lcfirst($monthLabel) }}</h3>
+                <h2 class="text-sm font-semibold text-slate-800">Agenda de {{ lcfirst($monthLabel) }}</h2>
                 <div data-cal-agenda class="relative mt-2 max-h-80 space-y-3 overflow-y-auto pr-1">
                     @forelse($calendar['agenda'] as $day => $group)
                         <div data-cal-group data-agenda-day="{{ $day }}" class="rounded-xl border border-slate-100 p-2.5 transition">

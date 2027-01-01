@@ -1,4 +1,4 @@
-{{-- Carte d'identité du profil : couverture, photo, nom, poste, école, actions, à propos, langues. --}}
+{{-- Carte d'identité du profil : couverture, photo, nom, poste, clubs, école, actions, à propos, langues. --}}
 @php
     $isVerified = $profile?->identity_verified_at !== null;
     $verification = $editable && ! $isVerified ? \App\Support\IdentityVerifications::latestFor($person) : null;
@@ -44,6 +44,13 @@
         @endif
 
         <p class="mt-2 text-sm font-semibold leading-6 text-slate-800">{{ $role ?? ($editable ? 'Ajoute un titre à ton profil.' : 'Membre Tunivisions') }}</p>
+        @if($clubs->isNotEmpty())
+            <ul class="mt-1 text-sm text-slate-600" aria-label="Clubs">
+                @foreach($clubs as $club)
+                    <li><a href="{{ route('club.show', $club) }}" class="inline-flex min-h-11 items-center gap-2 underline-offset-2 hover:underline"><i class="fa-solid fa-people-group text-xs" aria-hidden="true"></i>{{ $club->title }}</a></li>
+                @endforeach
+            </ul>
+        @endif
         @if($school)
             <div class="mt-2 flex items-center gap-2.5 text-sm text-slate-600" data-highlight="school">
                 <x-org-logo :url="$school['logo_url']" :name="$school['name']" icon="fa-solid fa-graduation-cap" size="sm" class="!h-9 !w-9 !text-sm" />
@@ -53,8 +60,6 @@
                     <span class="min-w-0">{{ $school['name'] }}</span>
                 @endif
             </div>
-        @elseif($club)
-            <p class="mt-1 text-sm text-slate-600">{{ $club->title }}</p>
         @endif
 
         <div class="mt-4 flex gap-2">

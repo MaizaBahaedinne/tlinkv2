@@ -13,6 +13,7 @@ use App\Models\FoundationEvent;
 use App\Models\Governorate;
 use App\Models\Meeting;
 use App\Models\MeetingAttendee;
+use App\Models\Membership;
 use App\Models\OrgNode;
 use App\Models\User;
 use App\Support\MyCalendar;
@@ -22,7 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** Calendrier de « Mon bureau » : tâches, formations, événements, activités et réunions du membre. */
+/** Agenda du membre : tâches, formations, événements, activités et réunions du membre. */
 class MyCalendarTest extends TestCase
 {
     use RefreshDatabase;
@@ -255,8 +256,8 @@ class MyCalendarTest extends TestCase
         $event = FoundationEvent::query()->create(['title' => 'Forum <b>Robotique</b>', 'status' => 'published', 'starts_at' => '2026-11-21 09:00:00']);
         EventRegistration::query()->create(['event_id' => $event->id, 'user_id' => $this->user->id, 'status' => 'confirmed']);
 
-        $this->actingAs($this->user)->get('/mon-bureau')->assertOk()
-            ->assertSee('Mon calendrier')
+        $this->actingAs($this->user)->get('/agenda')->assertOk()
+            ->assertSee('Prochainement')
             ->assertSee('Novembre 2026')
             ->assertSee('Tâches')->assertSee('Formations')->assertSee('Événements')->assertSee('Activités')->assertSee('Réunions')
             ->assertSee('Forum &lt;b&gt;Robotique&lt;/b&gt;', false)
@@ -264,16 +265,44 @@ class MyCalendarTest extends TestCase
             ->assertSee('mois=2026-10', false)
             ->assertSee('mois=2026-12', false);
 
-        $this->actingAs($this->user)->get('/mon-bureau?mois=2027-01')->assertOk()
+        $this->actingAs($this->user)->get('/agenda?mois=2027-01')->assertOk()
             ->assertSee('Janvier 2027')
             ->assertSee('Aujourd’hui')
             ->assertSee('Rien ce mois-ci');
 
-        $this->actingAs($this->user)->get('/mon-bureau?mois=n-importe-quoi')->assertOk()->assertSee('Novembre 2026');
+        $this->actingAs($this->user)->get('/agenda?mois=n-importe-quoi')->assertOk()->assertSee('Novembre 2026');
+    }
+
+    public function test_upcoming_activities_of_my_clubs_show_without_a_registration(): void
+    {
+        $this->activity(['title' => 'Nettoyage de plage', 'starts_at' => '2026-11-20 09:00:00']);
+        $this->activity(['title' => 'Activité déjà passée', 'starts_at' => '2026-11-10 09:00:00']);
+        $this->activity(['title' => 'Brouillon du club', 'starts_at' => '2026-11-21 09:00:00', 'status' => 'draft']);
+        $declined = $this->activity(['title' => 'Inscription annulée', 'starts_at' => '2026-11-22 09:00:00']);
+        ActivityRegistration::query()->create(['activity_id' => $declined->id, 'user_id' => $this->user->id, 'status' => 'cancelled']);
+
+        $this->assertSame([], $this->entries($this->calendar()));
+
+        $entries = $this->entries($this->calendar(clubIds: [$this->club->id]));
+        $this->assertSame(['Nettoyage de plage'], array_column($entries, 'title'));
+        $this->assertNull($entries[0]['badge']);
+
+        // La page retrouve d'elle-même les clubs du membre.
+        $this->actingAs($this->user)->get('/agenda')->assertOk()->assertDontSee('Nettoyage de plage');
+        Membership::query()->create(['user_id' => $this->user->id, 'scope' => 'university', 'node_id' => $this->club->id, 'status' => 'approved', 'starts_at' => '2026-09-01']);
+        $this->get('/agenda')->assertOk()->assertSee('Nettoyage de plage');
+    }
+
+    public function test_old_calendar_links_lead_to_the_agenda(): void
+    {
+        $this->actingAs($this->user)->get('/mon-bureau?mois=2027-01')->assertRedirect('/agenda?mois=2027-01');
+        $this->get('/mon-bureau?mois=n-importe-quoi')->assertRedirect('/agenda?mois=2026-11');
+        $this->get('/mon-bureau')->assertOk()->assertSee("location.hash === '#calendrier'", false);
+        $this->get('/profil')->assertSee('href="/agenda"', false);
     }
 
     public function test_guests_cannot_reach_the_page(): void
     {
-        $this->get('/mon-bureau')->assertRedirect();
+        $this->get('/agenda')->assertRedirect();
     }
 }

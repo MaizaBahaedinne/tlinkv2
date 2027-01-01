@@ -2,13 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Badge;
+use App\Models\EventRegistration;
+use App\Models\FoundationEvent;
 use App\Models\Membership;
+use App\Models\OrgAssignment;
 use App\Models\OrgNode;
+use App\Models\OrgPerson;
 use App\Models\Post;
 use App\Models\Profile;
 use App\Models\User;
-use App\Models\UserBadge;
 use App\Support\FrenchDate;
 use App\Support\ProfileOrganizations;
 use App\Support\SkillList;
@@ -80,21 +82,91 @@ class MemberProfilePageTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson(route('member.posts', $gone))->assertNotFound();
     }
 
-    public function test_tabs_match_the_sections_of_the_page(): void
+    public function test_another_member_only_sees_the_tabs_that_have_content(): void
     {
         [$member, $reader] = [User::factory()->create(), User::factory()->create()];
 
         $this->actingAs($reader)->get(route('member.show', $member))->assertOk()
-            ->assertSee('href="#publications"', false)
-            ->assertDontSee('href="#badges"', false)->assertDontSee('href="#parcours"', false)->assertDontSee('href="#experience"', false)->assertDontSee('Expérience associative')->assertDontSee('href="#recommandations"', false);
+            ->assertDontSee('role="tablist"', false)->assertDontSee('role="tabpanel"', false)->assertSee('encore rien partagé ici');
 
-        Profile::query()->create(['user_id' => $member->id, 'bio' => 'Bonjour', 'privacy_settings' => ['professional_experiences' => [['company' => 'Agence', 'role' => 'Stagiaire']]]]);
-        UserBadge::query()->create(['user_id' => $member->id, 'badge_id' => Badge::query()->create(['slug' => 'leader', 'name' => 'Leader', 'tier' => 'gold'])->id, 'awarded_at' => now()]);
+        Profile::query()->create(['user_id' => $member->id, 'privacy_settings' => ['professional_experiences' => [['company' => 'Agence', 'role' => 'Stagiaire']]]]);
+        $this->publish($member, 'Bonjour');
 
-        $page = $this->get(route('member.show', $member))->assertOk();
-        foreach (['publications', 'experience', 'badges'] as $section) {
-            $page->assertSee('href="#'.$section.'"', false)->assertSee('id="'.$section.'"', false);
+        $this->get(route('member.show', $member))->assertOk()
+            ->assertSee('id="onglet-publications" role="tab" aria-controls="publications" aria-selected="true"', false)
+            ->assertSee('id="onglet-experience" role="tab" aria-controls="experience" aria-selected="false" tabindex="-1"', false)
+            ->assertDontSee('id="onglet-parcours"', false);
+    }
+
+    public function test_the_owner_gets_the_three_tabs_with_the_journey_open(): void
+    {
+        $html = $this->actingAs(User::factory()->create())->get('/profil')->assertOk()
+            ->assertSeeInOrder(['role="tablist"', 'href="#parcours"', 'aria-selected="true"', 'href="#publications"', 'href="#experience"'], false)->getContent();
+
+        $this->assertSame(3, substr_count($html, 'role="tabpanel"'));
+        $this->assertSame(2, preg_match_all('/role="tabpanel"[^>]*\shidden>/', $html));
+    }
+
+    public function test_a_position_keeps_its_own_date_next_to_the_membership_created_with_it(): void
+    {
+        $this->travelTo('2026-11-19 10:00:00');
+        $member = User::factory()->create();
+        $branch = OrgNode::query()->create(['title' => 'Bureau national', 'kind' => 'unit', 'category' => 'direction', 'scope' => 'university']);
+        $position = OrgNode::query()->create(['title' => 'Assistant RH', 'kind' => 'position', 'category' => 'direction', 'parent_id' => $branch->id, 'relation_type' => 'hierarchy']);
+        $former = OrgNode::query()->create(['title' => 'Trésorier', 'kind' => 'position', 'category' => 'direction', 'parent_id' => $branch->id, 'relation_type' => 'hierarchy']);
+        $person = OrgPerson::query()->create(['user_id' => $member->id, 'full_name' => $member->name]);
+        Membership::query()->where('user_id', $member->id)->delete();
+        OrgAssignment::query()->create(['node_id' => $position->id, 'person_id' => $person->id]);
+        OrgAssignment::query()->create(['node_id' => $former->id, 'person_id' => $person->id, 'starts_at' => '2024-10-02', 'ends_at' => '2025-08-31']);
+        Membership::query()->where('user_id', $member->id)->delete();
+        Membership::query()->create(['user_id' => $member->id, 'scope' => 'university', 'position_id' => $position->id, 'status' => 'approved', 'membership_type' => 'Assistant RH', 'starts_at' => '2026-09-01']);
+        $this->travelTo('2027-01-02 10:00:00');
+
+        $structure = (new ProfileOrganizations)->structures($member->id)->sole();
+
+        $this->assertSame('University', $structure['name']);
+        $this->assertSame([
+            ['Assistant RH', 'Bureau national', 'depuis le 19 novembre 2026'],
+            ['Membre', null, 'depuis le 1er septembre 2026'],
+            ['Trésorier', 'Bureau national', 'du 2 octobre 2024 au 31 août 2025'],
+        ], $structure['entries']->map(fn (array $entry): array => [$entry['role'], $entry['department'], $entry['period']])->all());
+    }
+
+    public function test_others_only_see_confirmed_participations_unless_the_member_hides_them(): void
+    {
+        [$member, $reader] = [User::factory()->create(), User::factory()->create()];
+        foreach ([['Forum passé', 'attended', -5], ['Salon sans pointage', 'confirmed', -8], ['Gala manqué', 'absent', -9], ['Congrès à venir', 'confirmed', 5]] as [$title, $status, $days]) {
+            $event = FoundationEvent::query()->create(['title' => $title, 'status' => 'published', 'starts_at' => now()->addDays($days)]);
+            EventRegistration::query()->create(['event_id' => $event->id, 'user_id' => $member->id, 'status' => $status]);
         }
+
+        $this->actingAs($reader)->get(route('member.show', $member))->assertOk()
+            ->assertSee('Forum passé')->assertDontSee('Salon sans pointage')->assertDontSee('Gala manqué')->assertDontSee('Congrès à venir');
+
+        $this->actingAs($member)->get('/profil')->assertSeeInOrder(['Forum passé', 'Présence confirmée', 'Salon sans pointage', 'Inscription seulement'])
+            ->assertDontSee('Gala manqué')->assertDontSee('Congrès à venir');
+        $this->from('/profil')->patch(route('profile.update'), ['section' => 'participations', 'hidden' => '1'])->assertRedirect('/profil#parcours');
+        $this->get('/profil')->assertSee('Forum passé')->assertSee('Masquées aux autres membres');
+        $this->actingAs($reader)->get(route('member.show', $member))->assertDontSee('Forum passé')->assertDontSee('Participations');
+
+        $this->actingAs($member)->patch(route('profile.update'), ['section' => 'participations', 'hidden' => '0'])->assertSessionHasNoErrors();
+        $this->actingAs($reader)->get(route('member.show', $member))->assertSee('Forum passé');
+    }
+
+    public function test_every_current_club_shows_under_the_position(): void
+    {
+        $member = User::factory()->create();
+        $this->join($member, $this->club('Club Tunivisions Carthage'));
+        $this->join($member, $this->club('Club Tunivisions Sousse'));
+        $this->join($member, $this->club('Club Tunivisions Ancien'), ['starts_at' => '2019-10-26']);
+
+        $html = $this->actingAs($member)->get('/profil')->assertOk()->getContent();
+        $card = substr($html, (int) strpos($html, 'aria-label="Clubs"'), 2500);
+        $card = substr($card, 0, (int) strpos($card, '</ul>'));
+
+        $this->assertStringContainsString('Club Tunivisions Carthage', $card);
+        $this->assertStringContainsString('Club Tunivisions Sousse', $card);
+        $this->assertStringNotContainsString('Club Tunivisions Ancien', $card);
     }
 
     public function test_memberships_are_grouped_by_structure_with_one_validation_mention(): void
@@ -106,9 +178,9 @@ class MemberProfilePageTest extends TestCase
         $this->join($member, $this->club('Club Tunivisions Sousse'), ['starts_at' => '2024-09-01', 'ends_at' => '2025-08-31']);
 
         $html = $this->actingAs(User::factory()->create())->get(route('member.show', $member))->assertOk()
-            ->assertSee('Depuis septembre 2026')
-            ->assertSee('Mandat 2019-2020')
-            ->assertSee('Septembre 2024 – août 2025')
+            ->assertSee('Depuis le 1er septembre 2026')
+            ->assertSee('Mandat 2019-2020, adhésion le 26 octobre 2019')
+            ->assertSee('Du 1er septembre 2024 au 31 août 2025')
             ->assertDontSee('2026-09-01')->getContent();
 
         $this->assertSame(1, substr_count($html, 'Adhésions validées par Tunivisions'));
@@ -128,7 +200,7 @@ class MemberProfilePageTest extends TestCase
         $entries = (new ProfileOrganizations)->structures($member->id)->sole()['entries'];
 
         $this->assertEqualsCanonicalizing(
-            [['Membre', '2021 à aujourd’hui', 6], ['Président(e)', 'septembre 2022 – août 2023', 1], ['Membre', 'septembre 2018 – août 2019', 1]],
+            [['Membre', '2021 à aujourd’hui', 6], ['Président(e)', 'du 1er septembre 2022 au 31 août 2023', 1], ['Membre', 'du 1er septembre 2018 au 31 août 2019', 1]],
             $entries->map(fn (array $entry): array => [$entry['role'], $entry['period'], count($entry['mandates'])])->all(),
         );
         $this->actingAs($member)->get('/profil')->assertOk()->assertSee('Voir les 6 mandats')->assertSee('aria-expanded="false"', false);

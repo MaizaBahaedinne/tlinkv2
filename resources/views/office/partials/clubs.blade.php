@@ -1,9 +1,15 @@
-{{-- Mes clubs et leur hiérarchie --}}
+{{-- Mes clubs et leur hiérarchie ; sans club, une seule ligne. --}}
+@if($clubs === [])
+    <section id="clubs" class="card flex flex-wrap items-center justify-between gap-x-4 px-5 py-3">
+        <h2 class="font-display text-lg font-semibold text-slate-900"><i class="fa-solid fa-people-group mr-2 text-slate-400" aria-hidden="true"></i>Mes clubs</h2>
+        <a href="{{ route('memberships.index') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-tlink-blue hover:underline">Rejoindre un club</a>
+    </section>
+@else
 <section id="clubs" class="space-y-4">
     <h2 class="font-display text-lg font-semibold text-slate-900"><i class="fa-solid fa-people-group mr-2 text-slate-400" aria-hidden="true"></i>Mes clubs</h2>
 
-    @forelse($space['clubs'] as $club)
-        <details class="card overflow-hidden" @if($loop->first) open @endif>
+    @foreach($clubs as $club)
+        <details class="card overflow-hidden">
             <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 bg-white p-5">
                 <span>
                     <span class="font-display text-lg font-semibold text-slate-900">{{ $club['node']->title }}</span>
@@ -45,10 +51,6 @@
                 @endforelse
             </div>
         </details>
-    @empty
-        <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5 text-sm text-slate-600">
-            Tu n’es rattaché(e) à aucun club pour le moment.
-            <a href="{{ route('memberships.index') }}" class="font-semibold text-tlink-blue hover:underline">Rejoindre un club</a>
-        </div>
-    @endforelse
+    @endforeach
 </section>
+@endif

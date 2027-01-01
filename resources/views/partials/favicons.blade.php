@@ -1,7 +1,7 @@
 @php($iconSet = \App\Support\Domains::iconSet(request()) ?? ($defaultIconSet ?? null))
 @php($iconVersion = '?v='.config('mobile.icons_version'))
 {{-- Le calendrier a sa propre icône dans le menu des applications : son onglet la reprend. --}}
-@php($iconSet = request()->routeIs('academy.calendar') ? 'agenda' : $iconSet)
+@php($iconSet = request()->routeIs('academy.calendar', 'agenda.index') ? 'agenda' : $iconSet)
 @if ($iconSet)
     <link rel="icon" href="{{ asset("app-icons/$iconSet/favicon.ico") }}{{ $iconVersion }}" sizes="48x48">
     <link rel="icon" type="image/svg+xml" href="{{ asset("app-icons/$iconSet/favicon.svg") }}{{ $iconVersion }}" sizes="any">

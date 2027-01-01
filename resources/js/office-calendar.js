@@ -1,4 +1,4 @@
-// Calendrier de « Mon bureau » : filtres par type et accès direct à un jour dans l'agenda.
+// Agenda : filtres par type et accès direct à un jour dans l'agenda.
 const root = document.querySelector('[data-cal]');
 
 if (root) {
@@ -91,6 +91,7 @@ if (root) {
             side.classList.toggle('space-y-5', !list);
             side.classList.toggle('lg:col-span-3', list);
             side.classList.toggle('grid', list);
+            side.classList.toggle('grid-cols-1', list);
             side.classList.toggle('gap-5', list);
             side.classList.toggle('lg:grid-cols-2', list);
             agenda?.classList.toggle('max-h-80', !list);

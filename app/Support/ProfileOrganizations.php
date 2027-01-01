@@ -233,36 +233,41 @@ class ProfileOrganizations
     }
 
     /**
-     * Les mêmes adhésions et participations, regroupées par structure avec tous leurs mandats, et les postes occupés en ce moment.
+     * Les mêmes adhésions et participations, regroupées par structure avec tous leurs mandats, et les postes occupés ou terminés.
+     * Un poste porte ses propres dates : l'adhésion créée avec lui, qui commence au début du mandat, s'affiche comme une adhésion.
      *
      * @return Collection<int, array{name: string, logo_url: ?string, info: ?string, kind_label: string, entries: Collection<int, array{role: string, department: ?string, period: string, mandates: list<string>}>}>
      */
     public function structures(int $userId): Collection
     {
-        $positions = OrgAssignment::query()
+        $assignments = OrgAssignment::query()
             ->whereHas('person', fn ($query) => $query->where('user_id', $userId))
             ->whereHas('node', fn ($query) => $query->where('kind', 'position'))
-            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()->toDateString()))
-            ->with('node')->get()
-            ->map(function (OrgAssignment $assignment): array {
-                $place = $this->placeOf($assignment->node, $assignment->node->scope);
+            ->with('node')->orderBy('id')->get();
 
-                return [
-                    'club_name' => $place['name'] !== $assignment->node->title ? $place['name'] : 'Fondation Tunivisions',
-                    'role' => $assignment->node->title,
-                    'department' => null,
-                    'start_date' => $assignment->starts_at?->toDateString(),
-                    'end_date' => $assignment->ends_at?->toDateString(),
-                    'mandate' => null,
-                    'position' => true,
-                    'logo_url' => $place['logo_url'],
-                    'info' => $place['info'],
-                    'kind_label' => $place['kind_label'],
-                ];
-            });
+        $positions = $assignments->map(function (OrgAssignment $assignment): array {
+            $place = $this->placeOf($assignment->node, $this->scopeOf($assignment->node));
+            $name = $place['name'] !== $assignment->node->title ? $place['name'] : 'Fondation Tunivisions';
+            $pole = MyOffice::pole($assignment->node);
 
-        return $this->newestFirst($positions->toBase()->concat($this->validatedRecords($userId)))
-            ->sortByDesc(fn (array $row): bool => isset($row['position']))
+            return [
+                'club_name' => $name,
+                'role' => $assignment->node->title,
+                'department' => $pole !== $name ? $pole : null,
+                // Sans date saisie, le poste commence le jour où il a été attribué.
+                'start_date' => ($assignment->starts_at ?? $assignment->created_at)?->toDateString(),
+                'end_date' => $assignment->ends_at?->toDateString(),
+                'mandate' => null,
+                'position' => true,
+                'current' => $assignment->ends_at === null || ! $assignment->ends_at->endOfDay()->isPast(),
+                'logo_url' => $place['logo_url'],
+                'info' => $place['info'],
+                'kind_label' => $place['kind_label'],
+            ];
+        });
+
+        return $this->newestFirst($positions->toBase()->concat($this->withoutRepeatedPositions($this->validatedRecords($userId), $assignments)))
+            ->sortByDesc(fn (array $row): bool => $row['current'] ?? false)
             ->groupBy(fn (array $row): string => self::key($row['club_name']))
             ->map(fn (Collection $rows): array => [
                 'name' => $rows[0]['club_name'],
@@ -271,6 +276,47 @@ class ProfileOrganizations
                 'kind_label' => $rows[0]['kind_label'],
                 'entries' => $this->mergeMandates($rows),
             ])->values();
+    }
+
+    /**
+     * Demandes d'adhésion en attente, refusées ou suspendues : pour le membre lui-même seulement.
+     *
+     * @return Collection<int, array{name: string, status: string, date: ?string}>
+     */
+    public function otherMemberships(int $userId): Collection
+    {
+        return Membership::query()->where('user_id', $userId)->where('status', '!=', 'approved')->with('node')->latest('id')->get()
+            ->map(fn (Membership $membership): array => [
+                'name' => $membership->node !== null || filled($membership->scope) ? $this->placeOf($membership->node, $membership->scope)['name'] : 'Fondation',
+                'status' => MyOfficeSpace::membershipLabel($membership->status),
+                'date' => ($membership->starts_at ?? $membership->created_at)?->toDateString(),
+            ])->toBase();
+    }
+
+    /**
+     * Retire ce qui répète un poste : l'adhésion qui en porte le nom redevient « Membre »,
+     * la participation au même poste pendant le même mandat disparaît.
+     *
+     * @param  Collection<int, array<string, mixed>>  $records
+     * @param  Collection<int, OrgAssignment>  $assignments
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function withoutRepeatedPositions(Collection $records, Collection $assignments): Collection
+    {
+        $held = $assignments->map(fn (OrgAssignment $assignment): array => [
+            'id' => $assignment->node_id,
+            'title' => self::key((string) $assignment->node->title),
+            'first' => FrenchDate::academicYear($assignment->starts_at ?? $assignment->created_at ?? now()),
+            'last' => FrenchDate::academicYear($assignment->ends_at ?? now()),
+        ]);
+
+        return $records
+            ->reject(fn (array $row): bool => filled($row['mandate']) && $held->contains(fn (array $position): bool => $position['title'] === self::key($row['role'])
+                && $row['start_date'] !== null && ($year = FrenchDate::academicYear(Carbon::parse($row['start_date']))) >= $position['first'] && $year <= $position['last']))
+            ->map(fn (array $row): array => blank($row['mandate']) && $held->contains(fn (array $position): bool => $position['id'] === ($row['position_id'] ?? null) || $position['title'] === self::key($row['role']))
+                ? ['role' => self::MEMBERSHIP_TYPES['member']] + $row
+                : $row)
+            ->values();
     }
 
     /**
@@ -294,8 +340,8 @@ class ProfileOrganizations
             };
             $period = match (true) {
                 filled($row['mandate']) => FrenchDate::mandate($row['mandate']),
-                isset($row['position']) => FrenchDate::period($row['start_date'], $row['end_date']) ?: 'en cours',
-                default => FrenchDate::membership($row['start_date'], $row['end_date']),
+                isset($row['position']) => FrenchDate::exactPeriod($row['start_date'], $row['end_date']) ?: 'en cours',
+                default => FrenchDate::exactMembership($row['start_date'], $row['end_date']),
             };
             $mandate = ['first' => $first, 'last' => $last, 'period' => $period];
             $same = fn (array $group): bool => $group['role'] === $row['role'] && $group['department'] === $row['department'];
@@ -349,6 +395,7 @@ class ProfileOrganizations
                     'start_date' => ($membership->starts_at ?? $membership->approved_at ?? $membership->created_at)?->toDateString(),
                     'end_date' => $membership->ends_at?->toDateString(),
                     'mandate' => null,
+                    'position_id' => $membership->position_id,
                     'logo_url' => $place['logo_url'],
                     'info' => $place['info'],
                     'kind_label' => $place['kind_label'],
@@ -441,6 +488,20 @@ class ProfileOrganizations
             },
             'key' => 's'.($scope ?? '').'n'.($node?->id ?? ''),
         ];
+    }
+
+    /** Périmètre d'un bloc : le sien, à défaut celui de son plus proche parent qui en a un. */
+    private function scopeOf(?OrgNode $node): ?string
+    {
+        for ($guard = 0; $guard < 20 && $node !== null; $guard++) {
+            if (filled($node->scope)) {
+                return (string) $node->scope;
+            }
+
+            $node = $node->parent_id !== null ? OrgNode::query()->find($node->parent_id) : null;
+        }
+
+        return null;
     }
 
     /** Club auquel appartient un bloc : lui-même s'il en est un, sinon son plus proche parent qui en est un. */

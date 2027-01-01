@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\ActivityRegistration;
+use App\Models\ActivityTask;
 use App\Models\AppModule;
 use App\Models\AppNotification;
 use App\Models\Challenge;
 use App\Models\ClubActivity;
-use App\Models\EventRegistration;
-use App\Models\FoundationEvent;
+use App\Models\Meeting;
+use App\Models\MeetingAttendee;
 use App\Models\Membership;
 use App\Models\OrgAssignment;
 use App\Models\OrgNode;
@@ -70,7 +70,7 @@ class MyOfficeTest extends TestCase
         $this->place($this->low, 'Yassine Assistant');
 
         $this->actingAs($middle)->get('/mon-bureau')->assertOk()
-            ->assertSee('Mes supérieurs')
+            ->assertSee('Responsable direct')
             ->assertSee('Directeur du bureau')
             ->assertSee('Karim Directeur')
             ->assertSee('Assistant de pôle')
@@ -99,9 +99,9 @@ class MyOfficeTest extends TestCase
             ->assertSee('Niveau −2')
             ->getContent();
 
+        $html = strstr($html, 'class="org-tree');
         $this->assertLessThan(strpos($html, 'Adjoint Profond'), strpos($html, 'Chef Premier'), 'un chef passe avant son adjoint dans l\'arbre');
         $this->assertLessThan(strpos($html, 'Chef Second'), strpos($html, 'Adjoint Profond'), 'l\'arbre se lit branche par branche');
-        $this->assertStringContainsString('class="org-tree', $html);
     }
 
     public function test_the_team_is_drawn_as_a_tree_where_each_position_sits_under_its_own_parent(): void
@@ -133,7 +133,7 @@ class MyOfficeTest extends TestCase
         $this->assertLessThan(strpos($tree, 'Assistant de pôle'), strpos($tree, 'Chef de pôle'));
     }
 
-    public function test_activities_the_member_took_part_in_are_listed(): void
+    public function test_open_tasks_and_the_next_meeting_are_to_be_handled(): void
     {
         $club = OrgNode::query()->create(['kind' => 'club', 'title' => 'Club Tunivisions Robotique Sfax', 'status' => 'active', 'category' => 'university_club', 'scope' => 'university']);
         $challenge = Challenge::query()->create([
@@ -141,44 +141,25 @@ class MyOfficeTest extends TestCase
             'starts_at' => now()->subMonth(), 'ends_at' => now()->addMonth(), 'evaluation_at' => now()->addMonths(2), 'results_at' => now()->addMonths(3),
             'status' => 'published',
         ]);
-        $make = fn (string $title, $start, string $status = 'published') => ClubActivity::query()->create([
-            'challenge_id' => $challenge->id, 'club_id' => $club->id, 'title' => $title, 'type' => 'event', 'audience' => 'public',
-            'in_theme' => true, 'starts_at' => $start, 'status' => $status,
+        $activity = ClubActivity::query()->create([
+            'challenge_id' => $challenge->id, 'club_id' => $club->id, 'title' => 'Nettoyage de plage', 'type' => 'event', 'audience' => 'public',
+            'in_theme' => true, 'starts_at' => now()->addDays(5), 'status' => 'published',
         ]);
-
-        $attended = $make('Nettoyage de plage', now()->subDays(10));
-        $missed = $make('Atelier sans présence', now()->subDays(8));
-        $comingUp = $make('Hackathon à venir', now()->addDays(5));
-        $cancelled = $make('Sortie annulée', now()->subDays(6), 'cancelled');
-        $foreign = $make('Activité d\'un autre membre', now()->subDays(4));
-
         $member = User::factory()->create();
-        $other = User::factory()->create();
-        $register = fn ($activity, $user, array $extra = []) => ActivityRegistration::query()->create(['activity_id' => $activity->id, 'user_id' => $user->id, 'status' => 'registered'] + $extra);
-        $register($attended, $member, ['checked_in_at' => now()->subDays(10)]);
-        $register($missed, $member);
-        $register($comingUp, $member);
-        $register($cancelled, $member, ['checked_in_at' => now()->subDays(6)]);
-        $register($foreign, $other, ['checked_in_at' => now()->subDays(4)]);
+        foreach ([['Tâche sans date', null, 'todo'], ['Tâche à venir', now()->addDays(3), 'todo'], ['Tâche en retard', now()->subDays(2), 'doing'], ['Tâche terminée', now()->subDay(), 'done']] as [$label, $due, $status]) {
+            ActivityTask::query()->create(['activity_id' => $activity->id, 'team' => 'event', 'label' => $label, 'due_at' => $due, 'status' => $status])->assignees()->attach($member->id);
+        }
+        foreach ([['Réunion déclinée', 1, 'declined'], ['Réunion suivante', 9, 'accepted'], ['Prochain bureau', 2, 'pending']] as [$title, $days, $response]) {
+            $meeting = Meeting::query()->create(['club_id' => $club->id, 'title' => $title, 'starts_at' => now()->addDays($days), 'duration_minutes' => 60, 'organizer_id' => $member->id, 'status' => 'planned']);
+            MeetingAttendee::query()->create(['meeting_id' => $meeting->id, 'user_id' => $member->id, 'response' => $response, 'invited_at' => now()]);
+        }
 
-        $html = $this->actingAs($member)->get('/mon-bureau')->assertOk()
-            ->assertSee('Activités des clubs auxquelles j’ai participé ou je suis inscrit(e)')
-            ->assertSee('Nettoyage de plage')
-            ->assertSee('Atelier sans présence')
-            ->assertSee('Hackathon à venir')
-            ->assertDontSee('Sortie annulée')
-            ->assertDontSee('Activité d\'un autre membre', false)
-            ->assertDontSee('Activité · Nettoyage de plage')
-            ->getContent();
+        $this->actingAs($member)->get('/mon-bureau')->assertOk()
+            ->assertSeeInOrder(['À traiter', 'Prochain bureau', 'Réponse attendue', 'Tâche en retard', 'En retard', 'Tâche à venir', 'Tâche sans date'])
+            ->assertDontSee('Tâche terminée')->assertDontSee('Réunion déclinée')->assertDontSee('Réunion suivante')
+            ->assertSee(route('tasks.mine'), false)->assertSee(route('agenda.index'), false);
 
-        $this->assertStringContainsString('Présent(e)', $html);
-        $this->assertStringContainsString('Inscrit(e)', $html);
-
-        // À venir et passées sont repliées, affichées sur demande.
-        $section = substr($html, strpos($html, 'id="activites"'));
-        $this->assertSame(2, substr_count($section, '<details'));
-        $this->assertStringNotContainsString('<details open', $section);
-        $this->assertLessThan(strpos($section, 'Atelier sans présence'), strpos($section, 'Hackathon à venir'));
+        $this->actingAs(User::factory()->create())->get('/mon-bureau')->assertOk()->assertSee('Rien à traiter pour le moment.');
     }
 
     public function test_clubs_has_no_button_in_the_navigation_bar_but_stays_in_the_more_menu(): void
@@ -320,28 +301,31 @@ class MyOfficeTest extends TestCase
         $this->actingAs($middle)->get('/mon-bureau')->assertNotFound();
     }
 
-    public function test_the_page_is_a_single_clear_layout_without_tabs_or_the_header_buttons(): void
+    public function test_the_page_keeps_only_what_the_member_has_to_do_their_team_and_their_clubs(): void
     {
-        $admin = $this->place($this->top, 'Karim Directeur');
-
-        $html = $this->actingAs($admin)->get('/mon-bureau')->assertOk()
-            ->assertDontSee('role="tablist"', false)
-            ->assertSee('id="activites"', false)
-            ->assertDontSee('Mes adhésions en cours')
-            ->assertDontSee('Mes mandats en cours')
-            ->assertSee('id="postes"', false)
-            ->assertSee('id="clubs"', false)
-            ->assertSee('id="evenements"', false)
-            ->assertSee('id="parcours"', false)
-            ->assertSee('href="#postes"', false)
-            ->assertDontSee('>Retour<', false)
+        $html = $this->actingAs($this->place($this->top, 'Karim Directeur'))->get('/mon-bureau')->assertOk()
+            ->assertSeeInOrder(['Mon bureau', 'À traiter', 'Mon équipe', 'Voir l’organigramme', 'Mes clubs', 'Rejoindre un club'])
+            ->assertDontSee('data-cal', false)->assertDontSee('id="evenements"', false)->assertDontSee('id="activites"', false)
+            ->assertDontSee('Mon parcours')->assertDontSee('Événements à venir')
             ->getContent();
 
-        // La navigation de l'application (barre du bas, menu des applications) affiche « Administration » : seul le contenu de la page compte ici.
-        $html = preg_replace(['#<nav\b.*?</nav>#s', '#<header\b.*?</header>#s'], '', $html);
+        // L'organigramme est replié, sauf pendant la recherche d'un titulaire.
+        $this->assertDoesNotMatchRegularExpression('/<details class="border-t border-slate-100"\s+open/', $html);
+        $this->assertMatchesRegularExpression('/<details class="border-t border-slate-100"\s+open/', $this->get('/mon-bureau?node='.$this->low->id.'&q=Nour')->getContent());
+    }
 
-        $this->assertStringNotContainsString('>Organigramme<', $html);
-        $this->assertStringNotContainsString('>Administration<', $html);
+    public function test_each_position_has_its_own_team_with_superior_colleagues_and_attached_positions(): void
+    {
+        $this->place($this->top, 'Karim Directeur');
+        $this->place($this->middle, 'Lina Collègue');
+        $this->place($this->low, 'Yassine Assistant');
+        $user = $this->place($this->middle, 'Sonia Cheffe');
+        $unit = OrgNode::query()->create(['kind' => 'unit', 'title' => 'Pôle Innovation', 'category' => 'direction']);
+        $second = $this->node('Chargée de projets', $unit);
+        OrgAssignment::query()->create(['node_id' => $second->id, 'person_id' => OrgPerson::query()->where('user_id', $user->id)->value('id')]);
+
+        $this->actingAs($user)->get('/mon-bureau')->assertOk()
+            ->assertSeeInOrder(['Chef de pôle', 'Karim Directeur', 'Chargée de projets', 'Pôle Innovation', 'Mon équipe', 'Karim Directeur', 'Au même poste que toi', 'Lina Collègue', 'Postes rattachés au tien', 'Yassine Assistant', 'au sommet de sa branche']);
     }
 
     public function test_the_menu_link_only_shows_for_position_holders(): void
@@ -354,7 +338,7 @@ class MyOfficeTest extends TestCase
         $this->actingAs($other)->get('/mon-bureau')->assertOk()->assertSee('aucun poste');
     }
 
-    public function test_members_without_a_position_see_their_membership_club_events_and_journey(): void
+    public function test_members_without_a_position_see_their_club(): void
     {
         $club = OrgNode::query()->create(['kind' => 'club', 'title' => 'Club Tunivisions Robotique Sfax', 'status' => 'active', 'category' => 'university_club', 'scope' => 'university']);
         $department = OrgNode::query()->create(['parent_id' => $club->id, 'kind' => 'club_department', 'title' => 'Pôle Média', 'category' => 'university_club']);
@@ -366,17 +350,9 @@ class MyOfficeTest extends TestCase
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'university', 'node_id' => $club->id, 'status' => 'approved', 'starts_at' => now()->subYear()]);
         Membership::query()->create(['user_id' => $member->id, 'scope' => 'high-school', 'status' => 'archived', 'starts_at' => now()->subYears(4), 'ends_at' => now()->subYears(2)]);
 
-        $coming = FoundationEvent::query()->create(['title' => 'Hackathon du club', 'status' => 'published', 'node_id' => $club->id, 'starts_at' => now()->addDays(10)]);
-        $gone = FoundationEvent::query()->create(['title' => 'Journée portes ouvertes', 'status' => 'completed', 'node_id' => $club->id, 'starts_at' => now()->subDays(20)]);
-        $foreign = FoundationEvent::query()->create(['title' => 'Salon d\'un autre club', 'status' => 'published', 'starts_at' => now()->addDays(3)]);
-        $draft = FoundationEvent::query()->create(['title' => 'Brouillon du club', 'status' => 'draft', 'node_id' => $club->id, 'starts_at' => now()->addDays(4)]);
-        EventRegistration::query()->create(['event_id' => $gone->id, 'user_id' => $member->id, 'status' => 'attended', 'registered_at' => now()->subDays(25)]);
-
         $this->actingAs($member)->get('/profil')->assertOk()->assertSee('/mon-bureau', false);
 
         $this->actingAs($member)->get('/mon-bureau')->assertOk()
-            ->assertDontSee('Mes adhésions en cours')
-            ->assertDontSee('Aucun mandat en cours.')
             ->assertSee('Mes clubs')
             ->assertSee('Club Tunivisions Robotique Sfax')
             ->assertSee('Hiérarchie du club')
@@ -384,28 +360,9 @@ class MyOfficeTest extends TestCase
             ->assertSee('Présidente du club')
             ->assertSee('Amel Présidente')
             ->assertSee('Responsable média')
-            ->assertSee('Hackathon du club')
-            ->assertSee('Journée portes ouvertes')
-            ->assertSee('Présent(e)')
-            ->assertSee('Mon parcours')
-            ->assertSee('Adhésion · Club Tunivisions Robotique Sfax')
-            ->assertDontSee('Événement · Journée portes ouvertes')
-            ->assertDontSee('Événement · Hackathon du club')
-            ->assertDontSee('Salon d\'un autre club', false)
-            ->assertDontSee('Brouillon du club');
-    }
-
-    public function test_the_journey_keeps_ended_mandates(): void
-    {
-        $user = $this->place($this->low, 'Yassine Assistant');
-        $past = $this->node('Ancien poste de trésorier', $this->top);
-        $person = OrgPerson::query()->where('user_id', $user->id)->firstOrFail();
-        OrgAssignment::query()->create(['node_id' => $past->id, 'person_id' => $person->id, 'starts_at' => now()->subYears(3), 'ends_at' => now()->subYear()]);
-
-        $this->actingAs($user)->get('/mon-bureau')->assertOk()
-            ->assertSee('Mandat · Assistant de pôle')
-            ->assertSee('Mandat · Ancien poste de trésorier')
-            ->assertSee('Terminé')
-            ->assertDontSee('Mes mandats en cours');
+            ->assertSee('Adhérent(e)')
+            ->assertSee('Candidater à un poste')
+            ->assertDontSee('Rejoindre un club')
+            ->assertDontSee('Mon équipe');
     }
 }

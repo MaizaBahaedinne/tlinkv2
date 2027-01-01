@@ -92,7 +92,11 @@ class ProfileRecordsTest extends TestCase
 
         $this->actingAs($member)->get('/profil')->assertOk()
             ->assertSeeInOrder(['Alumni', 'Manager', 'Fondation', 'Membre'])
-            ->assertSee('Chef de projet We Are Carthage')->assertDontSee('High School');
+            ->assertSee('Chef de projet We Are Carthage')
+            ->assertSeeInOrder(['Autres adhésions', 'High School', 'En attente de validation']);
+
+        // Une demande en attente ne regarde que le membre.
+        $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk()->assertSee('Alumni')->assertDontSee('High School')->assertDontSee('Autres adhésions');
     }
 
     public function test_accepted_mandate_participations_are_listed_with_their_position(): void

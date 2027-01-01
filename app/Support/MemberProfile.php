@@ -40,8 +40,11 @@ final class MemberProfile
             )),
             ...$sections,
             'structures' => $organizations->structures($member->id),
+            'otherMemberships' => $member->is($viewer) ? $organizations->otherMemberships($member->id) : collect(),
+            'participations' => Participations::for($member, $profile, $member->is($viewer)),
+            'participationsHidden' => Participations::hidden($profile),
             'role' => $role,
-            'club' => self::club($member, $positions->first()),
+            'clubs' => self::clubs($member, $positions),
             'school' => $sections['highlights']->firstWhere('kind', 'school'),
             'earnedBadges' => UserBadge::earnedBy($member->id),
             'postsPayload' => [
@@ -95,26 +98,26 @@ final class MemberProfile
             ->map(fn (OrgAssignment $assignment): OrgNode => $assignment->node)->values();
     }
 
-    /** Club affiché sous le nom : celui du poste actuel, sinon celui de la dernière adhésion validée. */
-    private static function club(User $member, ?OrgNode $position): ?OrgNode
+    /**
+     * Clubs affichés sous le poste : ceux des postes occupés et des adhésions du mandat en cours, à défaut celui de la dernière adhésion validée.
+     *
+     * @param  Collection<int, OrgNode>  $positions
+     * @return Collection<int, OrgNode>
+     */
+    private static function clubs(User $member, Collection $positions): Collection
     {
-        $club = self::clubOf($position);
-
-        if ($club !== null) {
-            return $club;
-        }
-
         $memberships = Membership::query()
             ->where('user_id', $member->id)->where('status', 'approved')->whereNotNull('node_id')
             ->with('node')->orderByRaw('coalesce(starts_at, created_at) desc')->latest('id')->get();
+        // Une adhésion sans date de fin ne vaut que pour le mandat de son début.
+        [$current, $past] = $memberships->partition(fn (Membership $membership): bool => $membership->ends_at !== null
+            ? ! $membership->ends_at->endOfDay()->isPast()
+            : FrenchDate::academicYear($membership->starts_at ?? $membership->created_at) >= FrenchDate::academicYear(now()));
+        $clubsOf = fn (Collection $nodes): Collection => $nodes->map(fn (?OrgNode $node): ?OrgNode => self::clubOf($node))->filter()->unique('id')->values();
 
-        foreach ($memberships as $membership) {
-            if (($club = self::clubOf($membership->node)) !== null) {
-                return $club;
-            }
-        }
+        $clubs = $clubsOf($positions->toBase()->concat($current->pluck('node')));
 
-        return null;
+        return $clubs->isNotEmpty() ? $clubs : $clubsOf($past->pluck('node'))->take(1);
     }
 
     /** Club auquel appartient un bloc : lui-même s'il en est un, sinon son plus proche parent qui en est un. */

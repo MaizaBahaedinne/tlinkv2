@@ -109,7 +109,7 @@ html[data-theme='dark'] .profile-card {
     min-height: 3rem;
     flex: none;
     align-items: center;
-    border-radius: 0.75rem;
+    border-bottom: 3px solid transparent;
     padding-inline: clamp(0.5rem, 2.4vw, 1rem);
     font-size: 0.875rem;
     font-weight: 600;
@@ -117,6 +117,11 @@ html[data-theme='dark'] .profile-card {
 }
 
 .profile-tabs a:hover {
+    color: var(--color-slate-900);
+}
+
+.profile-tabs a[aria-selected='true'] {
+    border-bottom-color: var(--color-tlink-blue);
     color: var(--color-slate-900);
 }
 

@@ -18,9 +18,7 @@
         ['key' => 'academy', 'label' => 'Academy', 'href' => $appUrl('academy', 'academy.index'), 'logo' => 'academy', 'host' => 'academy'],
         ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Boutique', 'href' => $appUrl('store', 'store.index'), 'logo' => 'store', 'host' => 'store'] : null,
         \App\Support\Webmail\WebmailAccess::available($me) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => $appUrl('webmail', 'webmail.index'), 'logo' => 'webmail', 'host' => 'webmail', 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me)] : null,
-        ($hasOffice ?? false)
-            ? ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('office.index', [], false).'#calendrier', 'logo' => 'agenda', 'host' => 'app']
-            : ['key' => 'agenda', 'label' => 'Agenda', 'href' => $appUrl('academy', 'academy.calendar'), 'logo' => 'agenda', 'host' => 'academy'],
+        ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('agenda.index', [], false), 'logo' => 'agenda', 'host' => 'app'],
         ($canAdmin ?? false) ? ['key' => 'admin', 'label' => 'Administration', 'href' => route('admin.dashboard'), 'icon' => 'fa-solid fa-list-check', 'tone' => 'bg-slate-100 text-slate-700', 'host' => 'app'] : null,
     ]));
     $appsBadge = (int) collect($appsMenu)->sum(fn (array $app): int => (int) ($app['badge'] ?? 0));

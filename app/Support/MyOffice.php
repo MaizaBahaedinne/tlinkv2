@@ -6,6 +6,7 @@ use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * « Mon bureau » : pour un membre qui occupe des postes, ses supérieurs (liens hiérarchiques vers le haut)
@@ -70,7 +71,7 @@ final class MyOffice
     }
 
     /**
-     * @return array<int, array{node: OrgNode, attached_to: OrgNode|null, superiors: array<int, array{node: OrgNode, holders: array<int, array<string, mixed>>}>, team: array<int, array{node: OrgNode, depth: int, holders: array<int, array<string, mixed>>, manageable: bool}>, team_truncated: bool}>
+     * @return array<int, array{node: OrgNode, pole: string|null, attached_to: OrgNode|null, superiors: array<int, array{node: OrgNode, holders: array<int, array<string, mixed>>}>, team: array<int, array{node: OrgNode, depth: int, holders: array<int, array<string, mixed>>, manageable: bool}>, team_truncated: bool}>
      */
     public static function overview(User $user): array
     {
@@ -135,7 +136,7 @@ final class MyOffice
             // Par niveau (1 = juste sous mon poste), puis dans l'ordre de l'organigramme au sein d'un même niveau.
             usort($team, fn (array $a, array $b): int => [$a['depth'], $a['order']] <=> [$b['depth'], $b['order']]);
 
-            $plans[] = ['node' => $held, 'attached_to' => $attachedTo, 'detached' => $held->parent_id !== null && $held->relation_type !== 'hierarchy', 'superiors' => $superiors, 'team' => $team, 'truncated' => $truncated];
+            $plans[] = ['node' => $held, 'pole' => self::pole($held, $all), 'attached_to' => $attachedTo, 'detached' => $held->parent_id !== null && $held->relation_type !== 'hierarchy', 'superiors' => $superiors, 'team' => $team, 'truncated' => $truncated];
 
             $needed[$heldId] = true;
 
@@ -154,6 +155,7 @@ final class MyOffice
         foreach ($plans as $plan) {
             $result[] = [
                 'node' => $plan['node'],
+                'pole' => $plan['pole'],
                 'holders' => $holders[$plan['node']->id] ?? [],
                 'attached_to' => $plan['attached_to'],
                 'detached' => $plan['detached'],
@@ -177,10 +179,30 @@ final class MyOffice
     }
 
     /**
+     * Pôle d'un poste : le plus proche bloc parent qui n'est pas lui-même un poste (département, unité ou club).
+     *
+     * @param  Collection<int, OrgNode>|null  $all  blocs déjà chargés
+     */
+    public static function pole(OrgNode $node, $all = null): ?string
+    {
+        for ($guard = 0; $guard < 80 && $node->parent_id !== null; $guard++) {
+            $parent = $all !== null ? ($all[$node->parent_id] ?? null) : OrgNode::query()->find($node->parent_id);
+
+            if ($parent === null || $parent->kind !== 'position') {
+                return $parent?->title;
+            }
+
+            $node = $parent;
+        }
+
+        return null;
+    }
+
+    /**
      * Organigramme d'un poste du membre : la chaîne de ses supérieurs (du sommet vers le bas), son poste,
      * puis son équipe imbriquée selon les liens hiérarchiques. Chaque noeud : role (superior|me|team), niveau, titulaires.
      *
-     * @param array<string, mixed> $office une entrée de overview()
+     * @param  array<string, mixed>  $office  une entrée de overview()
      * @return array<string, mixed>
      */
     public static function tree(array $office): array
@@ -229,9 +251,9 @@ final class MyOffice
     /**
      * Parcours en profondeur des blocs reliés par un lien hiérarchique.
      *
-     * @param array<int, array<int, int>> $children
-     * @param \Illuminate\Support\Collection<int, OrgNode> $all
-     * @param array<int, array{id: int, depth: int, order: int}> $rows
+     * @param  array<int, array<int, int>>  $children
+     * @param  Collection<int, OrgNode>  $all
+     * @param  array<int, array{id: int, depth: int, order: int}>  $rows
      */
     private static function walk(int $nodeId, int $depth, array $children, $all, array &$rows, bool &$truncated, bool $inClub, int $parentPosition): void
     {
@@ -262,7 +284,7 @@ final class MyOffice
     /**
      * Le poste fait-il partie d'un club (un de ses blocs parents est un club ou un département de club) ?
      *
-     * @param \Illuminate\Support\Collection<int, OrgNode> $all
+     * @param  Collection<int, OrgNode>  $all
      */
     private static function insideClub(OrgNode $node, $all): bool
     {
@@ -284,7 +306,7 @@ final class MyOffice
     }
 
     /**
-     * @param array<int, int> $held
+     * @param  array<int, int>  $held
      */
     private static function isBelow(OrgNode $target, array $held): bool
     {
@@ -313,7 +335,7 @@ final class MyOffice
     /**
      * Le poste n'accorde que des droits (permission et périmètre) que ces droits couvrent déjà.
      *
-     * @param array<string, array<int, string|null>> $grants
+     * @param  array<string, array<int, string|null>>  $grants
      */
     private static function covers(array $grants, OrgNode $node): bool
     {
@@ -354,7 +376,7 @@ final class MyOffice
     /**
      * Titulaires actuels par bloc.
      *
-     * @param array<int, int> $nodeIds
+     * @param  array<int, int>  $nodeIds
      * @return array<int, array<int, array<string, mixed>>>
      */
     public static function holders(array $nodeIds, User $viewer): array

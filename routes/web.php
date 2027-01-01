@@ -4,6 +4,7 @@ use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\AcademyQuizController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\NativeAuthController;
@@ -413,6 +414,8 @@ Route::middleware('auth')->group(function (): void {
 
     // Mon bureau : supérieurs, équipe, et gestion des titulaires des postes situés sous les siens.
     Route::get('/mon-bureau', [MyOfficeController::class, 'index'])->name('office.index');
+    // Agenda : tout ce qui a une date (ancien calendrier de « Mon bureau »).
+    Route::get('/agenda', [AgendaController::class, 'index'])->name('agenda.index');
     Route::post('/mon-bureau/postes/{node}/titulaires', [MyOfficeController::class, 'assign'])->middleware('throttle:office-assign')->name('office.assign');
     Route::delete('/mon-bureau/postes/{node}/titulaires/{person}', [MyOfficeController::class, 'unassign'])->name('office.unassign');
     Route::patch('/profil', [ProfileController::class, 'update'])->name('profile.update');

@@ -1,5 +1,5 @@
-{{-- Parcours Tunivisions : adhésions validées et postes, regroupés par structure ; les mandats qui se suivent tiennent sur une ligne. --}}
-<section id="parcours" class="profile-card profile-pad scroll-mt-24" aria-labelledby="parcours-title">
+{{-- Parcours Tunivisions : adhésions validées et postes, en cours ou terminés, regroupés par structure ; les mandats qui se suivent tiennent sur une ligne. --}}
+<section class="profile-card profile-pad" aria-labelledby="parcours-title">
     <h2 id="parcours-title" class="profile-title">Parcours Tunivisions</h2>
     @if($structures->isEmpty())
         <p class="mt-2 text-sm text-slate-600">Tes adhésions validées apparaîtront ici automatiquement.</p>
@@ -34,5 +34,20 @@
                 </li>
             @endforeach
         </ul>
+    @endif
+
+    @if($otherMemberships->isNotEmpty())
+        <div class="profile-divider">
+            <h3 class="text-sm font-semibold text-slate-900">Autres adhésions <span class="font-normal text-slate-600">(visibles uniquement par toi)</span></h3>
+            <ul class="mt-2 space-y-2 text-sm text-slate-700">
+                @foreach($otherMemberships as $other)
+                    <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <span>{{ $other['name'] }}@if($other['date'])<span class="block text-xs text-slate-600">{{ \App\Support\FrenchDate::day($other['date']) }}</span>@endif</span>
+                        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ $other['status'] }}</span>
+                    </li>
+                @endforeach
+            </ul>
+            <a href="{{ route('memberships.index') }}" class="profile-more">Voir mes adhésions</a>
+        </div>
     @endif
 </section>

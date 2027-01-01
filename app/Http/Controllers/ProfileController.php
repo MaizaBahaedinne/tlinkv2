@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\MemberProfile;
+use App\Support\Participations;
 use App\Support\ProfileOrganizations;
 use App\Support\SkillList;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,7 @@ class ProfileController extends Controller
         $profile->privacy_settings = $settings;
         $profile->save();
 
-        return redirect()->to(route('profile.show').'#parcours')->with('status', 'Bloc supprimé de ton parcours.');
+        return redirect()->to(route('profile.show').(self::tabOf($section) ?? ''))->with('status', 'Bloc supprimé de ton parcours.');
     }
 
     public function show(Request $request): View
@@ -182,10 +183,27 @@ class ProfileController extends Controller
             $settings['languages'] = $this->cleanRows($data['items'] ?? [], ['name', 'level']);
         }
 
+        if ($section === 'participations') {
+            $request->validate(['hidden' => ['required', 'boolean']]);
+            $settings[Participations::HIDDEN] = $request->boolean('hidden');
+        }
+
         $profile->privacy_settings = (new ProfileOrganizations)->link($settings, $request->user()->id);
         $profile->save();
 
-        return back()->with('status', 'Section mise a jour.');
+        $response = back()->with('status', 'Section mise a jour.');
+
+        return ($tab = self::tabOf($section)) !== null ? $response->withFragment($tab) : $response;
+    }
+
+    /** Onglet du profil à rouvrir après l'enregistrement d'une section ; les autres sections sont visibles dans tous les onglets. */
+    private static function tabOf(string $section): ?string
+    {
+        return match ($section) {
+            'professional_experiences', 'associative_experiences' => '#experience',
+            'participations' => '#parcours',
+            default => null,
+        };
     }
 
     /**

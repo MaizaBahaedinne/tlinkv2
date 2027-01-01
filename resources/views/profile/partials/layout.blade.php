@@ -1,17 +1,19 @@
 {{--
-    Page de profil en trois colonnes : identité | publications et parcours | compétences et formation.
+    Page de profil en trois colonnes : identité | onglets | compétences et formation.
     $person = membre affiché, $editable = propriétaire du profil. Grille et couleurs : resources/css/profile.css.
 --}}
 @php
     $hasAssociative = $editable || $associativeExperiences->isNotEmpty();
     $hasProfessional = $editable || $professionalExperiences->isNotEmpty();
     $hasJourney = $editable || $structures->isNotEmpty();
+    $hasParticipations = $editable || $participations->isNotEmpty();
+    // Onglets, dans l'ordre ; le premier est ouvert par défaut. Pour un autre membre, un onglet vide n'apparaît pas.
     $tabs = array_filter([
-        'publications' => 'Publications',
-        'parcours' => $hasJourney ? 'Parcours' : null,
+        'parcours' => $hasJourney || $hasParticipations ? 'Parcours' : null,
+        'publications' => $editable || count($postsPayload['initialPosts']) > 0 ? 'Publications' : null,
         'experience' => $hasAssociative || $hasProfessional ? 'Expérience' : null,
-        'badges' => $earnedBadges->isNotEmpty() ? 'Badges' : null,
     ]);
+    $firstTab = array_key_first($tabs);
 @endphp
 <main class="app-container profile-page">
     @if($errors->any())
@@ -24,21 +26,35 @@
         </div>
 
         <div class="profile-main">
-            <nav class="profile-card profile-tabs" aria-label="Sections du profil">
-                @foreach($tabs as $anchor => $text)
-                    <a href="#{{ $anchor }}">{{ $text }}</a>
-                @endforeach
-            </nav>
+            @if($tabs === [])
+                <p class="profile-card profile-pad text-sm text-slate-600">{{ $person->first_name ?: $person->name }} n’a encore rien partagé ici.</p>
+            @else
+                <div class="profile-card profile-tabs" role="tablist" aria-label="Sections du profil">
+                    @foreach($tabs as $tab => $text)
+                        <a href="#{{ $tab }}" id="onglet-{{ $tab }}" role="tab" aria-controls="{{ $tab }}" aria-selected="{{ $tab === $firstTab ? 'true' : 'false' }}" @if($tab !== $firstTab) tabindex="-1" @endif>{{ $text }}</a>
+                    @endforeach
+                </div>
+            @endif
 
-            @include('profile.partials.posts')
-            @includeWhen($hasJourney, 'profile.partials.journey')
+            @isset($tabs['parcours'])
+                <div id="parcours" role="tabpanel" aria-labelledby="onglet-parcours" class="profile-stack scroll-mt-36" @if($firstTab !== 'parcours') hidden @endif>
+                    @includeWhen($hasJourney, 'profile.partials.journey')
+                    @includeWhen($hasParticipations, 'profile.partials.participations')
+                </div>
+            @endisset
 
-            @if($hasAssociative || $hasProfessional)
-                <div id="experience" class="profile-stack scroll-mt-24">
+            @isset($tabs['publications'])
+                <div id="publications" role="tabpanel" aria-labelledby="onglet-publications" class="scroll-mt-36" @if($firstTab !== 'publications') hidden @endif>
+                    @include('profile.partials.posts')
+                </div>
+            @endisset
+
+            @isset($tabs['experience'])
+                <div id="experience" role="tabpanel" aria-labelledby="onglet-experience" class="profile-stack scroll-mt-36" @if($firstTab !== 'experience') hidden @endif>
                     @includeWhen($hasAssociative, 'profile.partials.entries', ['title' => 'Expérience associative', 'items' => $associativeExperiences, 'section' => 'associative_experiences', 'modal' => 'modal-associative', 'empty' => 'Ajoute tes engagements hors Tunivisions.', 'icon' => 'fa-solid fa-people-group'])
                     @includeWhen($hasProfessional, 'profile.partials.entries', ['title' => 'Expérience professionnelle', 'items' => $professionalExperiences, 'section' => 'professional_experiences', 'modal' => 'modal-professional', 'empty' => 'Ajoute tes stages et tes emplois.', 'icon' => 'fa-solid fa-building'])
                 </div>
-            @endif
+            @endisset
         </div>
 
         <aside class="profile-side" aria-label="{{ $editable ? 'Mes compétences et formations' : 'Compétences et formations de '.$person->name }}">
@@ -53,6 +69,42 @@
 
 <script>
     (function () {
+        // Onglets : l'adresse (#parcours, #publications, #experience) dit lequel est ouvert, pour les liens directs et le bouton Retour.
+        var tabs = Array.from(document.querySelectorAll('.profile-tabs [role="tab"]'));
+        function show(tab) {
+            tabs.forEach(function (other) {
+                var selected = other === tab;
+                other.setAttribute('aria-selected', selected);
+                other.tabIndex = selected ? 0 : -1;
+                document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+            });
+        }
+        function fromAddress() { return tabs.find(function (tab) { return tab.hash === location.hash; }); }
+        function open(tab) {
+            if (tab.getAttribute('aria-selected') === 'true') { return; }
+            history.pushState(null, '', tab.hash);
+            show(tab);
+        }
+        tabs.forEach(function (tab, index) {
+            tab.addEventListener('click', function (event) {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+                event.preventDefault();
+                open(tab);
+            });
+            tab.addEventListener('keydown', function (event) {
+                var target = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1, ' ': index }[event.key];
+                if (target === undefined) { return; }
+                event.preventDefault();
+                tabs[target].focus();
+                open(tabs[target]);
+            });
+        });
+        // Retour et Suivant, ou adresse modifiée à la main ; sans onglet dans l'adresse, le premier.
+        if (tabs.length) {
+            window.addEventListener('popstate', function () { show(fromAddress() || tabs[0]); });
+            if (fromAddress()) { show(fromAddress()); }
+        }
+
         // Éléments à déplier : le bouton (aria-controls) montre ou cache les éléments [data-part] du même nom.
         document.addEventListener('click', function (event) {
             var button = event.target.closest('[data-expand]');

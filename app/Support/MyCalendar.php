@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\AcademyCourse;
 use App\Models\AcademyEnrollment;
 use App\Models\AcademySession;
 use App\Models\ActivityRegistration;
 use App\Models\ActivityTask;
+use App\Models\ClubActivity;
 use App\Models\EventRegistration;
 use App\Models\FoundationEvent;
 use App\Models\Meeting;
@@ -18,7 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Calendrier de « Mon bureau » : tâches, formations, événements, activités et réunions du membre, sur un mois.
+ * Agenda du membre : tâches, formations, événements, activités et réunions du membre, sur un mois.
  * Chaque entrée dit ce que c'est (kind), quand, et où aller pour la consulter.
  */
 final class MyCalendar
@@ -50,7 +52,7 @@ final class MyCalendar
     }
 
     /**
-     * @param  array<int, int>  $clubIds  clubs du membre : leurs événements publiés apparaissent même sans inscription
+     * @param  array<int, int>  $clubIds  clubs du membre : leurs événements publiés et leurs activités à venir apparaissent même sans inscription
      * @return array<string, mixed>
      */
     public static function month(User $user, Carbon $month, array $clubIds = []): array
@@ -119,7 +121,7 @@ final class MyCalendar
             ->concat(self::tasks($user, $from, $to))
             ->concat(self::sessions($user, $from, $to))
             ->concat(self::events($user, $from, $to, $clubIds))
-            ->concat(self::activities($user, $from, $to))
+            ->concat(self::activities($user, $from, $to, $clubIds))
             ->concat(self::meetings($user, $from, $to))
             ->sortBy(fn (array $entry): int => $entry['at']->getTimestamp())
             ->values();
@@ -147,7 +149,7 @@ final class MyCalendar
         $courseIds = AcademyEnrollment::query()->where('user_id', $user->id)->pluck('course_id');
 
         if (AcademyAccess::hasSubscription($user)) {
-            $courseIds = $courseIds->merge(\App\Models\AcademyCourse::query()->where('status', 'published')->where('included_in_plans', true)->pluck('id'));
+            $courseIds = $courseIds->merge(AcademyCourse::query()->where('status', 'published')->where('included_in_plans', true)->pluck('id'));
         }
 
         if ($courseIds->isEmpty()) {
@@ -201,19 +203,30 @@ final class MyCalendar
         ));
     }
 
-    /** Activités de clubs où je suis inscrit(e) ; les formations / workshops comptent comme des formations. */
-    private static function activities(User $user, Carbon $from, Carbon $to): Collection
+    /**
+     * Activités de clubs où je suis inscrit(e), et celles à venir de mes clubs (sauf inscription annulée) ;
+     * les formations / workshops comptent comme des formations.
+     */
+    private static function activities(User $user, Carbon $from, Carbon $to, array $clubIds): Collection
     {
         $linkable = Challenges::enabled();
 
-        return ActivityRegistration::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'registered')
-            ->whereHas('activity', fn (Builder $query) => self::overlapping($query->where('status', 'published'), $from, $to))
-            ->with('activity.club:id,title')
+        $registrations = ActivityRegistration::query()->where('user_id', $user->id)->get(['activity_id', 'status', 'checked_in_at'])->keyBy('activity_id');
+
+        $query = ClubActivity::query()->where('status', 'published')->where(function (Builder $inner) use ($registrations, $clubIds): void {
+            $inner->whereIn('id', $registrations->where('status', 'registered')->keys());
+
+            if ($clubIds !== []) {
+                $inner->orWhere(fn (Builder $club) => $club->whereIn('club_id', $clubIds)->where('starts_at', '>=', now()->startOfDay())
+                    ->whereNotIn('id', $registrations->where('status', 'cancelled')->keys()));
+            }
+        });
+
+        return self::overlapping($query, $from, $to)
+            ->with('club:id,title')
             ->get()
-            ->map(function (ActivityRegistration $registration) use ($linkable): array {
-                $activity = $registration->activity;
+            ->map(function (ClubActivity $activity) use ($linkable, $registrations): array {
+                $registration = $registrations->get($activity->id);
 
                 return self::entry(
                     $activity->type === 'training' ? 'training' : 'activity',
@@ -224,7 +237,12 @@ final class MyCalendar
                     false,
                     $linkable ? route('activities.show', $activity) : null,
                     null,
-                    $registration->checked_in_at ? 'Présent(e)' : 'Inscrit(e)',
+                    match (true) {
+                        $registration === null => null,
+                        $registration->checked_in_at !== null => 'Présent(e)',
+                        $registration->status === 'waitlisted' => 'Liste d’attente',
+                        default => 'Inscrit(e)',
+                    },
                 );
             });
     }

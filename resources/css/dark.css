@@ -115,7 +115,7 @@
         color: #93d3fb;
     }
 
-    html[data-theme='dark'] :is(.text-violet-600, .text-violet-700, .text-violet-800, .text-fuchsia-700) {
+    html[data-theme='dark'] :is(.text-violet-600, .text-violet-700, .text-violet-800, .text-violet-900, .text-fuchsia-700) {
         color: #cdbcfb;
     }
 

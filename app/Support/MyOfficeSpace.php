@@ -3,24 +3,26 @@
 namespace App\Support;
 
 use App\Models\ActivityRegistration;
-use App\Models\ClubActivity;
+use App\Models\ActivityTask;
 use App\Models\EventRegistration;
-use App\Models\FoundationEvent;
+use App\Models\Meeting;
 use App\Models\Membership;
 use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\User;
+use App\Support\Challenges\MyTasks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Volet « adhésions, clubs, événements et parcours » de la page « Mon bureau » :
- * ce que le membre est aujourd'hui (adhésions et mandats en cours), son club avec sa hiérarchie,
- * les événements passés et à venir, et son parcours (adhésions, mandats et participations).
+ * Volets « À traiter » et « Mes clubs » de la page « Mon bureau ».
+ * Ce qui a une date est dans l'agenda (MyCalendar), ce que le membre a fait est sur son profil (MemberProfile).
  */
 final class MyOfficeSpace
 {
     private const MAX_BUREAU_ROWS = 200;
+
+    private const TASKS_SHOWN = 5;
 
     private const MEMBERSHIP_LABELS = [
         'approved' => 'Adhérent(e)',
@@ -49,114 +51,55 @@ final class MyOfficeSpace
     }
 
     /**
-     * Activités de clubs publiées auxquelles le membre est inscrit(e) ou a participé (présence enregistrée par QR code).
-     * Les inscriptions annulées ou en liste d'attente sont exclues.
+     * Ce que le membre doit faire maintenant : ses tâches non terminées (les retards d'abord) et sa prochaine réunion.
      *
-     * @return array{upcoming: Collection<int, ActivityRegistration>, past: Collection<int, ActivityRegistration>}
+     * @return array{tasks: Collection<int, ActivityTask>, task_count: int, meeting: Meeting|null, awaiting_reply: bool}
      */
-    public static function clubActivities(User $user): array
+    public static function todo(User $user): array
     {
-        $registrations = ActivityRegistration::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'registered')
-            ->whereHas('activity', fn (Builder $query) => $query->where('status', 'published'))
-            ->with('activity.club:id,title')
-            ->get();
+        $tasks = MyTasks::for($user)->reject(fn (ActivityTask $task): bool => $task->isDone())
+            ->sortBy(fn (ActivityTask $task): string => $task->due_at?->toDateString() ?? '9999-12-31')->values();
 
-        $startOfDay = now()->startOfDay();
-        $date = fn (ActivityRegistration $registration): int => $registration->activity->starts_at?->getTimestamp() ?? 0;
+        $invited = fn ($query) => $query->where('user_id', $user->id)->whereNotNull('invited_at')->where('response', '!=', 'declined');
+        $meeting = Meeting::query()
+            ->where('status', 'planned')
+            ->where('starts_at', '>=', now()->subDay())
+            ->whereHas('attendees', $invited)
+            ->with(['club:id,title', 'attendees' => $invited])
+            ->orderBy('starts_at')->orderBy('id')->get()
+            ->first(fn (Meeting $meeting): bool => $meeting->endsAt()->isFuture());
 
         return [
-            'upcoming' => $registrations->filter(fn (ActivityRegistration $r): bool => $r->activity->starts_at?->gte($startOfDay) ?? false)->sortBy($date)->values(),
-            'past' => $registrations->filter(fn (ActivityRegistration $r): bool => $r->activity->starts_at?->lt($startOfDay) ?? false)->sortByDesc($date)->values(),
+            'tasks' => $tasks->take(self::TASKS_SHOWN),
+            'task_count' => $tasks->count(),
+            'meeting' => $meeting,
+            'awaiting_reply' => $meeting?->attendees->first()?->response === 'pending',
         ];
     }
 
     /**
-     * @return array{memberships: array<int, array<string, mixed>>, mandates: array<int, array<string, mixed>>, clubs: array<int, array<string, mixed>>, upcoming: Collection<int, FoundationEvent>, past: Collection<int, FoundationEvent>, registrations: array<int, string>, journey: array<int, array<string, mixed>>}
+     * Clubs du membre : ceux de ses adhésions en cours et ceux où il occupe un poste en cours.
+     *
+     * @return array<int, int>
      */
-    public static function build(User $user): array
+    public static function clubIds(User $user): array
+    {
+        $all = OrgNode::query()->get(['id', 'parent_id', 'kind'])->keyBy('id');
+
+        return array_keys(self::links($user, $all));
+    }
+
+    /**
+     * Les mêmes clubs, avec leur hiérarchie, l'adhésion et les postes du membre.
+     *
+     * @return array<int, array{node: OrgNode, governorate: string|null, membership: string|null, my_roles: list<string>, bureau: array<int, array<string, mixed>>}>
+     */
+    public static function clubs(User $user): array
     {
         $all = OrgNode::query()->orderBy('sort_order')->orderBy('id')->get()->keyBy('id');
-        $today = now()->toDateString();
+        $links = self::links($user, $all);
 
-        $memberships = Membership::query()->where('user_id', $user->id)->orderByDesc('starts_at')->orderByDesc('id')->get();
-        $assignments = OrgAssignment::query()
-            ->whereHas('person', fn (Builder $query) => $query->where('user_id', $user->id))
-            ->whereHas('node', fn (Builder $query) => $query->where('kind', 'position'))
-            ->get();
-
-        $membershipRows = $memberships->map(function (Membership $membership) use ($all, $today): array {
-            $node = $membership->node_id ? ($all[$membership->node_id] ?? null) : null;
-            $club = $node !== null ? self::clubOf($node, $all) : null;
-            $current = in_array($membership->status, ['approved', 'pending'], true)
-                && ($membership->ends_at === null || $membership->ends_at->toDateString() >= $today);
-
-            return [
-                'membership' => $membership,
-                'place' => ($club ?? $node)?->title ?? (OrgScopes::label($membership->scope) ?: 'Fondation'),
-                'club' => $club,
-                'label' => self::MEMBERSHIP_LABELS[$membership->status] ?? $membership->status,
-                'current' => $current,
-            ];
-        })->all();
-
-        $mandateRows = $assignments->map(function (OrgAssignment $assignment) use ($all, $today): array {
-            $node = $all[$assignment->node_id] ?? null;
-            $club = $node !== null ? self::clubOf($node, $all) : null;
-            $current = $assignment->ends_at === null || $assignment->ends_at->toDateString() >= $today;
-
-            return ['assignment' => $assignment, 'node' => $node, 'club' => $club, 'current' => $current];
-        })->filter(fn (array $row): bool => $row['node'] !== null)->values()->all();
-
-        // Mes clubs : ceux de mes adhésions en cours et ceux où j'occupe un poste en cours.
-        $clubIds = [];
-
-        foreach ($membershipRows as $row) {
-            if ($row['current'] && $row['club'] !== null) {
-                $clubIds[$row['club']->id] = true;
-            }
-        }
-
-        foreach ($mandateRows as $row) {
-            if ($row['current'] && $row['club'] !== null) {
-                $clubIds[$row['club']->id] = true;
-            }
-        }
-
-        $clubs = self::clubs(array_keys($clubIds), $all, $user, $membershipRows, $mandateRows);
-
-        [$upcoming, $past, $registrations] = self::events(array_keys($clubIds), $user);
-        $activities = self::clubActivities($user);
-
-        return [
-            'memberships' => array_values(array_filter($membershipRows, fn (array $row): bool => $row['current'])),
-            'mandates' => array_values(array_filter($mandateRows, fn (array $row): bool => $row['current'])),
-            'clubs' => $clubs,
-            'upcoming' => $upcoming,
-            'past' => $past,
-            'registrations' => $registrations,
-            'activities' => $activities,
-            'journey' => self::journey($membershipRows, $mandateRows),
-        ];
-    }
-
-    /** Libellé d'une inscription à un événement. */
-    public static function registrationLabel(?string $status): ?string
-    {
-        return $status === null ? null : (self::REGISTRATION_LABELS[$status] ?? $status);
-    }
-
-    /**
-     * @param array<int, int> $clubIds
-     * @param \Illuminate\Support\Collection<int, OrgNode> $all
-     * @param array<int, array<string, mixed>> $membershipRows
-     * @param array<int, array<string, mixed>> $mandateRows
-     * @return array<int, array<string, mixed>>
-     */
-    private static function clubs(array $clubIds, $all, User $user, array $membershipRows, array $mandateRows): array
-    {
-        if ($clubIds === []) {
+        if ($links === []) {
             return [];
         }
 
@@ -171,13 +114,7 @@ final class MyOfficeSpace
         $plans = [];
         $needed = [];
 
-        foreach ($clubIds as $clubId) {
-            $club = $all[$clubId] ?? null;
-
-            if ($club === null) {
-                continue;
-            }
-
+        foreach (array_keys($links) as $clubId) {
             $rows = [];
             self::walkClub($clubId, 0, $children, $all, $rows);
 
@@ -187,39 +124,83 @@ final class MyOfficeSpace
                 }
             }
 
-            $plans[] = ['club' => $club, 'rows' => $rows];
+            $plans[$clubId] = $rows;
         }
 
         $holders = MyOffice::holders(array_keys($needed), $user);
         $result = [];
 
-        foreach ($plans as $plan) {
-            $club = $plan['club'];
-
+        foreach ($plans as $clubId => $rows) {
             $result[] = [
-                'node' => $club,
-                'governorate' => $club->governorate?->name,
-                'membership' => collect($membershipRows)->first(fn (array $row): bool => $row['current'] && $row['club']?->id === $club->id)['label'] ?? null,
-                'my_roles' => collect($mandateRows)->filter(fn (array $row): bool => $row['current'] && $row['club']?->id === $club->id)->map(fn (array $row): string => $row['node']->title)->values()->all(),
+                'node' => $all[$clubId],
+                'governorate' => $all[$clubId]->governorate?->name,
+                'membership' => $links[$clubId]['membership'],
+                'my_roles' => $links[$clubId]['roles'],
                 'bureau' => array_map(fn (array $row): array => [
                     'node' => $row['node'],
                     'depth' => $row['depth'],
                     'holders' => $row['node']->kind === 'position' ? ($holders[$row['node']->id] ?? []) : [],
-                ], $plan['rows']),
+                ], $rows),
             ];
         }
 
         return $result;
     }
 
+    /** Libellé d'une inscription à un événement. */
+    public static function registrationLabel(?string $status): ?string
+    {
+        return $status === null ? null : (self::REGISTRATION_LABELS[$status] ?? $status);
+    }
+
+    /** Libellé du statut d'une adhésion. */
+    public static function membershipLabel(string $status): string
+    {
+        return self::MEMBERSHIP_LABELS[$status] ?? $status;
+    }
+
+    /**
+     * @param  Collection<int, OrgNode>  $all
+     * @return array<int, array{membership: string|null, roles: list<string>}> par identifiant de club
+     */
+    private static function links(User $user, Collection $all): array
+    {
+        $current = fn (Builder $query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()->toDateString());
+        $links = [];
+
+        $memberships = Membership::query()
+            ->where('user_id', $user->id)->whereIn('status', ['approved', 'pending'])->whereNotNull('node_id')
+            ->where($current)->orderByDesc('starts_at')->orderByDesc('id')->get(['id', 'node_id', 'status']);
+
+        foreach ($memberships as $membership) {
+            if (($clubId = self::clubOf((int) $membership->node_id, $all)) !== null) {
+                $links[$clubId] ??= ['membership' => self::membershipLabel($membership->status), 'roles' => []];
+            }
+        }
+
+        $assignments = OrgAssignment::query()
+            ->whereHas('person', fn (Builder $query) => $query->where('user_id', $user->id))
+            ->whereHas('node', fn (Builder $query) => $query->where('kind', 'position'))
+            ->where($current)->with('node:id,title')->orderBy('id')->get();
+
+        foreach ($assignments as $assignment) {
+            if (($clubId = self::clubOf((int) $assignment->node_id, $all)) !== null) {
+                $links[$clubId] ??= ['membership' => null, 'roles' => []];
+                $links[$clubId]['roles'][] = (string) $assignment->node->title;
+            }
+        }
+
+        return $links;
+    }
+
     /**
      * Sous-arbre d'un club : départements et postes, dans l'ordre de l'organigramme.
      *
-     * @param array<int, array<int, int>> $children
-     * @param \Illuminate\Support\Collection<int, OrgNode> $all
-     * @param array<int, array{node: OrgNode, depth: int}> $rows
+     * @param  array<int, array<int, int>>  $children
+     * @param  Collection<int, OrgNode>  $all
+     * @param  array<int, array{node: OrgNode, depth: int}>  $rows
      */
-    private static function walkClub(int $nodeId, int $depth, array $children, $all, array &$rows): void
+    private static function walkClub(int $nodeId, int $depth, array $children, Collection $all, array &$rows): void
     {
         foreach ($children[$nodeId] ?? [] as $childId) {
             $child = $all[$childId] ?? null;
@@ -238,98 +219,17 @@ final class MyOfficeSpace
     }
 
     /**
-     * Événements de mes clubs et ceux auxquels je suis inscrit(e).
-     *
-     * @param array<int, int> $clubIds
-     * @return array{0: Collection<int, FoundationEvent>, 1: Collection<int, FoundationEvent>, 2: array<int, string>}
-     */
-    private static function events(array $clubIds, User $user): array
-    {
-        $registrations = EventRegistration::query()->where('user_id', $user->id)->pluck('status', 'event_id')->all();
-
-        $events = FoundationEvent::query()
-            ->with('governorate')
-            ->whereNotNull('starts_at')
-            ->where(function (Builder $query) use ($clubIds, $registrations): void {
-                $query->whereIn('id', array_keys($registrations));
-
-                if ($clubIds !== []) {
-                    $query->orWhere(fn (Builder $inner) => $inner->whereIn('node_id', $clubIds)->whereIn('status', ['published', 'completed']));
-                }
-            })
-            ->get()
-            ->reject(fn (FoundationEvent $event): bool => ! isset($registrations[$event->id]) && ! in_array($event->status, ['published', 'completed'], true));
-
-        $startOfDay = now()->startOfDay();
-
-        return [
-            $events->filter(fn (FoundationEvent $event): bool => $event->starts_at->gte($startOfDay))->sortBy('starts_at')->values(),
-            $events->filter(fn (FoundationEvent $event): bool => $event->starts_at->lt($startOfDay))->sortByDesc('starts_at')->take(12)->values(),
-            $registrations,
-        ];
-    }
-
-    /**
-     * Parcours Tunivisions : adhésions et mandats uniquement (les événements et activités ont leurs propres cartes),
-     * du plus récent au plus ancien.
-     *
-     * @param array<int, array<string, mixed>> $membershipRows
-     * @param array<int, array<string, mixed>> $mandateRows
-     * @return array<int, array{kind: string, icon: string, title: string, place: string|null, status: string, from: \Illuminate\Support\Carbon|null, to: \Illuminate\Support\Carbon|null, ongoing: bool, url: string|null}>
-     */
-    private static function journey(array $membershipRows, array $mandateRows): array
-    {
-        $items = [];
-
-        foreach ($membershipRows as $row) {
-            $membership = $row['membership'];
-
-            $items[] = [
-                'kind' => 'membership',
-                'icon' => 'fa-solid fa-id-card',
-                'title' => 'Adhésion · '.$row['place'],
-                'place' => OrgScopes::label($membership->scope) ?: null,
-                'status' => $row['label'],
-                'from' => $membership->starts_at ?? $membership->created_at,
-                'to' => $membership->ends_at,
-                'ongoing' => $row['current'],
-                'url' => null,
-            ];
-        }
-
-        foreach ($mandateRows as $row) {
-            $assignment = $row['assignment'];
-
-            $items[] = [
-                'kind' => 'mandate',
-                'icon' => 'fa-solid fa-briefcase',
-                'title' => 'Mandat · '.$row['node']->title,
-                'place' => $row['club']?->title,
-                'status' => $row['current'] ? 'En cours' : 'Terminé',
-                'from' => $assignment->starts_at ?? $assignment->created_at,
-                'to' => $assignment->ends_at,
-                'ongoing' => $row['current'],
-                'url' => null,
-            ];
-        }
-
-        usort($items, fn (array $a, array $b): int => ($b['from']?->getTimestamp() ?? 0) <=> ($a['from']?->getTimestamp() ?? 0));
-
-        return $items;
-    }
-
-    /**
      * Club auquel appartient un bloc : lui-même s'il en est un, sinon son plus proche parent qui en est un.
      *
-     * @param \Illuminate\Support\Collection<int, OrgNode> $all
+     * @param  Collection<int, OrgNode>  $all
      */
-    private static function clubOf(OrgNode $node, $all): ?OrgNode
+    private static function clubOf(int $nodeId, Collection $all): ?int
     {
-        $current = $node;
+        $current = $all[$nodeId] ?? null;
 
         for ($guard = 0; $guard < 80 && $current !== null; $guard++) {
             if ($current->kind === 'club') {
-                return $current;
+                return (int) $current->id;
             }
 
             $current = $current->parent_id !== null ? ($all[$current->parent_id] ?? null) : null;

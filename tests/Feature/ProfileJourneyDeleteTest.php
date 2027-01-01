@@ -30,7 +30,7 @@ class ProfileJourneyDeleteTest extends TestCase
         $page = $this->get('/profil')->assertOk();
         $page->assertSee(route('profile.journey.destroy', ['professional_experiences', 1]), false);
 
-        $this->delete(route('profile.journey.destroy', ['professional_experiences', 1]))->assertRedirect(route('profile.show').'#parcours');
+        $this->delete(route('profile.journey.destroy', ['professional_experiences', 1]))->assertRedirect(route('profile.show').'#experience');
 
         $rows = $user->profile()->first()->privacy_settings['professional_experiences'];
         $this->assertCount(1, $rows);

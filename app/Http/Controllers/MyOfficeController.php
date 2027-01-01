@@ -7,12 +7,11 @@ use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\OrgPerson;
 use App\Models\User;
-use App\Support\AdminContext;
-use App\Support\AdminMenu;
 use App\Support\AuditLogger;
 use App\Support\MyCalendar;
 use App\Support\MyOffice;
 use App\Support\MyOfficeSpace;
+use App\Support\Onboarding;
 use App\Support\OrgChart\OrgChartRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,14 +19,19 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * « Mon bureau » : supérieurs et équipe du membre, et gestion des titulaires des postes situés sous les siens.
+ * « Mon bureau » : ce que le membre doit faire maintenant, son équipe et ses clubs, et gestion des titulaires des postes situés sous les siens.
  */
 class MyOfficeController extends Controller
 {
     public function __construct(private readonly OrgChartRules $rules) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        // Le calendrier a sa propre page : les anciens liens vers un mois y mènent.
+        if ($request->query->has('mois')) {
+            return redirect()->route('agenda.index', ['mois' => MyCalendar::parseMonth($request->query('mois'))->format('Y-m')]);
+        }
+
         abort_unless(MyOffice::enabled(), 404);
 
         $user = $request->user();
@@ -55,17 +59,16 @@ class MyOfficeController extends Controller
             }
         }
 
-        $space = MyOfficeSpace::build($user);
-
         return view('office.index', [
             'user' => $user,
             'offices' => MyOffice::overview($user),
-            'space' => $space,
-            'calendar' => MyCalendar::month($user, MyCalendar::parseMonth($request->query('mois')), array_map(fn (array $club): int => $club['node']->id, $space['clubs'])),
+            'todo' => MyOfficeSpace::todo($user),
+            'clubs' => MyOfficeSpace::clubs($user),
+            'mandate' => Onboarding::currentMandate(),
+            'openNode' => $searchNode ?: (int) $request->session()->get('office_node', 0),
             'searchNode' => $searchNode,
             'term' => $term,
             'results' => $results,
-            'canAdmin' => AdminMenu::hasAccess(AdminContext::of($request)),
         ]);
     }
 
@@ -104,7 +107,7 @@ class MyOfficeController extends Controller
             AuditLogger::record($request->user()->id, 'office.holder.assigned', OrgNode::class, $node->id, ['title' => $node->title, 'user_id' => $member->id], $request->ip());
         }
 
-        return redirect()->route('office.index')->with('status', $member->name.' est affecté(e) à « '.$node->title.' ».');
+        return redirect()->route('office.index')->with('status', $member->name.' est affecté(e) à « '.$node->title.' ».')->with('office_node', $node->id);
     }
 
     public function unassign(Request $request, OrgNode $node, OrgPerson $person): RedirectResponse
@@ -117,7 +120,7 @@ class MyOfficeController extends Controller
             AuditLogger::record($request->user()->id, 'office.holder.removed', OrgNode::class, $node->id, ['title' => $node->title, 'person_id' => $person->id], $request->ip());
         }
 
-        return redirect()->route('office.index')->with('status', 'Titulaire retiré de « '.$node->title.' ».');
+        return redirect()->route('office.index')->with('status', 'Titulaire retiré de « '.$node->title.' ».')->with('office_node', $node->id);
     }
 
     private function authorizeManagement(Request $request, OrgNode $node): void

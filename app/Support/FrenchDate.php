@@ -45,6 +45,36 @@ final class FrenchDate
         return $year >= self::academicYear(now()) ? self::period($start, null) : 'Mandat '.$year.'-'.($year + 1);
     }
 
+    /** Jour exact : « 1er septembre 2026 », « 19 novembre 2026 ». */
+    public static function day(string $date): string
+    {
+        $day = Carbon::parse($date)->locale('fr');
+
+        return ($day->day === 1 ? '1er' : $day->day).' '.$day->translatedFormat('F Y');
+    }
+
+    /** Période au jour près : « depuis le 19 novembre 2026 », « du 1er septembre 2024 au 31 août 2025 ». */
+    public static function exactPeriod(?string $start, ?string $end): string
+    {
+        return match (true) {
+            blank($start) && blank($end) => '',
+            blank($end) => (Carbon::parse($start)->isFuture() ? 'à partir du ' : 'depuis le ').self::day($start),
+            blank($start) => 'jusqu’au '.self::day($end),
+            $start === $end => 'le '.self::day($start),
+            default => 'du '.self::day($start).' au '.self::day($end),
+        };
+    }
+
+    /** Période d'une adhésion au jour près ; une ancienne adhésion sans date de fin ne vaut que pour le mandat de son début. */
+    public static function exactMembership(?string $start, ?string $end): string
+    {
+        if (blank($end) && filled($start) && ($year = self::academicYear(Carbon::parse($start))) < self::academicYear(now())) {
+            return 'Mandat '.$year.'-'.($year + 1).', adhésion le '.self::day($start);
+        }
+
+        return self::exactPeriod($start, $end);
+    }
+
     /** Nom d'un mandat, sans répéter le mot « Mandat » quand il en fait déjà partie. */
     public static function mandate(string $label): string
     {
