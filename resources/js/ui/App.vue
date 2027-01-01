@@ -601,8 +601,6 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
           :me-name="data.auth.user?.name ?? ''"
           :me-avatar="data.auth.user?.avatar_url"
         />
-        <PartnersCarousel v-if="data.partners?.length" :partners="data.partners" :per-page="3" class="lg:hidden" />
-        <UpcomingActivities v-if="data.upcomingEnabled" :entries="data.upcoming ?? []" :challenges-url="data.links?.challenges" :clubs-url="data.links?.clubs" class="lg:hidden" />
         <PendingMemberships v-if="data.pendingMemberships" v-bind="data.pendingMemberships" class="lg:hidden" />
         <form v-if="data.auth.isAuthenticated" action="/posts" method="post" enctype="multipart/form-data" class="card p-4" @submit.prevent="publish">
           <input type="hidden" name="_token" :value="data.csrf" />
