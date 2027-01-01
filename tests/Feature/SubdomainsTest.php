@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\PushDevice;
+use App\Models\Setting;
+use App\Models\ShowcasePage;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Support\Domains;
 use App\Support\LaunchGate;
+use App\Support\OrgScopes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\TestCase;
@@ -25,6 +28,7 @@ class SubdomainsTest extends TestCase
         'DOMAIN_ACADEMY' => 'academy.example.test',
         'DOMAIN_MESSENGER' => 'messenger.example.test',
         'DOMAIN_WEBMAIL' => 'webmail.example.test',
+        'DOMAIN_PROJECTS' => 'we-are-carthage=carthage.example.test, we-are-campers=campers.example.test',
     ];
 
     protected function setUp(): void
@@ -235,7 +239,7 @@ class SubdomainsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->get('http://messenger.example.test/')->assertRedirect('http://messenger.example.test/messagerie');
+        $this->actingAs(User::factory()->create())->get('http://messenger.example.test/')->assertRedirect('http://messenger.example.test/messagerie');
         $this->actingAs($user)->getJson('http://messenger.example.test/messagerie/non-lus')->assertOk()->assertJson(['unread' => 0]);
         $this->assertSame('messenger.example.test', Domains::host('messenger'));
     }
@@ -255,12 +259,38 @@ class SubdomainsTest extends TestCase
         $this->assertSame('webmail.example.test', Domains::host('webmail'));
     }
 
-    public function test_app_root_leads_to_the_feed_and_store_academy_roots_are_public_showcases(): void
+    public function test_app_and_messenger_roots_present_the_application_to_visitors_and_open_it_for_members(): void
     {
-        $this->get('http://link.example.test/')->assertRedirect('http://link.example.test/feed');
+        $this->withHeader('Accept-Language', 'fr')->get('http://link.example.test/')->assertOk()->assertSee('Le réseau qui relie')->assertSee('href="'.Domains::url('app', '/inscription').'"', false);
+        $this->get('http://messenger.example.test/')->assertOk()->assertSee('T.Link Messenger');
 
         $this->withHeader('Accept-Language', 'fr')->get('http://store.example.test/')->assertOk()->assertSee('Tunivisions Stores')->assertSee('Ouverture prochainement');
         $this->withHeader('Accept-Language', 'fr')->get('http://academy.example.test/')->assertOk()->assertSee('Tunivisions Academy');
+
+        $member = User::factory()->create();
+        $this->actingAs($member)->get('http://link.example.test/')->assertRedirect('http://link.example.test/feed');
+        $this->actingAs($member)->get('http://messenger.example.test/')->assertRedirect('http://messenger.example.test/messagerie');
+    }
+
+    public function test_a_project_page_lives_on_its_own_host_once_published(): void
+    {
+        Setting::query()->updateOrCreate(['group' => 'org', 'key' => 'scopes_catalog'], ['value' => json_encode(['we-are-carthage' => 'We Are Carthage'] + OrgScopes::DEFAULT)]);
+        OrgScopes::flushCache();
+
+        // Pas encore publiée : la fiche du site de la Fondation reste la référence, sans boucle de redirection.
+        $this->get('http://carthage.example.test/')->assertRedirect('http://example.test/fr/projets/we-are-carthage');
+        $this->get('http://example.test/fr/projets/we-are-carthage')->assertOk();
+
+        ShowcasePage::query()->create(['key' => 'we-are-carthage', 'content' => ['tagline' => ['fr' => 'Faire vivre Carthage']]]);
+
+        $this->get('http://example.test/fr/projets/we-are-carthage')->assertStatus(301)->assertRedirect(Domains::projectUrl('we-are-carthage', '/fr'));
+        $this->get('http://carthage.example.test/fr')->assertOk()->assertSee('Faire vivre Carthage')->assertSee('By Tunivisions Foundation')
+            ->assertSee('<link rel="canonical" href="'.Domains::projectUrl('we-are-carthage', '/fr').'">', false);
+        $this->get('http://example.test/sitemap.xml')->assertDontSee('projets/we-are-carthage');
+
+        // Son adresse ne sert rien d'autre.
+        $this->get('http://carthage.example.test/connexion')->assertNotFound();
+        $this->get('http://carthage.example.test/admin')->assertNotFound();
     }
 
     public function test_showcases_link_to_the_app_host_for_login_only(): void

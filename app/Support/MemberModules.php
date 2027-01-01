@@ -19,7 +19,7 @@ final class MemberModules
     private const KEY = 'closed';
 
     /** Pages publiques ou compteurs qui répondent même module fermé. */
-    private const ALWAYS = ['store.showcase', 'academy.showcase', 'academy.certificate', 'messenger.unread'];
+    private const ALWAYS = ['*.showcase', '*.showcase.locale', 'academy.certificate', 'messenger.unread'];
 
     /**
      * « catalogue » : module technique qui doit aussi être actif (droits des postes) ; null s'il n'en dépend pas.
@@ -54,7 +54,7 @@ final class MemberModules
     /** Module auquel appartient une route de l'espace membre, ou null. */
     public static function ofRoute(?string $route): ?string
     {
-        if ($route === null || in_array($route, self::ALWAYS, true)) {
+        if ($route === null || Str::is(self::ALWAYS, $route)) {
             return null;
         }
 

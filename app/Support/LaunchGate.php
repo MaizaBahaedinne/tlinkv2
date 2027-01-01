@@ -192,7 +192,7 @@ class LaunchGate
         $name = $route?->getName();
 
         return ($route?->isFallback ?? false)
-            || ($name !== null && ($request->routeIs('store.showcase', 'academy.showcase', 'academy.certificate') || Domains::isSharedRoute($name)));
+            || ($name !== null && ($request->routeIs('store.showcase*', 'academy.showcase*', 'academy.certificate') || Domains::isSharedRoute($name)));
     }
 
     /** Administrateur global, administrateur en train d'incarner un autre utilisateur, ou compte autorisé dans la liste d'accès anticipé. */

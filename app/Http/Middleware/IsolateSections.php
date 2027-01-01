@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\Domains;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,6 +30,9 @@ class IsolateSections
         $key = Domains::keyForHost($request->getHost());
         $owner = Domains::sectionOfRoute($route->getName());
 
+        // L'adresse d'un projet ne sert que sa page vitrine.
+        abort_if($owner !== null && Domains::isProjectHost($request->getHost()), 404);
+
         if ($key === null || $owner === null || $key === $owner) {
             return $next($request);
         }
@@ -43,7 +47,7 @@ class IsolateSections
             return $next($request);
         }
 
-        if ($owner === 'app' && \Illuminate\Support\Str::is(self::SIGN_IN, (string) $route->getName())) {
+        if ($owner === 'app' && Str::is(self::SIGN_IN, (string) $route->getName())) {
             return $this->redirectTo($request, 'app');
         }
 

@@ -18,6 +18,7 @@ class ContactMessage extends Model
         'subject',
         'message',
         'locale',
+        'showcase',
         'status',
         'ip_address',
         'read_at',

@@ -56,24 +56,42 @@ use Illuminate\Support\Facades\Route;
 // Site vitrine de la Fondation : racine du site (/ puis /fr, /ar, /en).
 require base_path('routes/site.php');
 
-// Vitrines publiques de Tunivisions Stores et Academy : page d'accueil de leur sous-domaine (sans sous-domaine, /boutique/presentation
-// et /academy/presentation). Déclarées avant la racine de T.Link, qui ne doit pas répondre à leur place.
-Domains::on('store')->get(Domains::host('store') !== null ? '/' : '/boutique/presentation', [ShowcaseController::class, 'store'])->name('store.showcase');
-Domains::on('academy')->get(Domains::host('academy') !== null ? '/' : '/academy/presentation', [ShowcaseController::class, 'academy'])->name('academy.showcase');
+// Pages vitrines publiques : à la racine de leur sous-domaine pour Store et Academy, sous /presentation sinon. Chacune a une adresse
+// par langue. Déclarées avant la racine de T.Link, qui ne doit pas répondre à leur place.
+foreach (['store' => '/boutique', 'academy' => '/academy', 'messenger' => '/messagerie', 'app' => ''] as $section => $prefix) {
+    $hasHost = Domains::host($section) !== null;
+    $base = ($hasHost ? '' : $prefix).'/presentation';
+    $showcase = $section === 'app' ? 'tlink' : $section;
+
+    Domains::on($section)->group(function () use ($section, $hasHost, $base, $showcase): void {
+        Route::get($hasHost && in_array($section, ['store', 'academy'], true) ? '/' : $base, [ShowcaseController::class, 'show'])->defaults('showcase', $showcase)->name($section.'.showcase');
+        Route::get($base.'/{locale}', [ShowcaseController::class, 'show'])->whereIn('locale', array_keys(config('site.locales')))->defaults('showcase', $showcase)->name($section.'.showcase.locale');
+    });
+}
+
+// Projets qui ont leur propre adresse (DOMAIN_PROJECTS).
+foreach (Domains::projectHosts() as $showcase => $host) {
+    Route::domain($host)->group(function () use ($showcase): void {
+        Route::get('/', [ShowcaseController::class, 'show'])->defaults('showcase', $showcase)->name('projects.'.$showcase.'.showcase');
+        Route::get('/{locale}', [ShowcaseController::class, 'show'])->whereIn('locale', array_keys(config('site.locales')))->defaults('showcase', $showcase)->name('projects.'.$showcase.'.showcase.locale');
+    });
+}
+
+Route::post('/vitrine/{showcase}/contact', [ShowcaseController::class, 'contact'])->where('showcase', '[a-z0-9-]+')->middleware('throttle:5,10')->name('showcase.contact');
 
 // Racine de l'hôte Webmail : directement la boîte de réception.
 if (Domains::host('webmail') !== null) {
     Route::domain(Domains::host('webmail'))->get('/', fn () => redirect()->route('webmail.index'))->name('webmail.root');
 }
 
-// Racine de l'hôte Messenger : directement la messagerie (déclarée avant la racine de T.Link).
+// Racine de l'hôte Messenger : la messagerie, ou sa présentation pour un visiteur (déclarée avant la racine de T.Link).
 if (Domains::host('messenger') !== null) {
-    Route::domain(Domains::host('messenger'))->get('/', fn () => redirect()->route('messenger.index'))->name('messenger.root');
+    Route::domain(Domains::host('messenger'))->get('/', [ShowcaseController::class, 'root'])->defaults('showcase', 'messenger')->name('messenger.root');
 }
 
 if (Domains::enabled()) {
-    // Racine de l'hôte T.Link : on renvoie vers le fil d'actualité.
-    Route::get('/', fn () => redirect()->route('home'))->name('app.root');
+    // Racine de l'hôte T.Link : le fil d'actualité, ou la présentation de T.Link pour un visiteur.
+    Route::get('/', [ShowcaseController::class, 'root'])->defaults('showcase', 'tlink')->name('app.root');
 }
 
 // Certificat Academy : page publique, vérifiable grâce à son code.
@@ -685,6 +703,10 @@ Route::middleware(['auth', 'admin.can:entity.manage,membership.manage,approval.r
             Route::put('guides/{guide:id}/etapes/{step}', [Admin\GuideController::class, 'updateStep'])->whereNumber(['guide', 'step'])->name('guides.steps.update');
             Route::post('guides/{guide:id}/etapes/{step}/deplacer', [Admin\GuideController::class, 'moveStep'])->whereNumber(['guide', 'step'])->name('guides.steps.move');
             Route::delete('guides/{guide:id}/etapes/{step}', [Admin\GuideController::class, 'destroyStep'])->whereNumber(['guide', 'step'])->name('guides.steps.destroy');
+            Route::get('vitrines', [Admin\ShowcaseController::class, 'index'])->name('showcases.index');
+            Route::get('vitrines/{showcase}', [Admin\ShowcaseController::class, 'edit'])->name('showcases.edit');
+            Route::put('vitrines/{showcase}', [Admin\ShowcaseController::class, 'update'])->name('showcases.update');
+            Route::delete('vitrines/{showcase}', [Admin\ShowcaseController::class, 'destroy'])->name('showcases.destroy');
             Route::get('projets', [Admin\ProjectController::class, 'index'])->name('projects.index');
             Route::get('projets/{scope}/modifier', [Admin\ProjectController::class, 'edit'])->name('projects.edit');
             Route::put('projets/{scope}', [Admin\ProjectController::class, 'update'])->name('projects.update');

@@ -251,6 +251,25 @@ final class OrgScopes
     }
 
     /**
+     * @return array<int, string> le périmètre et tous ses sous-périmètres
+     */
+    public static function withDescendants(string $slug): array
+    {
+        $hierarchy = self::hierarchy();
+        $found = [$slug];
+
+        for ($i = 0; $i < count($found); $i++) {
+            foreach ($hierarchy as $child => $parent) {
+                if ($parent === $found[$i] && ! in_array((string) $child, $found, true)) {
+                    $found[] = (string) $child;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function slugs(): array

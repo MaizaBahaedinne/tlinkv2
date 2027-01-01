@@ -25,6 +25,10 @@ return [
         'webmail' => env('DOMAIN_WEBMAIL'),
     ],
 
+    // Pages vitrines des projets, une adresse par projet (clé : périmètre du projet), séparées par des virgules :
+    //   DOMAIN_PROJECTS=we-are-carthage=carthage.exemple.org,we-are-campers=campers.exemple.org
+    'projects' => env('DOMAIN_PROJECTS'),
+
     // Routes techniques communes à toutes les applications (médias, appareils, manifeste, déconnexion…) : elles s'exécutent sur l'hôte courant,
     // la session étant partagée. Toutes les autres routes appartiennent à UNE application (T.Link, Store, Academy ou Messenger) et sont
     // introuvables (404) depuis les autres hôtes : voir App\Http\Middleware\IsolateSections.
@@ -41,5 +45,6 @@ return [
         'simulation.stop',
         'boost.*',
         'logout',
+        'showcase.contact',
     ],
 ];

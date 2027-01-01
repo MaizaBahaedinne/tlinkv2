@@ -119,6 +119,8 @@ class AuditLabels
         'admin.simulation.stopped' => 'Simulation de rôle (fin)',
         'admin.simulator.access.granted' => 'Simulateur de rôles : accès accordé',
         'admin.simulator.access.revoked' => 'Simulateur de rôles : accès retiré',
+        'admin.showcase.updated' => 'Page vitrine modifiée',
+        'admin.showcase.deleted' => 'Page vitrine remise à zéro',
         'admin.launch.updated' => 'Compte à rebours de lancement modifié',
         'admin.partner.created' => 'Partenaire ajouté',
         'admin.partner.updated' => 'Partenaire modifié',

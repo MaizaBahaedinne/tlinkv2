@@ -7,6 +7,7 @@ use App\Models\FoundationEvent;
 use App\Models\SiteNews;
 use App\Models\SiteProject;
 use App\Support\Domains;
+use App\Support\Showcases;
 use App\Support\SiteSettings;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,9 @@ class SeoController extends Controller
         $section = Domains::sectionOf($request);
 
         $lines = match (true) {
-            in_array($section, ['messenger', 'webmail'], true) => ['User-agent: *', 'Disallow: /'],
+            $section === 'webmail' => ['User-agent: *', 'Disallow: /'],
+            // Messenger : seule sa page de présentation est publique.
+            $section === 'messenger' => ['User-agent: *', 'Allow: /$', 'Allow: /presentation/', 'Allow: /build/', 'Allow: /app-icons/', 'Disallow: /'],
             $section !== null => ['User-agent: *', 'Disallow: /admin', 'Disallow: /api/'],
             default => [
                 'User-agent: *',
@@ -56,6 +59,11 @@ class SeoController extends Controller
         }
 
         foreach (SiteProject::publicPages() as $project) {
+            // Une page à sa propre adresse n'est plus sur ce site.
+            if (Domains::projectHost($project->scope) !== null && Showcases::isPublished($project->scope)) {
+                continue;
+            }
+
             $this->addUrls($xml, 'site.projects.show', ['slug' => $project->scope], $locales, $project->updated_at);
         }
 

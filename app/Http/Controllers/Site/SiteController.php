@@ -3,29 +3,36 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
-use App\Models\ContactMessage;
+use App\Http\Controllers\ShowcaseController;
 use App\Models\Comment;
+use App\Models\ContactMessage;
 use App\Models\FoundationEvent;
 use App\Models\Governorate;
 use App\Models\Membership;
 use App\Models\NewsletterSubscriber;
-use App\Support\LaunchGate;
 use App\Models\OrgNode;
 use App\Models\Partner;
 use App\Models\Post;
 use App\Models\PostReaction;
 use App\Models\SiteNews;
 use App\Models\SiteProject;
+use App\Support\Domains;
+use App\Support\LaunchGate;
 use App\Support\OrgScopes;
 use App\Support\PublicOrgChart;
 use App\Support\Seo;
+use App\Support\Showcases;
 use App\Support\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Site public de la Fondation : ne lit que des donnees deja publiques dans T.Link
@@ -82,8 +89,8 @@ class SiteController extends Controller
     /**
      * Les espaces (périmètres) de la Fondation avec leur description, leur logo, leurs sous-espaces et leur équipe.
      *
-     * @param array<string, \Illuminate\Support\Collection<int, OrgNode>> $groups
-     * @return array<int, array{slug: string, name: string, description: string, logo: string|null, children: array<int, string>, team: \Illuminate\Support\Collection<int, OrgNode>}>
+     * @param  array<string, Collection<int, OrgNode>>  $groups
+     * @return array<int, array{slug: string, name: string, description: string, logo: string|null, children: array<int, string>, team: Collection<int, OrgNode>}>
      */
     private function spaces(array $groups): array
     {
@@ -97,7 +104,7 @@ class SiteController extends Controller
             }
         }
 
-        $translated = fn (string $key): ?string => \Illuminate\Support\Facades\Lang::has($key) ? (string) __($key) : null;
+        $translated = fn (string $key): ?string => Lang::has($key) ? (string) __($key) : null;
         $spaces = [];
 
         foreach ($names as $slug => $label) {
@@ -167,7 +174,7 @@ class SiteController extends Controller
     /**
      * Réactions et commentaires des membres sur la publication du fil qui relaie l'article (lecture seule).
      *
-     * @return array{reactions: array<string, int>, reactions_total: int, comments: \Illuminate\Support\Collection<int, Comment>, comments_count: int, comments_enabled: bool}
+     * @return array{reactions: array<string, int>, reactions_total: int, comments: Collection<int, Comment>, comments_count: int, comments_enabled: bool}
      */
     private function feedActivity(Post $post): array
     {
@@ -231,18 +238,25 @@ class SiteController extends Controller
         ]);
     }
 
-    public function projectShow(string $slug): View
+    public function projectShow(Request $request, string $slug): Response
     {
+        if (! Showcases::isApp($slug) && Showcases::isPublished($slug)) {
+            // Le projet a sa propre adresse : l'ancienne y renvoie. Durée limitée, pour pouvoir revenir en arrière.
+            return Domains::projectHost($slug) !== null
+                ? redirect()->to(Showcases::url($slug, app()->getLocale()), 301, ['Cache-Control' => 'public, max-age=3600'])
+                : app(ShowcaseController::class)->page($request, $slug, app()->getLocale());
+        }
+
         $pages = SiteProject::publicPages();
         $project = $pages->firstWhere('scope', $slug);
 
         abort_if($project === null, 404);
 
         // Le projet et ses éventuels sous-espaces : leur bureau, leurs actualités et leurs événements lui sont rattachés.
-        $scopes = $this->scopeWithDescendants($slug);
+        $scopes = OrgScopes::withDescendants($slug);
         $teamGroups = PublicOrgChart::teamByScope();
 
-        return $this->render('site.projects.show', [
+        return response()->view('site.projects.show', ['site' => new SiteSettings,
             'schema' => [
                 Seo::breadcrumbs([__('site.projects.title') => route('site.projects'), $project->text('name') => route('site.projects.show', ['slug' => $slug])]),
                 Seo::project($project),
@@ -259,25 +273,6 @@ class SiteController extends Controller
                 ->limit(3)
                 ->get(),
         ]);
-    }
-
-    /**
-     * @return array<int, string> le périmètre et tous ses sous-périmètres
-     */
-    private function scopeWithDescendants(string $slug): array
-    {
-        $hierarchy = OrgScopes::hierarchy();
-        $found = [$slug];
-
-        for ($i = 0; $i < count($found); $i++) {
-            foreach ($hierarchy as $child => $parent) {
-                if ($parent === $found[$i] && ! in_array((string) $child, $found, true)) {
-                    $found[] = (string) $child;
-                }
-            }
-        }
-
-        return $found;
     }
 
     public function clubs(Request $request): View
@@ -400,7 +395,7 @@ class SiteController extends Controller
             if ($subscriber->unsubscribed_at !== null) {
                 $subscriber->update(['unsubscribed_at' => null, 'subscribed_at' => now(), 'locale' => app()->getLocale()]);
             }
-        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException) {
             // Double envoi simultané : l'adresse est déjà inscrite.
         }
 
@@ -432,11 +427,11 @@ class SiteController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     private function render(string $view, array $data): View
     {
-        return view($view, $data + ['site' => new SiteSettings()]);
+        return view($view, $data + ['site' => new SiteSettings]);
     }
 
     /**

@@ -1088,3 +1088,19 @@ a:hover > .site-arrow {
         transition: none !important;
     }
 }
+
+/* ---------- Pages vitrines des applications et des projets ---------- */
+
+.showcase-hero {
+    background: var(--color-brand-900);
+}
+
+/* Le voile prend la couleur du projet ; il reste assez sombre pour un texte blanc, même sur une photo claire. */
+.showcase-hero-overlay {
+    background:
+        linear-gradient(100deg, color-mix(in srgb, var(--color-brand-900) 94%, transparent) 0%, color-mix(in srgb, var(--color-brand-800) 86%, transparent) 60%, color-mix(in srgb, var(--color-brand-800) 62%, transparent) 100%);
+}
+
+[dir='rtl'] .showcase-hero-overlay {
+    transform: scaleX(-1);
+}

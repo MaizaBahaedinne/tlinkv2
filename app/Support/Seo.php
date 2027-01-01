@@ -173,6 +173,23 @@ class Seo
     }
 
     /**
+     * Page vitrine d'une application ou d'un projet, rattachée à la Fondation.
+     *
+     * @return array<string, mixed>
+     */
+    public static function showcase(string $name, string $description, string $url, ?string $logo, bool $isApp): array
+    {
+        return array_filter([
+            '@type' => $isApp ? 'Service' : 'Project',
+            'name' => $name,
+            'description' => $description,
+            'url' => $url,
+            $isApp ? 'image' : 'logo' => self::absolute($logo),
+            $isApp ? 'provider' : 'parentOrganization' => ['@id' => self::organizationId()],
+        ]);
+    }
+
+    /**
      * @param  array<int, array{question: string, answer: string}>  $items
      * @return array<string, mixed>
      */

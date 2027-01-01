@@ -27,6 +27,38 @@ class Domains
         return is_string($host) && trim($host) !== '' ? strtolower(trim($host)) : null;
     }
 
+    /** Adresses des pages vitrines des projets. @return array<string, string> périmètre => hôte */
+    public static function projectHosts(): array
+    {
+        $hosts = [];
+
+        foreach (explode(',', (string) config('domains.projects')) as $pair) {
+            [$key, $host] = array_map(trim(...), explode('=', $pair, 2) + ['', '']);
+
+            if ($key !== '' && $host !== '') {
+                $hosts[$key] = strtolower($host);
+            }
+        }
+
+        return $hosts;
+    }
+
+    public static function projectHost(string $key): ?string
+    {
+        return self::projectHosts()[$key] ?? null;
+    }
+
+    /** L'hôte est celui de la page d'un projet. */
+    public static function isProjectHost(string $host): bool
+    {
+        return in_array(strtolower($host), self::projectHosts(), true);
+    }
+
+    public static function projectUrl(string $key, string $path = '/'): string
+    {
+        return self::onHost((string) self::projectHost($key), $path);
+    }
+
     /** Au moins un sous-domaine dédié est configuré. */
     public static function enabled(): bool
     {
@@ -79,6 +111,12 @@ class Domains
             return url($path);
         }
 
+        return self::onHost($host, $path);
+    }
+
+    private static function onHost(string $host, string $path): string
+    {
+        $path = '/'.ltrim($path, '/');
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
         $port = parse_url((string) config('app.url'), PHP_URL_PORT);
 
