@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\EmailVerificationCode;
+use App\Support\EmailVerificationCodes;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -72,10 +75,15 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /** La confirmation de l'adresse se fait par un code à 6 chiffres (valable 15 minutes), pas par un lien. */
+    /**
+     * La confirmation de l'adresse se fait par un code à 6 chiffres (valable 15 minutes), pas par un lien.
+     * L'e-mail part après l'affichage de la page : un serveur d'e-mails lent ou en panne ne bloque pas l'inscription.
+     */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\EmailVerificationCode(\App\Support\EmailVerificationCodes::issue($this)));
+        $notification = new EmailVerificationCode(EmailVerificationCodes::issue($this));
+
+        defer(fn () => rescue(fn () => $this->notify($notification)));
     }
 
     /** Compte validé mais question d'accueil (ancien ou nouveau membre) pas encore terminée : réponse obligatoire. */
@@ -90,7 +98,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /** Mandat auquel l'ancien membre a rejoint le réseau (déclaré à l'accueil). */
-    public function joinedMandate(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function joinedMandate(): BelongsTo
     {
         return $this->belongsTo(Mandate::class, 'joined_mandate_id');
     }

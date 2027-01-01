@@ -71,7 +71,7 @@ class FakeAccountsTest extends TestCase
 
     public function test_registrations_in_series_are_slowed_down(): void
     {
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 30; $i++) {
             $this->postJson('/api/v1/auth/register', [])->assertUnprocessable();
         }
 

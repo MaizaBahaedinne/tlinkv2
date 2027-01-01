@@ -127,8 +127,8 @@ class AppServiceProvider extends ServiceProvider
             };
 
             return [
-                Limit::perMinute(10)->by('register-minute:'.$request->ip())->response($refuse),
-                Limit::perHour(60)->by('register-hour:'.$request->ip())->response($refuse),
+                Limit::perMinute(30)->by('register-minute:'.$request->ip())->response($refuse),
+                Limit::perHour(300)->by('register-hour:'.$request->ip())->response($refuse),
             ];
         });
 

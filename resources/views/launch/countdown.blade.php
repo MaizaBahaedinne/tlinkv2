@@ -116,7 +116,8 @@
                     cells.h.textContent = pad(Math.floor(s % 86400 / 3600));
                     cells.m.textContent = pad(Math.floor(s % 3600 / 60));
                     cells.s.textContent = pad(s % 60);
-                    if (left <= 0) { clearInterval(timer); setTimeout(function () { location.reload(); }, 1500); }
+                    // Rechargements étalés sur une vingtaine de secondes : tous les visiteurs n'arrivent pas sur le serveur au même instant.
+                    if (left <= 0) { clearInterval(timer); setTimeout(function () { location.reload(); }, 1500 + Math.random() * 20000); }
                 }
 
                 var timer = setInterval(tick, 1000);

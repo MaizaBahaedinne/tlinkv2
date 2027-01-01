@@ -11,6 +11,7 @@ use App\Notifications\PositionInvitationNotification;
 use App\Support\MailTemplates;
 use App\Support\PositionInvitations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Markdown;
 use Tests\Concerns\GrantsAccess;
 use Tests\TestCase;
 
@@ -49,6 +50,7 @@ class MailLogAndTemplatesTest extends TestCase
 
     public function test_every_mail_is_logged_per_address_without_its_content(): void
     {
+        $this->withoutDefer();
         $member = User::factory()->create(['email' => 'amel@example.com']);
 
         $member->sendEmailVerificationNotification();
@@ -169,7 +171,7 @@ class MailLogAndTemplatesTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $invitation = PositionInvitation::query()->create(['node_id' => $this->position()->id, 'first_name' => 'Amel', 'last_name' => 'Ben Salah', 'email' => 'a@example.com', 'token_hash' => PositionInvitation::hashToken('z'), 'expires_at' => now()->addDay()]);
-        $mail = (new PositionInvitationNotification($invitation, str_repeat('t', 40)))->toMail(new \stdClass());
+        $mail = (new PositionInvitationNotification($invitation, str_repeat('t', 40)))->toMail(new \stdClass);
 
         $this->assertSame(['Bonjour, un poste vous attend : Responsable communication (University).'], $mail->introLines);
         $this->assertSame('Candidater maintenant', $mail->actionText);
@@ -240,7 +242,7 @@ class MailLogAndTemplatesTest extends TestCase
     public function test_the_plain_text_version_is_branded_too(): void
     {
         $message = MailTemplates::sample('position_invitation');
-        $text = (string) app(\Illuminate\Mail\Markdown::class)->renderText('notifications::email', $message->data());
+        $text = (string) app(Markdown::class)->renderText('notifications::email', $message->data());
 
         $this->assertStringContainsString('Fondation Tunivisions', $text);
         $this->assertStringNotContainsString('Laravel', $text);

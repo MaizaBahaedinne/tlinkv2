@@ -219,6 +219,21 @@ class OnboardingFlowTest extends TestCase
         $this->get('/clubs')->assertRedirect(route('integration.show'))->assertSessionHas('status');
     }
 
+    public function test_a_mail_server_failure_does_not_block_the_registration(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+
+        $this->get('/inscription')->assertOk();
+        $this->travel(5)->seconds();
+        $this->post('/inscription', [
+            'first_name' => 'Jean', 'last_name' => 'Dupont', 'email' => 'jean@example.com',
+            'password' => 'Un-mot-de-passe-solide-42', 'password_confirmation' => 'Un-mot-de-passe-solide-42',
+        ])->assertRedirect(route('home'));
+
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', ['email' => 'jean@example.com']);
+    }
+
     public function test_the_profile_step_requires_a_photo_and_a_cv(): void
     {
         $user = User::factory()->inOnboarding()->create(['onboarding_completed_at' => now(), 'history_onboarding_at' => now()]);
