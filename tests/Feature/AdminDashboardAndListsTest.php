@@ -25,6 +25,8 @@ class AdminDashboardAndListsTest extends TestCase
         $user = User::factory()->create(['name' => 'Admin Global']);
         $this->seed(GovernorateSeeder::class);
         $this->grantPlatformAdmin($user);
+        // Les clubs régionaux créés avec l'organigramme sont mis de côté : chaque test crée les siens.
+        OrgNode::query()->where('kind', 'club')->update(['status' => 'inactive']);
 
         return $user;
     }
@@ -89,7 +91,7 @@ class AdminDashboardAndListsTest extends TestCase
             ->assertSee('href="'.route('admin.store.index').'"', false)->assertDontSee('href="'.route('admin.store.products.index').'"', false);
 
         $seller = User::factory()->create();
-        $this->grantAccess($seller)->update(['module_permissions' => ['store.catalog' => ['read']]]);
+        $this->grantAccess($seller, 'entity_admin', 'university')->update(['module_permissions' => ['store.catalog' => ['read']]]);
         $this->actingAs($seller)->get('/admin')->assertOk()->assertSee('href="'.route('admin.store.products.index').'"', false);
         $this->get('/admin/boutique/avis')->assertOk();
     }
@@ -120,7 +122,7 @@ class AdminDashboardAndListsTest extends TestCase
         $president = OrgNode::query()->where('title', 'like', 'Président%')->get()->first(fn (OrgNode $node): bool => $this->clubOf($node) === $staffed->id);
         $this->placeOn($president, User::factory()->create());
 
-        $this->actingAs($admin)->get('/admin/structure/clubs')->assertOk()->assertSee('À constituer')->assertSee('dont à constituer : 1');
+        $this->actingAs($admin)->get('/admin/structure/clubs')->assertOk()->assertSee('À constituer : 1');
         foreach (['to_build', 'no_president'] as $status) {
             $this->get('/admin/structure/clubs?status='.$status)->assertOk()
                 ->assertSee('/admin/structure/clubs/'.$empty->id, false)->assertDontSee('/admin/structure/clubs/'.$staffed->id, false);

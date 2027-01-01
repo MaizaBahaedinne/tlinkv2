@@ -25,7 +25,7 @@
             <a href="{{ route('admin.clubs.index', ['status' => $id]) }}" class="chip">{{ $name }} : {{ $statusCounts[$id] ?? 0 }}</a>
         @endforeach
         @if($toBuildCount > 0)
-            <a href="{{ route('admin.clubs.index', ['status' => 'to_build']) }}" class="chip" title="Clubs actifs dont aucun poste n’est pourvu">dont à constituer : {{ $toBuildCount }}</a>
+            <a href="{{ route('admin.clubs.index', ['status' => 'to_build']) }}" class="chip" title="Clubs actifs dont aucun poste n’est pourvu">À constituer : {{ $toBuildCount }}</a>
         @endif
     </div>
     @if($inactiveCount > 0)

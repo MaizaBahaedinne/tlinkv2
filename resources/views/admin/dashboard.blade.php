@@ -118,6 +118,7 @@
         </section>
     @endif
 
+    @if($pendingMemberships?->isNotEmpty() || $pendingReports?->isNotEmpty())
     <section class="grid-2">
         @if($pendingMemberships?->isNotEmpty())
             <article class="card card-flush">
@@ -157,6 +158,7 @@
             </article>
         @endif
     </section>
+    @endif
 
     @if($organization !== null || $recentAudit !== null)
         <section class="grid-2">
