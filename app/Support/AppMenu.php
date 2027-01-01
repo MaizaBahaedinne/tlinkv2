@@ -44,7 +44,7 @@ final class AppMenu
             $items[] = $item('messenger', 'Messenger', Domains::url('messenger', route('messenger.index', [], false)), 'fa-regular fa-comments', 'bg-sky-50 text-sky-700', Messenger::unreadCount($user));
         }
 
-        if (Domains::reachableFrom($section, 'academy')) {
+        if (MemberModules::isOpen('academy') && Domains::reachableFrom($section, 'academy')) {
             $items[] = $item('academy', 'Academy', route('academy.index'), 'fa-solid fa-graduation-cap', 'bg-violet-50 text-violet-700');
         }
 
@@ -56,7 +56,9 @@ final class AppMenu
             $items[] = $item('webmail', 'Webmail', Domains::url('webmail', route('webmail.index', [], false)), 'fa-regular fa-envelope', 'bg-rose-50 text-rose-700', WebmailAccess::unseen($user));
         }
 
-        $items[] = $item('card', 'Ma carte de membre', route('card.show'), 'fa-regular fa-id-card', 'bg-emerald-50 text-emerald-700');
+        if (MemberModules::isOpen('card')) {
+            $items[] = $item('card', 'Ma carte de membre', route('card.show'), 'fa-regular fa-id-card', 'bg-emerald-50 text-emerald-700');
+        }
 
         if (AdminMenu::hasAccess(AdminContext::of($request))) {
             $items[] = $item('admin', 'Administration', route('admin.dashboard'), 'fa-solid fa-list-check', 'bg-slate-100 text-slate-700');

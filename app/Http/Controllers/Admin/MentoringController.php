@@ -138,7 +138,7 @@ class MentoringController extends Controller
 
     private function open(): void
     {
-        abort_unless(Mentoring::enabled(), 404);
+        abort_unless(Mentoring::manageable(), 404);
     }
 
     private function writer(Request $request): void

@@ -223,6 +223,12 @@ final class ModuleCatalog
         return $states;
     }
 
+    /** Oublie les états lus pendant cette requête (après un changement). */
+    public static function forget(): void
+    {
+        request()->attributes->remove(self::class);
+    }
+
     /**
      * Ajoute les modules manquants (par clé) ; ne modifie jamais un module existant.
      *

@@ -3,7 +3,7 @@
 namespace App\Support\Challenges;
 
 use App\Models\OrgNode;
-use App\Support\ModuleCatalog;
+use App\Support\MemberModules;
 use Illuminate\Support\Facades\Schema;
 
 /** Défis et activités de clubs : module ouvert si actif et migré. */
@@ -15,7 +15,7 @@ final class Challenges
 
     public static function enabled(): bool
     {
-        return (self::$ready ??= Schema::hasTable('challenges')) && ModuleCatalog::isActive(self::MODULE);
+        return (self::$ready ??= Schema::hasTable('challenges')) && MemberModules::isOpen('challenges');
     }
 
     /**

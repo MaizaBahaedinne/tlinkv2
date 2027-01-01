@@ -7,7 +7,7 @@ use App\Models\MessengerConversation;
 use App\Models\MessengerMessage;
 use App\Models\MessengerParticipant;
 use App\Models\User;
-use App\Support\ModuleCatalog;
+use App\Support\MemberModules;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -62,7 +62,7 @@ final class Messenger
     {
         self::$ready ??= Schema::hasTable('messenger_messages');
 
-        return self::$ready && ModuleCatalog::isActive(self::MODULE);
+        return self::$ready && MemberModules::isOpen('messenger');
     }
 
     // ───────────────────────── Droits ─────────────────────────

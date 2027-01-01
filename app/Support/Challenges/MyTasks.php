@@ -5,15 +5,20 @@ namespace App\Support\Challenges;
 use App\Models\ActivityTask;
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Support\MemberModules;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** « Mes tâches » : tâches d'activité confiées à un membre, avec pastille des affectations non vues. */
 class MyTasks
 {
-    /** Adresse de la liste dans l'agenda, ou d'une tâche précise. */
+    /** Adresse de la liste dans l'agenda, ou d'une tâche précise ; « À traiter » du bureau quand l'agenda est fermé. */
     public static function url(?ActivityTask $task = null, bool $absolute = true): string
     {
+        if (! MemberModules::isOpen('agenda')) {
+            return route('office.index', [], $absolute).'#a-traiter';
+        }
+
         return route('agenda.index', [], $absolute).($task === null ? '#taches' : '#tache-'.$task->id);
     }
 

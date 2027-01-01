@@ -13,6 +13,7 @@ use App\Models\OrgNode;
 use App\Models\User;
 use App\Support\AdminContext;
 use App\Support\AuditLogger;
+use App\Support\MemberModules;
 use App\Support\ModuleCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -35,8 +36,14 @@ final class Mentoring
 
     private static ?bool $ready = null;
 
-    /** Le mentorat est ouvert : module actif et tables migrées. */
+    /** Le mentorat est ouvert aux membres. */
     public static function enabled(): bool
+    {
+        return self::manageable() && MemberModules::isOpen('mentoring');
+    }
+
+    /** L'administration peut le préparer, même fermé aux membres : module actif et tables migrées. */
+    public static function manageable(): bool
     {
         return self::tablesReady() && ModuleCatalog::isActive(self::MODULE);
     }

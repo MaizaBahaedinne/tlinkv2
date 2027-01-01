@@ -7,6 +7,7 @@ use App\Models\AcademyPlan;
 use App\Models\StoreProduct;
 use App\Support\Academy\AcademySettings;
 use App\Support\Domains;
+use App\Support\MemberModules;
 use App\Support\SiteSettings;
 use App\Support\Store\StoreSettings;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class ShowcaseController extends Controller
     {
         return $this->render($request, 'site.showcase.academy', 'academy', [
             'name' => AcademySettings::NAME,
+            'open' => MemberModules::isOpen('academy'),
             'courses' => AcademyCourse::query()->where('status', 'published')
                 ->withCount(['modules', 'lessons'])
                 ->orderBy('sort_order')->orderBy('id')->limit(6)->get(),
@@ -60,7 +62,7 @@ class ShowcaseController extends Controller
         URL::defaults(['locale' => $locale]);
 
         return view($view, $data + [
-            'site' => new SiteSettings(),
+            'site' => new SiteSettings,
             'service' => $service,
             'loginUrl' => Domains::url('app', route('login', [], false)),
             'registerUrl' => Domains::url('app', route('register', [], false)),

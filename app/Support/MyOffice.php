@@ -21,7 +21,7 @@ final class MyOffice
 
     public static function enabled(): bool
     {
-        return ModuleCatalog::isActive(self::MODULE);
+        return MemberModules::isOpen('office');
     }
 
     /**

@@ -153,7 +153,7 @@ final class MyCalendar
             $courseIds = $courseIds->merge(AcademyCourse::query()->where('status', 'published')->where('included_in_plans', true)->pluck('id'));
         }
 
-        if ($courseIds->isEmpty()) {
+        if ($courseIds->isEmpty() || ! MemberModules::isOpen('academy')) {
             return collect();
         }
 

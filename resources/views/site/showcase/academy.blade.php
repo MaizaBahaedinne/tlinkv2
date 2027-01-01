@@ -8,7 +8,11 @@
 
     <section class="mx-auto mt-10 max-w-6xl px-4">
         <div class="flex flex-wrap gap-3">
-            <a href="{{ route('academy.index') }}" class="rounded-xl bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-800">{{ __('site.showcase.academy.cta') }}</a>
+            @if($open)
+                <a href="{{ route('academy.index') }}" class="rounded-xl bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-800">{{ __('site.showcase.academy.cta') }}</a>
+            @else
+                <span class="rounded-xl border border-brand-800 px-6 py-3 font-bold text-brand-800">{{ __('site.showcase.store.soon') }}</span>
+            @endif
             @guest
                 <a href="{{ $loginUrl }}" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-slate-700 hover:bg-slate-100">{{ __('site.showcase.login') }}</a>
                 <a href="{{ $registerUrl }}" class="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-slate-700 hover:bg-slate-100">{{ __('site.showcase.register') }}</a>

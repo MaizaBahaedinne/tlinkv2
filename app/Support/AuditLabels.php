@@ -212,6 +212,8 @@ class AuditLabels
         'admin.verification.approved' => 'Profil vérifié (identité validée)',
         'admin.verification.rejected' => 'Vérification d’identité refusée',
         'admin.module.created' => 'Module de l’application ajouté',
+        'admin.module.opened' => 'Module ouvert aux membres',
+        'admin.module.closed' => 'Module fermé aux membres',
         'admin.module.updated' => 'Module de l’application modifié',
         'admin.module.deleted' => 'Module de l’application supprimé',
         'admin.badge.created' => 'Badge créé',

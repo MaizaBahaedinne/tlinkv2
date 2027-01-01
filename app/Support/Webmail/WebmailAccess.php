@@ -9,6 +9,7 @@ use App\Models\WebmailMailboxUser;
 use App\Support\AccessLevels;
 use App\Support\AdminContext;
 use App\Support\MarketingEntities;
+use App\Support\MemberModules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -98,7 +99,7 @@ final class WebmailAccess
     /** Au moins une boîte est ouverte à l'utilisateur (entrée du menu). */
     public static function available(User $user): bool
     {
-        return self::readable($user)->isNotEmpty();
+        return MemberModules::isOpen('webmail') && self::readable($user)->isNotEmpty();
     }
 
     /** Messages non lus (dernier relevé) dans les boîtes que l'utilisateur peut lire. */
@@ -120,7 +121,7 @@ final class WebmailAccess
     /**
      * Lire est toujours inclus ; les autres actions sont celles demandées.
      *
-     * @param array<int, string> $actions
+     * @param  array<int, string>  $actions
      * @return array<int, string>
      */
     public static function normalizeActions(array $actions): array

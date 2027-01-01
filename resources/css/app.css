@@ -492,7 +492,7 @@ body:has(.mg-shell .app-bottom-nav) {
 }
 
 /*
- * L'application reste dans les dimensions de l'appareil : pas de zoom (double-tap compris), pas de défilement horizontal,
+ * L'application reste dans les dimensions de l'appareil : pas de zoom au double-tap (le pincement reste possible), pas de défilement horizontal,
  * et les champs en 16 px pour que iPhone ne zoome pas à la saisie.
  */
 html,

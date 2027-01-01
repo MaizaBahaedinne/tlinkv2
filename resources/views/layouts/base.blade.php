@@ -3,7 +3,7 @@
 <head>
     @include('partials.google-tag')
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     @include('partials.favicons', ['defaultIconSet' => 'link'])
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="manifest" href="{{ route('manifest', [], false) }}">
@@ -30,11 +30,6 @@
         {{-- Liens vers l'application installée : sans effet sur ordinateur. --}}
         @vite(['resources/js/app-links.js'])
     @endif
-    <script>
-        // Pas de zoom : ni pincement, ni double-tap (iPhone ignore user-scalable=no, d'où ces garde-fous).
-        ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) { document.addEventListener(name, function (event) { event.preventDefault(); }); });
-        document.addEventListener('touchmove', function (event) { if (event.touches.length > 1) { event.preventDefault(); } }, { passive: false });
-    </script>
 </head>
 <body class="app-full">
     <script>

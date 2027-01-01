@@ -92,10 +92,11 @@ class MemberProfilePageTest extends TestCase
         Profile::query()->create(['user_id' => $member->id, 'privacy_settings' => ['professional_experiences' => [['company' => 'Agence', 'role' => 'Stagiaire']]]]);
         $this->publish($member, 'Bonjour');
 
-        $this->get(route('member.show', $member))->assertOk()
+        $html = $this->get(route('member.show', $member))->assertOk()
             ->assertSee('id="onglet-publications" role="tab" aria-controls="publications" aria-selected="true"', false)
-            ->assertSee('id="onglet-experience" role="tab" aria-controls="experience" aria-selected="false" tabindex="-1"', false)
-            ->assertDontSee('id="onglet-parcours"', false);
+            ->assertDontSee('id="onglet-parcours"', false)->getContent();
+
+        $this->assertMatchesRegularExpression('/id="onglet-experience" role="tab" aria-controls="experience" aria-selected="false"\s+tabindex="-1"/', $html);
     }
 
     public function test_the_owner_gets_the_three_tabs_with_the_journey_open(): void
@@ -104,7 +105,7 @@ class MemberProfilePageTest extends TestCase
             ->assertSeeInOrder(['role="tablist"', 'href="#parcours"', 'aria-selected="true"', 'href="#publications"', 'href="#experience"'], false)->getContent();
 
         $this->assertSame(3, substr_count($html, 'role="tabpanel"'));
-        $this->assertSame(2, preg_match_all('/role="tabpanel"[^>]*\shidden>/', $html));
+        $this->assertSame(2, preg_match_all('/role="tabpanel"[^>]*\shidden\s*>/', $html));
     }
 
     public function test_a_position_keeps_its_own_date_next_to_the_membership_created_with_it(): void

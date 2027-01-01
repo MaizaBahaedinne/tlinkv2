@@ -514,6 +514,8 @@ Route::middleware(['auth', 'admin.can:entity.manage,membership.manage,approval.r
             Route::post('feuille-de-route', [Admin\RoadmapController::class, 'update'])->name('roadmap.update');
             Route::get('mandats', [Admin\MandateController::class, 'index'])->name('mandates.index');
             Route::get('lancement', [Admin\LaunchController::class, 'edit'])->name('launch.edit');
+            Route::get('ouverture-modules', [Admin\ModuleOpeningController::class, 'index'])->name('openings.index');
+            Route::put('ouverture-modules/{module}', [Admin\ModuleOpeningController::class, 'update'])->name('openings.update');
             Route::get('modules', [Admin\AppModuleController::class, 'index'])->name('modules.index');
             Route::post('modules', [Admin\AppModuleController::class, 'store'])->name('modules.store');
             Route::post('modules/completer', [Admin\AppModuleController::class, 'sync'])->name('modules.sync');

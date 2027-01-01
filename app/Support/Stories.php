@@ -26,7 +26,7 @@ final class Stories
 
     public static function enabled(): bool
     {
-        return ModuleCatalog::isActive(self::MODULE);
+        return MemberModules::isOpen('stories');
     }
 
     public static function acceptedMimes(): array

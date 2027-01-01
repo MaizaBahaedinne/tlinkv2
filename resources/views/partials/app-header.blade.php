@@ -11,34 +11,34 @@
     $messengerLink = (bool) ($messengerEnabled ?? false);
     $unreadMessages = (int) ($unreadMessages ?? 0);
 
+    $agendaOpen = \App\Support\MemberModules::isOpen('agenda');
+    $cardOpen = \App\Support\MemberModules::isOpen('card');
+
     // Menu des applications de l'écosystème T.Link : chaque entrée s'ouvre dans une nouvelle page (autre application installée sur mobile).
     $appUrl = fn (string $key, string $routeName) => \App\Support\Domains::url($key, route($routeName, [], false));
     $appsMenu = array_values(array_filter([
         $messengerLink ? ['key' => 'messenger', 'label' => 'Messenger', 'href' => $appUrl('messenger', 'messenger.index'), 'logo' => 'messenger', 'host' => 'messenger', 'badge' => $unreadMessages] : null,
-        ['key' => 'academy', 'label' => 'Academy', 'href' => $appUrl('academy', 'academy.index'), 'logo' => 'academy', 'host' => 'academy'],
-        ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Boutique', 'href' => $appUrl('store', 'store.index'), 'logo' => 'store', 'host' => 'store'] : null,
+        \App\Support\MemberModules::isOpen('academy') ? ['key' => 'academy', 'label' => 'Academy', 'href' => $appUrl('academy', 'academy.index'), 'logo' => 'academy', 'host' => 'academy'] : null,
+        ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Boutique', 'href' => $appUrl('store', 'store.index'), 'logo' => 'store', 'host' => 'store', 'badge' => (int) ($storeCartCount ?? 0), 'badgeLabel' => 'article(s) dans le panier'] : null,
         \App\Support\Webmail\WebmailAccess::available($me) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => $appUrl('webmail', 'webmail.index'), 'logo' => 'webmail', 'host' => 'webmail', 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me)] : null,
-        ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('agenda.index', [], false), 'logo' => 'agenda', 'host' => 'app'],
+        $agendaOpen ? ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('agenda.index', [], false), 'logo' => 'agenda', 'host' => 'app'] : null,
         ($canAdmin ?? false) ? ['key' => 'admin', 'label' => 'Administration', 'href' => route('admin.dashboard'), 'icon' => 'fa-solid fa-list-check', 'tone' => 'bg-slate-100 text-slate-700', 'host' => 'app'] : null,
     ]));
-    $appsBadge = (int) collect($appsMenu)->sum(fn (array $app): int => (int) ($app['badge'] ?? 0));
+    $appsBadge = (int) collect($appsMenu)->where('key', '!=', 'store')->sum(fn (array $app): int => (int) ($app['badge'] ?? 0));
 
     $allNav = array_values(array_filter([
         ['key' => 'home', 'label' => 'Accueil', 'href' => route('home'), 'icon' => 'fa-solid fa-house', 'active' => request()->routeIs('home')],
         ($challengesEnabled ?? false) ? ['key' => 'challenges', 'label' => 'Activités', 'href' => route('challenges.index'), 'icon' => 'fa-solid fa-trophy', 'active' => request()->routeIs('challenges.*', 'activities.*')] : null,
         ($hasOffice ?? false) ? ['key' => 'office', 'label' => \App\Support\AppMenu::officeLabel($me), 'href' => route('office.index'), 'icon' => 'fa-solid fa-briefcase', 'active' => request()->routeIs('office.*')] : null,
-        ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('agenda.index'), 'icon' => 'fa-solid fa-calendar-days', 'active' => request()->routeIs('agenda.*'), 'badge' => (int) ($myTasksUnseen ?? 0), 'badgeLabel' => 'tâche(s) non vue(s)', 'badgeAttr' => 'data-tasks-badge', 'badgeTone' => 'bg-amber-400 text-slate-900'],
+        $agendaOpen ? ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('agenda.index'), 'icon' => 'fa-solid fa-calendar-days', 'active' => request()->routeIs('agenda.*'), 'badge' => (int) ($myTasksUnseen ?? 0), 'badgeLabel' => 'tâche(s) non vue(s)', 'badgeAttr' => 'data-tasks-badge', 'badgeTone' => 'bg-amber-400 text-slate-900'] : null,
         ($mentoringEnabled ?? false) ? ['key' => 'mentoring', 'label' => 'Mentorat', 'href' => route('mentoring.index'), 'icon' => 'fa-solid fa-life-ring', 'active' => request()->routeIs('mentoring.*')] : null,
         ['key' => 'clubs', 'label' => 'Clubs', 'href' => route('club.index'), 'icon' => 'fa-solid fa-people-roof', 'active' => request()->routeIs('club.*')],
-        \App\Support\Domains::reachableFrom($section, 'academy') ? ['key' => 'academy', 'label' => 'Academy', 'href' => route('academy.index'), 'icon' => 'fa-solid fa-graduation-cap', 'active' => request()->routeIs('academy.*')] : null,
-        (($storeEnabled ?? false) && \App\Support\Domains::reachableFrom($section, 'store')) ? ['key' => 'store', 'label' => 'Boutique', 'href' => route('store.index'), 'icon' => 'fa-solid fa-bag-shopping', 'active' => request()->routeIs('store.*'), 'badge' => (int) ($storeCartCount ?? 0), 'badgeLabel' => 'article(s) dans le panier', 'badgeTone' => 'bg-slate-700 text-white'] : null,
-        (\App\Support\Domains::reachableFrom($section, 'webmail') && \App\Support\Webmail\WebmailAccess::available($me)) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => \App\Support\Domains::url('webmail', route('webmail.index', [], false)), 'icon' => 'fa-regular fa-envelope', 'active' => request()->routeIs('webmail.*'), 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me), 'badgeLabel' => 'message(s) non lu(s)'] : null,
-        ($canAdmin ?? false) ? ['key' => 'admin', 'label' => 'Administration', 'href' => route('admin.dashboard'), 'icon' => 'fa-solid fa-list-check', 'active' => false] : null,
+        $cardOpen ? ['key' => 'card', 'label' => 'Ma carte de membre', 'href' => route('card.show'), 'icon' => 'fa-regular fa-id-card', 'active' => request()->routeIs('card.*')] : null,
         ($canSimulate ?? false) ? ['key' => 'simulator', 'label' => 'Simulateur de rôles', 'href' => route('admin.simulator.index'), 'icon' => 'fa-solid fa-user-secret', 'active' => false] : null,
     ]));
 
     // Pastilles : rouge pour les messages et notifications, ambre pour les tâches, gris pour le panier.
-    // Barre principale : Accueil, Activités, Mon bureau, Agenda et Mentorat ; le reste (Clubs, Academy, Boutique, administration…) va dans « Plus ».
+    // Barre principale : Accueil, Activités, Mon bureau, Agenda et Mentorat ; Clubs et la carte vont dans « Plus ». Academy, Boutique, Webmail et Administration sont dans le menu des applications.
     $essentialKeys = ['home', 'challenges', 'office', 'agenda', 'mentoring'];
     $navItems = array_values(array_filter($allNav, fn (array $item): bool => in_array($item['key'], $essentialKeys, true)));
     $moreItems = array_values(array_filter($allNav, fn (array $item): bool => ! in_array($item['key'], $essentialKeys, true)));
@@ -57,7 +57,7 @@
 @else
 <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 lg:backdrop-blur">
     <div class="app-container flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-        <a href="{{ route('home') }}" class="flex shrink-0 items-center lg:flex-1 lg:basis-0" aria-label="T.Link, accueil">
+        <a href="{{ route('home') }}" class="flex shrink-0 items-center lg:mr-2" aria-label="T.Link, accueil">
             <img src="{{ asset('tlink-logo.webp') }}" alt="T.Link" width="447" height="169" class="h-9 w-auto">
         </a>
 
@@ -84,7 +84,7 @@
                         @endif
                         <span class="max-w-full truncate px-1 text-[11px] font-medium leading-none">Plus</span>
                     </summary>
-                    <div class="absolute bottom-full right-2 z-40 mb-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-soft lg:bottom-auto lg:right-1/2 lg:mb-0 lg:mt-2 lg:translate-x-1/2">
+                    <div class="absolute bottom-full right-2 z-40 mb-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-soft lg:bottom-auto lg:top-full lg:right-1/2 lg:mb-0 lg:mt-2 lg:translate-x-1/2">
                         @foreach($moreItems as $item)
                             <a href="{{ $item['href'] }}" @if($item['active']) aria-current="page" @endif
                                class="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ ($item['mobileOnly'] ?? false) ? 'lg:hidden' : '' }} {{ $item['active'] ? 'bg-rose-50 text-tlink-blue' : 'text-slate-700 hover:bg-slate-50' }}">
@@ -102,13 +102,13 @@
 
         <div class="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1.5 lg:basis-0">
             <form id="nav-search" action="{{ route('search.index') }}" method="get" role="search" data-suggest-url="{{ route('search.suggest') }}"
-                  class="relative min-w-0 max-w-40 flex-1 transition-[max-width] duration-200 focus-within:max-w-60">
+                  class="relative min-w-0 max-w-64 flex-1 transition-[max-width] duration-200 focus-within:max-w-80">
                 <label for="nav-search-input" class="sr-only">Rechercher sur T.Link</label>
                 <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true"></i>
                 <input id="nav-search-input" type="search" name="q" value="{{ request()->routeIs('search.index') ? request('q') : '' }}" maxlength="80" autocomplete="off"
                        placeholder="Rechercher…"
                        role="combobox" aria-expanded="false" aria-controls="nav-search-results" aria-autocomplete="list"
-                       class="w-full rounded-xl border border-transparent bg-slate-100 py-1.5 pl-8 pr-2 text-sm outline-none transition focus:border-tlink-blue focus:bg-white">
+                       class="w-full rounded-xl border border-transparent bg-slate-100 h-11 pl-8 pr-2 lg:h-10 text-sm outline-none transition focus:border-tlink-blue focus:bg-white">
                 <div id="nav-search-results" role="listbox" hidden class="absolute right-0 top-full z-40 mt-2 max-h-[70vh] w-80 max-w-[90vw] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-soft"></div>
             </form>
 
@@ -135,7 +135,7 @@
                                     @if($app['key'] === 'messenger')
                                         <span id="nav-messages-badge" data-count="{{ $unreadMessages }}" @if($unreadMessages < 1) hidden @endif class="absolute -right-1.5 -top-1.5 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-white">{{ $unreadMessages > 99 ? '99+' : $unreadMessages }}</span>
                                     @elseif($badge > 0)
-                                        <span data-app-badge class="absolute -right-1.5 -top-1.5 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-white" aria-label="{{ $badge }} non lu(s)">{{ $badge > 99 ? '99+' : $badge }}</span>
+                                        <span data-app-badge class="absolute -right-1.5 -top-1.5 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-white" aria-label="{{ $badge }} {{ $app['badgeLabel'] ?? 'non lu(s)' }}">{{ $badge > 99 ? '99+' : $badge }}</span>
                                     @endif
                                 </span>
                                 <span class="w-full truncate text-xs font-medium text-slate-700">{{ $app['label'] }}</span>
@@ -168,9 +168,11 @@
                             <p class="truncate text-xs text-slate-500">{{ $me->email }}</p>
                         @endunless
                     </div>
-                    <a href="{{ route('profile.show') }}" class="mt-1 block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-regular fa-id-card mr-2 w-4 text-center text-slate-500"></i>Mon profil</a>
-                    <a href="{{ route('memberships.index') }}" class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-solid fa-people-group mr-2 w-4 text-center text-slate-500"></i>Mes adhésions</a>
-                    <a href="{{ route('card.show') }}" class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-solid fa-qrcode mr-2 w-4 text-center text-slate-500"></i>Ma carte de membre</a>
+                    <a href="{{ route('profile.show') }}" @if(request()->routeIs('profile.show')) aria-current="page" @endif class="mt-1 block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-regular fa-id-card mr-2 w-4 text-center text-slate-500"></i>Mon profil</a>
+                    <a href="{{ route('memberships.index') }}" @if(request()->routeIs('memberships.*')) aria-current="page" @endif class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-solid fa-people-group mr-2 w-4 text-center text-slate-500"></i>Mes adhésions</a>
+                    @if($cardOpen)
+                    <a href="{{ route('card.show') }}" @if(request()->routeIs('card.*')) aria-current="page" @endif class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-solid fa-qrcode mr-2 w-4 text-center text-slate-500"></i>Ma carte de membre</a>
+                    @endif
                     @if($canSponsor ?? false)
                         <a href="{{ route('sponsorship.index') }}" @if(request()->routeIs('sponsorship.*')) aria-current="page" @endif class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><i class="fa-solid fa-user-plus mr-2 w-4 text-center text-slate-500"></i>Parrainage</a>
                     @endif

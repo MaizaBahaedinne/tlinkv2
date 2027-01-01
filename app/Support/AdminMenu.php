@@ -31,6 +31,7 @@ class AdminMenu
         'admin.mandates.*' => 'organization.mandates',
         'admin.launch.*' => 'website.launch',
         'admin.mail.*' => 'website.mail',
+        'admin.openings.*' => 'governance.modules',
         'admin.modules.*' => 'governance.modules',
         'admin.audit.*' => 'governance.audit',
         'admin.releases.*' => 'governance.releases',
@@ -131,6 +132,7 @@ class AdminMenu
                     ['label' => 'Feuille de route', 'route' => 'admin.roadmap.index', 'icon' => 'map', 'match' => 'admin.roadmap.*', 'perms' => ['entity.manage']],
                     ['label' => 'Mandats', 'route' => 'admin.mandates.index', 'icon' => 'calendar', 'match' => 'admin.mandates.*', 'perms' => ['entity.manage']],
                     ['label' => 'Lancement du site', 'route' => 'admin.launch.edit', 'icon' => 'rocket', 'match' => 'admin.launch.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Ouverture des modules', 'route' => 'admin.openings.index', 'icon' => 'layers', 'match' => 'admin.openings.*', 'perms' => ['entity.manage']],
                     ['label' => 'Messagerie (e-mails)', 'route' => 'admin.mail.edit', 'icon' => 'file-text', 'match' => 'admin.mail.*', 'perms' => ['entity.manage']],
                     ['label' => 'Journal d\'audit', 'route' => 'admin.audit.index', 'icon' => 'activity', 'match' => 'admin.audit.*', 'perms' => ['entity.manage']],
                 ],
@@ -384,7 +386,7 @@ class AdminMenu
             'marketing_requests' => Schema::hasTable('marketing_access_requests')
                 ? MarketingAccessRequest::query()->where('status', 'pending')->count()
                 : 0,
-            'mentoring' => Mentoring::enabled() ? MentoringTicket::query()->where('status', 'new')->count() : 0,
+            'mentoring' => Mentoring::manageable() ? MentoringTicket::query()->where('status', 'new')->count() : 0,
             'store_orders' => StoreSettings::tablesReady() ? StoreOrder::query()->where('status', 'pending')->count() : 0,
             'store_returns' => StoreSettings::tablesReady() ? StoreReturn::query()->where('status', 'requested')->count() : 0,
             default => 0,

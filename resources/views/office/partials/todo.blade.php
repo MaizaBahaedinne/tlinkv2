@@ -7,8 +7,10 @@
     <div class="flex flex-wrap items-center justify-between gap-x-5">
         <h2 id="todo-title" class="font-display text-lg font-semibold text-slate-900"><i class="fa-solid fa-list-check mr-2 text-slate-400" aria-hidden="true"></i>À traiter</h2>
         <p class="flex gap-5">
+            @if(\App\Support\MemberModules::isOpen('agenda'))
             <a href="{{ \App\Support\Challenges\MyTasks::url() }}" class="{{ $link }}">{{ $todo['task_count'] > $todo['tasks']->count() ? 'Voir les '.$todo['task_count'].' tâches' : 'Mes tâches' }}</a>
             <a href="{{ route('agenda.index') }}" class="{{ $link }}">Agenda</a>
+            @endif
         </p>
     </div>
 
