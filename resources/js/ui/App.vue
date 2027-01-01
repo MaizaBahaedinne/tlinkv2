@@ -72,7 +72,7 @@ type RootData = {
 const data = (window.__TLINK__ ?? {
   auth: { isAuthenticated: false },
   feed: [],
-  composer: { can_publish_public: false, allowed_visibilities: ['authenticated', 'entity', 'department', 'club', 'restricted'] },
+  composer: { can_publish_public: false, allowed_visibilities: ['authenticated', 'entity', 'department', 'club'] },
   partners: [],
   links: {},
   myBadges: [],
@@ -181,9 +181,46 @@ function share(post: FeedPost) {
   void act(post, () => call('POST', `/posts/${post.id}/share`, { channel: 'internal' }));
 }
 
-function markViewed(post: FeedPost) {
-  void act(post, () => call('POST', `/posts/${post.id}/view`));
+const reactingTo = ref<number | null>(null);
+
+function chooseReaction(post: FeedPost, type: string) {
+  reactingTo.value = null;
+  react(post, type);
 }
+
+function focusComment(post: FeedPost) {
+  document.getElementById(`comment-${post.id}`)?.focus();
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count > 1 ? 's' : ''}`;
+}
+
+// Une publication compte comme vue quand elle est restée à l'écran un instant (une fois par membre, côté serveur).
+const VIEW_DELAY = 1500;
+const viewTimers = new Map<Element, number>();
+const viewObserver = 'IntersectionObserver' in window && data.auth.isAuthenticated
+  ? new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        window.clearTimeout(viewTimers.get(entry.target));
+        if (entry.isIntersecting) viewTimers.set(entry.target, window.setTimeout(() => markViewed(entry.target as HTMLElement), VIEW_DELAY));
+      }
+    }, { threshold: 0.3 })
+  : null;
+
+function markViewed(element: HTMLElement) {
+  viewObserver?.unobserve(element);
+  const post = posts.value.find((item) => item.id === Number(element.dataset.post));
+  const key = `tlink.viewed.${element.dataset.post}`;
+  if (!post || post.can_manage || sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, '1');
+  call('POST', `/posts/${post.id}/view`).catch(() => sessionStorage.removeItem(key));
+}
+
+const vTrackView = {
+  mounted: (element: HTMLElement) => viewObserver?.observe(element),
+  unmounted: (element: HTMLElement) => viewObserver?.unobserve(element),
+};
 
 // Formulaires de gestion d'une publication (modifier, commentaires, supprimer) : envoyés sans recharger.
 function managePost(post: FeedPost, event: Event, confirmation?: string) {
@@ -275,17 +312,17 @@ const initials = computed(() => {
 });
 
 const reactionLabels: Record<string, string> = {
-  like: 'Like',
-  support: 'Support',
-  insightful: 'Insight',
+  like: 'J’aime',
+  support: 'Soutien',
+  insightful: 'Inspirant',
   celebrate: 'Bravo',
 };
 
 const allVisibilityChoices = [
   { value: 'public', icon: 'fa-earth-africa', title: 'Public' },
-  { value: 'authenticated', icon: 'fa-user-group', title: 'Communaute' },
-  { value: 'entity', icon: 'fa-building', title: 'Entite' },
-  { value: 'department', icon: 'fa-diagram-project', title: 'Departement' },
+  { value: 'authenticated', icon: 'fa-user-group', title: 'Communauté' },
+  { value: 'entity', icon: 'fa-building', title: 'Entité' },
+  { value: 'department', icon: 'fa-diagram-project', title: 'Département' },
   { value: 'club', icon: 'fa-people-group', title: 'Club' },
   { value: 'restricted', icon: 'fa-lock', title: 'Restreint' },
 ];
@@ -298,8 +335,8 @@ const visibilityChoices = computed(() => {
 const sentimentChoices = [
   { value: 'neutral', icon: 'fa-face-meh', title: 'Neutre' },
   { value: 'positive', icon: 'fa-face-smile', title: 'Positif' },
-  { value: 'negative', icon: 'fa-face-frown', title: 'Negatif' },
-  { value: 'inspired', icon: 'fa-lightbulb', title: 'Inspire' },
+  { value: 'negative', icon: 'fa-face-frown', title: 'Négatif' },
+  { value: 'inspired', icon: 'fa-lightbulb', title: 'Inspiré' },
   { value: 'grateful', icon: 'fa-hands-praying', title: 'Reconnaissant' },
 ];
 
@@ -345,6 +382,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  viewObserver?.disconnect();
   document.removeEventListener('click', closeMenuOutside);
   document.removeEventListener('keydown', closeMenuOnEscape);
   document.removeEventListener('visibilitychange', onVisible);
@@ -597,7 +635,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
         </button>
 
         <template v-for="(post, postIndex) in latestPosts" :key="post.id">
-        <article class="card p-4">
+        <article v-track-view class="card p-4" :data-post="post.id">
           <div class="mb-3 flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
               <img
@@ -633,7 +671,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                 <i class="fa-regular" :class="iconForSentiment(post.sentiment)"></i>
               </span>
               <details v-if="post.can_manage" class="relative">
-                <summary class="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full border border-slate-300 text-xs text-slate-600 hover:bg-slate-50" title="Gerer le post">
+                <summary class="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full border border-slate-300 text-xs text-slate-600 hover:bg-slate-50" title="Gérer la publication" aria-label="Gérer la publication">
                   <i class="fa-solid fa-ellipsis"></i>
                 </summary>
                 <div class="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-soft">
@@ -656,7 +694,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                     <input type="hidden" name="_token" :value="data.csrf" />
                     <input type="hidden" name="_method" value="PATCH" />
                     <button type="submit" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs hover:bg-slate-50">
-                      {{ post.comments_enabled ? 'Desactiver les commentaires' : 'Activer les commentaires' }}
+                      {{ post.comments_enabled ? 'Désactiver les commentaires' : 'Activer les commentaires' }}
                     </button>
                   </form>
 
@@ -698,41 +736,49 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
             </span>
           </div>
 
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-            <div v-if="data.auth.isAuthenticated" class="flex flex-wrap gap-2">
+          <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+            <span>{{ plural(post.counts.reactions, 'réaction') }}</span>
+            <span>{{ plural(post.counts.comments, 'commentaire') }}</span>
+            <span>{{ plural(post.counts.shares, 'partage') }}</span>
+            <span>{{ plural(post.counts.views, 'vue') }}</span>
+          </p>
+
+          <div v-if="data.auth.isAuthenticated" class="mt-2 border-t border-slate-100 pt-2">
+            <div v-if="reactingTo === post.id" :id="`reactions-${post.id}`" class="mb-2 grid grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-soft" role="group" aria-label="Choisir une réaction">
               <button
                 v-for="(label, reactionType) in reactionLabels"
                 :key="reactionType"
                 type="button"
-                class="rounded-lg border px-2 py-1 text-xs transition"
-                :class="post.my_reaction === reactionType ? 'border-tlink-blue bg-tlink-blue text-white' : 'border-slate-300 hover:bg-slate-50'"
-                :title="label"
-                :aria-label="label"
+                class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition"
+                :class="post.my_reaction === reactionType ? 'bg-tlink-blue text-white' : 'text-slate-700 hover:bg-slate-100'"
                 :aria-pressed="post.my_reaction === reactionType"
-                @click="react(post, reactionType)"
+                @click="chooseReaction(post, reactionType)"
               >
-                <i v-if="reactionType === 'like'" :class="post.my_reaction === reactionType ? 'fa-solid' : 'fa-regular'" class="fa-thumbs-up"></i>
-                <i v-else-if="reactionType === 'support'" :class="post.my_reaction === reactionType ? 'fa-solid' : 'fa-regular'" class="fa-handshake"></i>
-                <i v-else-if="reactionType === 'insightful'" :class="post.my_reaction === reactionType ? 'fa-solid' : 'fa-regular'" class="fa-lightbulb"></i>
-                <i v-else :class="post.my_reaction === reactionType ? 'fa-solid' : 'fa-regular'" class="fa-star"></i>
-              </button>
-              <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50" title="Partager" aria-label="Partager" @click="share(post)">
-                <i class="fa-solid fa-share-nodes"></i>
-              </button>
-              <button type="button" class="rounded-lg border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50" title="Marquer vue" aria-label="Marquer vue" @click="markViewed(post)">
-                <i class="fa-regular fa-eye"></i>
+                <i class="text-lg" :class="[post.my_reaction === reactionType ? 'fa-solid' : 'fa-regular', iconForReaction(reactionType)]" aria-hidden="true"></i>{{ label }}
               </button>
             </div>
-            <div class="flex flex-wrap gap-2 text-xs text-slate-600">
-              <span class="rounded-full bg-slate-100 px-2 py-1"><i class="fa-regular fa-thumbs-up mr-1"></i>{{ post.counts.reactions }}</span>
-              <span class="rounded-full bg-slate-100 px-2 py-1"><i class="fa-regular fa-comment mr-1"></i>{{ post.counts.comments }}</span>
-              <span class="rounded-full bg-slate-100 px-2 py-1"><i class="fa-solid fa-share-nodes mr-1"></i>{{ post.counts.shares }}</span>
-              <span class="rounded-full bg-slate-100 px-2 py-1"><i class="fa-regular fa-eye mr-1"></i>{{ post.counts.views }}</span>
+            <div class="flex gap-1">
+              <button
+                type="button"
+                class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition hover:bg-slate-100"
+                :class="post.my_reaction ? 'text-tlink-blue' : 'text-slate-600'"
+                :aria-expanded="reactingTo === post.id"
+                :aria-controls="`reactions-${post.id}`"
+                @click="reactingTo = reactingTo === post.id ? null : post.id"
+              >
+                <i :class="[post.my_reaction ? 'fa-solid' : 'fa-regular', iconForReaction(post.my_reaction ?? 'like')]" aria-hidden="true"></i>{{ post.my_reaction ? reactionLabels[post.my_reaction] ?? 'Réagir' : 'Réagir' }}
+              </button>
+              <button v-if="post.comments_enabled" type="button" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 transition hover:bg-slate-100" @click="focusComment(post)">
+                <i class="fa-regular fa-comment" aria-hidden="true"></i>Commenter
+              </button>
+              <button type="button" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-600 transition hover:bg-slate-100" @click="share(post)">
+                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>Partager
+              </button>
             </div>
           </div>
 
           <div v-if="!post.comments_enabled" class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Commentaires desactives pour ce post.
+            Les commentaires sont désactivés pour cette publication.
           </div>
 
           <div v-if="post.comments_preview.length" class="mt-3 space-y-3">
@@ -758,7 +804,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                       <template v-else>{{ comment.author }}</template>
                       <i v-if="comment.author_verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
                     </strong>
-                    <span class="text-[11px] text-slate-400">{{ formatCommentAt(comment.created_at) }}</span>
+                    <span class="text-xs text-slate-500">{{ formatCommentAt(comment.created_at) }}</span>
                   </div>
                   <p class="mt-0.5 whitespace-pre-line text-xs text-slate-700">{{ comment.content }}</p>
 
@@ -785,7 +831,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                               <template v-else>{{ reply.author }}</template>
                               <i v-if="reply.author_verified" class="fa-solid fa-circle-check ml-1 text-[0.9em] text-sky-500" title="Profil vérifié" role="img" aria-label="Profil vérifié"></i>
                             </strong>
-                            <span class="text-[11px] text-slate-400">{{ formatCommentAt(reply.created_at) }}</span>
+                            <span class="text-xs text-slate-500">{{ formatCommentAt(reply.created_at) }}</span>
                           </div>
                           <p class="mt-0.5 whitespace-pre-line text-xs text-slate-700">{{ reply.content }}</p>
                         </div>
@@ -794,7 +840,7 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                   </div>
 
                   <details v-if="data.auth.isAuthenticated && post.comments_enabled" class="mt-2">
-                    <summary class="cursor-pointer select-none text-[11px] text-tlink-blue">Repondre</summary>
+                    <summary class="inline-flex min-h-9 cursor-pointer select-none items-center text-xs font-semibold text-tlink-blue">Répondre</summary>
                     <form :action="`/posts/${post.id}/comment`" method="post" class="mt-2 flex gap-2" @submit.prevent="sendComment(post, `r-${comment.id}`, comment.id)">
                       <input
                         v-model="drafts[`r-${comment.id}`]"
@@ -802,11 +848,12 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                         name="content"
                         maxlength="1000"
                         required
-                        placeholder="Votre reponse..."
-                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                        placeholder="Votre réponse…"
+                        :aria-label="`Répondre à ${comment.author}`"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
                       />
-                      <button type="submit" class="rounded-xl bg-tlink-blue px-3 py-2 text-xs font-semibold text-white hover:bg-tlink-blue-700" title="Envoyer la reponse">
-                        <i class="fa-solid fa-paper-plane"></i>
+                      <button type="submit" class="rounded-xl bg-tlink-blue px-3 py-2 text-xs font-semibold text-white hover:bg-tlink-blue-700" title="Envoyer la réponse" aria-label="Envoyer la réponse">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                       </button>
                     </form>
                   </details>
@@ -817,16 +864,18 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
 
           <form v-if="data.auth.isAuthenticated && post.comments_enabled" :action="`/posts/${post.id}/comment`" method="post" class="mt-3 flex gap-2" @submit.prevent="sendComment(post, `c-${post.id}`)">
             <input
+              :id="`comment-${post.id}`"
               v-model="drafts[`c-${post.id}`]"
               type="text"
               name="content"
               maxlength="1000"
               required
-              placeholder="Commenter..."
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              placeholder="Écrire un commentaire…"
+              aria-label="Écrire un commentaire"
+              class="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
             />
-            <button type="submit" class="rounded-xl bg-tlink-blue px-3 py-2 text-xs font-semibold text-white hover:bg-tlink-blue-700" title="Commenter">
-              <i class="fa-solid fa-paper-plane"></i>
+            <button type="submit" class="min-h-11 min-w-11 rounded-xl bg-tlink-blue px-3 py-2 text-xs font-semibold text-white hover:bg-tlink-blue-700" title="Envoyer le commentaire" aria-label="Envoyer le commentaire">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
             </button>
           </form>
         </article>

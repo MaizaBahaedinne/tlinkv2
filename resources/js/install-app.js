@@ -25,7 +25,7 @@
 
     var key = 'tlink.install.dismissed';
     var dismissedAt = 0;
-    try { dismissedAt = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) { /* stockage indisponible */ }
+    try { dismissedAt = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch { /* stockage indisponible */ }
     if (Date.now() - dismissedAt < 30 * 24 * 3600 * 1000) { return; }
 
     var deferred = null;
@@ -65,7 +65,7 @@
 
     dialog.querySelector('[data-install-close]').addEventListener('click', function () { dialog.close(); });
     dialog.querySelector('[data-install-later]').addEventListener('click', function () {
-        try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* stockage indisponible */ }
+        try { localStorage.setItem(key, String(Date.now())); } catch { /* stockage indisponible */ }
         button.hidden = true;
         dialog.close();
     });

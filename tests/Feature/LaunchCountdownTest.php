@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\EventRegistrationImport;
+use App\Models\FoundationEvent;
+use App\Models\OrgNode;
+use App\Models\PositionInvitation;
 use App\Models\User;
 use App\Support\LaunchGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -154,8 +158,8 @@ class LaunchCountdownTest extends TestCase
     public function test_position_join_links_stay_open_while_closed(): void
     {
         $this->closeUntil();
-        $position = \App\Models\OrgNode::query()->create([
-            'parent_id' => \App\Models\OrgNode::query()->where('system_key', 'university-office')->value('id'),
+        $position = OrgNode::query()->create([
+            'parent_id' => OrgNode::query()->where('system_key', 'university-office')->value('id'),
             'relation_type' => 'hierarchy',
             'kind' => 'position',
             'capacity' => 'single',
@@ -176,19 +180,19 @@ class LaunchCountdownTest extends TestCase
     public function test_event_sheet_completion_page_stays_open_while_closed(): void
     {
         $this->closeUntil();
-        $event = \App\Models\FoundationEvent::query()->create(['title' => 'Forum', 'starts_at' => now()->addDays(10), 'status' => 'published']);
-        \App\Models\EventRegistrationImport::query()->create(['event_id' => $event->id, 'first_name' => 'Farah', 'last_name' => 'Dhmaied', 'phone' => '58 048 528', 'phone_key' => '58048528']);
+        $event = FoundationEvent::query()->create(['title' => 'Forum', 'starts_at' => now()->addDays(10), 'status' => 'published']);
+        $entry = EventRegistrationImport::query()->create(['event_id' => $event->id, 'first_name' => 'Farah', 'last_name' => 'Dhmaied', 'phone' => '58 048 528', 'phone_key' => '58048528']);
 
-        $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Retrouver ma fiche');
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528'])->assertRedirect("/inscription-evenement/{$event->id}");
+        $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Ouvre ton lien personnel');
+        $this->get($entry->personalUrl())->assertRedirect("/inscription-evenement/{$event->id}");
         $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Envoyer ma fiche');
     }
 
     public function test_position_invitation_links_stay_open_while_closed(): void
     {
         $this->closeUntil();
-        $position = \App\Models\OrgNode::query()->create([
-            'parent_id' => \App\Models\OrgNode::query()->where('system_key', 'university-office')->value('id'),
+        $position = OrgNode::query()->create([
+            'parent_id' => OrgNode::query()->where('system_key', 'university-office')->value('id'),
             'relation_type' => 'hierarchy',
             'kind' => 'position',
             'capacity' => 'single',
@@ -198,9 +202,9 @@ class LaunchCountdownTest extends TestCase
             'sort_order' => 0,
         ]);
         $token = str_repeat('i', 40);
-        \App\Models\PositionInvitation::query()->create([
+        PositionInvitation::query()->create([
             'node_id' => $position->id, 'first_name' => 'Amel', 'last_name' => 'Ben Salah', 'email' => 'amel@example.com',
-            'token_hash' => \App\Models\PositionInvitation::hashToken($token), 'expires_at' => now()->addDays(14),
+            'token_hash' => PositionInvitation::hashToken($token), 'expires_at' => now()->addDays(14),
         ]);
 
         $this->get('/invitation/'.$token)->assertOk()->assertSee('Responsable communication')->assertSee('amel@example.com', false);

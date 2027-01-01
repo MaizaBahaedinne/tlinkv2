@@ -1,6 +1,7 @@
-{{-- Inscrits importés (nom, prénom, téléphone) : chacun complète sa fiche depuis la page publique avec son numéro. --}}
+{{-- Inscrits importés (nom, prénom, téléphone) : chacun complète sa fiche avec son lien personnel. --}}
 @php
-    $completionUrl = route('event.complete', $event);
+    $pendingEntries = $imports->reject(fn ($entry) => $entry->isCompleted());
+    $personalLinks = $pendingEntries->map(fn ($entry) => $entry->fullName()."\t".$entry->phone."\t".$entry->personalUrl())->implode("\n");
     $doneCount = $imports->where('status', 'completed')->count();
 @endphp
 
@@ -10,7 +11,7 @@
             <h2>Fiches à compléter</h2>
             <div class="sub">
                 @if($imports->isEmpty())
-                    Importez la liste des inscrits que vous connaissez (nom, prénom, téléphone) : chacun complète ensuite sa fiche avec son numéro.
+                    Importez la liste des inscrits que vous connaissez (nom, prénom, téléphone) : envoyez ensuite à chacun son lien personnel pour compléter sa fiche.
                 @else
                     {{ $doneCount }} fiche(s) complétée(s) sur {{ $imports->count() }}.
                 @endif
@@ -28,14 +29,13 @@
         </div>
     @endif
 
-    <div class="card-body" style="padding-top:0">
-        <label for="completion-link" class="hint">Lien à envoyer aux participants (ils y saisissent leur numéro de téléphone)</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-            <input id="completion-link" type="text" readonly value="{{ $completionUrl }}" style="flex:1;min-width:240px" onfocus="this.select()">
-            <button type="button" class="btn btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('completion-link').value).then(() => { this.textContent = 'Lien copié' })">Copier le lien</button>
-            <a href="{{ $completionUrl }}" class="btn btn-ghost" target="_blank" rel="noopener noreferrer"><x-admin.icon name="external" :size="16" /> Ouvrir</a>
+    @if($pendingEntries->isNotEmpty())
+        <div class="card-body" style="padding-top:0">
+            <label for="personal-links" class="hint">Un lien personnel par inscrit : envoyez à chacun le sien (bouton WhatsApp), ou copiez toute la liste (nom, téléphone, lien) dans un tableur.</label>
+            <textarea id="personal-links" rows="3" readonly style="width:100%;margin-top:6px;font-family:monospace;white-space:pre;overflow:auto" onfocus="this.select()">{{ $personalLinks }}</textarea>
+            <button type="button" class="btn btn-secondary" style="margin-top:8px" onclick="navigator.clipboard.writeText(document.getElementById('personal-links').value).then(() => { this.textContent = 'Liste copiée' })">Copier tous les liens</button>
         </div>
-    </div>
+    @endif
 
     @if($imports->isNotEmpty())
         <div class="table-wrap">
@@ -71,11 +71,15 @@
                             </td>
                             <td>
                                 @unless($entry->isCompleted())
+                                    <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
+                                    <a href="{{ $entry->whatsappUrl($event->title) }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                                    <button type="button" class="btn btn-secondary btn-sm" data-link="{{ $entry->personalUrl() }}" onclick="navigator.clipboard.writeText(this.dataset.link).then(() => { this.textContent = 'Lien copié' })">Copier le lien</button>
                                     <form method="post" action="{{ route('admin.events.imports.destroy', [$event, $entry]) }}" data-confirm="Retirer {{ $entry->fullName() }} de la liste ?" data-confirm-title="Retirer cette fiche ?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-ghost btn-icon btn-sm" aria-label="Retirer de la liste"><x-admin.icon name="trash" :size="14" /></button>
                                     </form>
+                                    </div>
                                 @endunless
                             </td>
                         </tr>

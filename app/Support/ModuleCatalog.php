@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AppModule;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Catalogue par défaut des modules et sous-modules de T.Link.
@@ -190,19 +191,36 @@ final class ModuleCatalog
      */
     public static function isActive(string $key): bool
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('app_modules')) {
-            return true;
+        return self::states()[$key] ?? true;
+    }
+
+    /**
+     * État de tous les modules, lu une seule fois par requête HTTP (une page en vérifie une quinzaine).
+     * Les commandes et les files d'attente, qui durent plus longtemps qu'une requête, le relisent à chaque fois.
+     *
+     * @return array<string, bool>
+     */
+    private static function states(): array
+    {
+        $attributes = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request()->attributes;
+
+        if ($attributes?->has(self::class)) {
+            return $attributes->get(self::class);
         }
 
-        $module = AppModule::query()->where('key', $key)->first(['id', 'parent_id', 'is_active']);
+        $states = [];
 
-        if ($module === null) {
-            return true;
+        if (Schema::hasTable('app_modules')) {
+            $modules = AppModule::query()->get(['id', 'parent_id', 'key', 'is_active'])->keyBy('id');
+
+            foreach ($modules as $module) {
+                $states[$module->key] = $module->is_active && ($modules->get($module->parent_id)?->is_active ?? true);
+            }
         }
 
-        $parent = $module->parent_id !== null ? AppModule::query()->find($module->parent_id, ['id', 'is_active']) : null;
+        $attributes?->set(self::class, $states);
 
-        return $module->is_active && ($parent === null || $parent->is_active);
+        return $states;
     }
 
     /**

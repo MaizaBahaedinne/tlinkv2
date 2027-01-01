@@ -49,6 +49,7 @@ use App\Support\ClubPage;
 use App\Support\Domains;
 use App\Support\OrgChart\ClubTemplates;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 
 // Site vitrine de la Fondation : racine du site (/ puis /fr, /ar, /en).
@@ -84,10 +85,12 @@ Route::post('/rejoindre/{token}', [PositionJoinController::class, 'store'])->whe
 Route::get('/invitation/{token}', [PositionJoinController::class, 'showInvitation'])->where('token', '[A-Za-z0-9]{40}')->name('position.invitation');
 Route::post('/invitation/{token}', [PositionJoinController::class, 'storeInvitation'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,10')->name('position.invitation.store');
 
-// Inscrits importés d'un événement : ils retrouvent leur fiche avec leur numéro de téléphone et la complètent (public, limité en débit).
+// Inscrits importés d'un événement : chacun ouvre sa fiche avec son lien personnel signé et la complète (public, limité en débit).
 Route::prefix('inscription-evenement/{event}')->whereNumber('event')->group(function (): void {
     Route::get('/', [EventCompletionController::class, 'show'])->name('event.complete');
-    Route::post('/telephone', [EventCompletionController::class, 'lookup'])->middleware('throttle:8,1')->name('event.complete.lookup');
+    // Les paramètres de suivi ajoutés par les messageries et les réseaux ne doivent pas invalider le lien.
+    Route::get('/fiche/{entry}', [EventCompletionController::class, 'open'])->whereNumber('entry')
+        ->middleware([ValidateSignature::relative(['fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign']), 'throttle:30,1'])->name('event.complete.open');
     Route::post('/changer', [EventCompletionController::class, 'forget'])->name('event.complete.forget');
     Route::get('/postes', [EventCompletionController::class, 'positions'])->middleware('throttle:60,1')->name('event.complete.positions');
     Route::post('/', [EventCompletionController::class, 'store'])->middleware('throttle:10,10')->name('event.complete.store');

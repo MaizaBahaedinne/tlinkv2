@@ -1,7 +1,7 @@
 @extends('layouts.base', ['title' => 'T.Link | Accueil'])
 
 @section('content')
-    @php($composer = $composerCapabilities ?? ['can_publish_public' => false, 'allowed_visibilities' => ['authenticated', 'entity', 'department', 'club', 'restricted']])
+    @php($composer = $composerCapabilities ?? ['can_publish_public' => false, 'allowed_visibilities' => ['authenticated', 'entity', 'department', 'club']])
     @auth
         @include('partials.app-header')
     @endauth

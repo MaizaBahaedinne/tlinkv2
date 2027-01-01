@@ -20,6 +20,12 @@
     var testButton = box ? box.querySelector('[data-web-push-test]') : null;
     var testUrl = meta.dataset.test;
 
+    // Sur le fil, la fenêtre « Prépare ton application » (app-setup.js) demande l'autorisation : elle utilise cet accès à l'abonnement.
+    function publish(push) {
+        window.tlinkPush = push;
+        document.dispatchEvent(new CustomEvent('tlink:push-ready'));
+    }
+
     function render(state, message) {
         if (!box) { return; }
         var texts = {
@@ -51,33 +57,7 @@
 
         render('unsupported', help);
 
-        var shownAt = parseInt(localStorage.getItem('tlink.webpush.help') || '0', 10);
-
-        if (!box && meta.dataset.required === '1' && Date.now() - shownAt > 24 * 3600 * 1000) {
-            var overlay = document.createElement('div');
-            overlay.setAttribute('data-web-push-popup', '');
-            overlay.setAttribute('role', 'dialog');
-            overlay.setAttribute('aria-modal', 'true');
-            overlay.style.cssText = 'position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.7)';
-            var card = document.createElement('div');
-            card.style.cssText = 'width:100%;max-width:400px;background:#fff;border-radius:16px;padding:20px;font:14px/1.5 system-ui,sans-serif;color:#334155';
-            var title = document.createElement('p');
-            title.style.cssText = 'margin:0 0 6px;font-size:17px;font-weight:700;color:#0f172a';
-            title.textContent = 'Activer les notifications';
-            var text = document.createElement('p');
-            text.style.cssText = 'margin:0 0 16px';
-            text.textContent = help;
-            var close = document.createElement('button');
-            close.type = 'button';
-            close.textContent = 'J\'ai compris';
-            close.style.cssText = 'border:0;background:#d00031;color:#fff;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer;float:right';
-            close.addEventListener('click', function () { localStorage.setItem('tlink.webpush.help', String(Date.now())); overlay.remove(); });
-            card.appendChild(title);
-            card.appendChild(text);
-            card.appendChild(close);
-            overlay.appendChild(card);
-            document.body.appendChild(overlay);
-        }
+        publish(null);
 
         return;
     }
@@ -120,14 +100,13 @@
     }
 
     navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (registration) {
-        // Sur le feed, l'activation est obligatoire : popup bloquante tant que ce navigateur n'est pas abonné (le navigateur n'accepte
-        // de demander l'autorisation qu'après un clic). Ailleurs, simple invitation, refus mémorisé 14 jours.
+        // Sur le fil, l'activation est obligatoire et passe par app-setup.js. Ailleurs, simple invitation, refus mémorisé 14 jours.
         function invite(registration) {
             var required = meta.dataset.required === '1';
             var dismissedAt = parseInt(localStorage.getItem('tlink.webpush.dismissed') || '0', 10);
 
             if (box || document.querySelector('[data-web-push-popup]')) { return; }
-            if (!required && (Notification.permission !== 'default' || Date.now() - dismissedAt < 14 * 24 * 3600 * 1000)) { return; }
+            if (required || Notification.permission !== 'default' || Date.now() - dismissedAt < 14 * 24 * 3600 * 1000) { return; }
 
             registration.pushManager.getSubscription().then(function (subscription) {
                 if (subscription) { return; }
@@ -135,18 +114,15 @@
                 var overlay = document.createElement('div');
                 overlay.setAttribute('data-web-push-popup', '');
                 overlay.setAttribute('role', 'dialog');
-                overlay.setAttribute('aria-modal', 'true');
                 overlay.setAttribute('aria-label', 'Notifications');
-                overlay.style.cssText = required
-                    ? 'position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.7)'
-                    : 'position:fixed;right:16px;bottom:16px;z-index:60;max-width:340px';
+                overlay.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:60;max-width:340px';
 
                 var card = document.createElement('div');
                 card.style.cssText = 'width:100%;max-width:400px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.25);font:14px/1.5 system-ui,sans-serif;color:#334155';
                 card.innerHTML = '<p style="margin:0 0 6px;font-size:17px;font-weight:700;color:#0f172a">Activer les notifications</p>'
-                    + '<p data-text style="margin:0 0 16px">Pour utiliser T.Link, autorise les notifications : tu seras prévenu(e) des nouveaux messages et des alertes, même lorsque le site est fermé.</p>'
+                    + '<p data-text style="margin:0 0 16px">Autorise les notifications : tu seras prévenu(e) des nouveaux messages et des alertes, même lorsque le site est fermé.</p>'
                     + '<div style="display:flex;gap:8px;justify-content:flex-end">'
-                    + (required ? '' : '<button type="button" data-later style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer">Plus tard</button>')
+                    + '<button type="button" data-later style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer">Plus tard</button>'
                     + '<button type="button" data-accept style="border:0;background:#d00031;color:#fff;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer">Activer les notifications</button></div>';
                 overlay.appendChild(card);
                 document.body.appendChild(overlay);
@@ -198,7 +174,13 @@
                 sessionStorage.setItem('tlink.webpush.synced', '1');
                 return send(subscription);
             }
-        }).catch(function () { /* sans conséquence */ }).then(refresh).then(function () { invite(registration); });
+        }).catch(function () { /* sans conséquence */ }).then(refresh).then(function () {
+            publish({
+                isOn: function () { return registration.pushManager.getSubscription().then(function (subscription) { return !!subscription && Notification.permission === 'granted'; }); },
+                enable: function () { return subscribe(registration).then(welcome); },
+            });
+            invite(registration);
+        });
 
         if (testButton) {
             testButton.addEventListener('click', function () {

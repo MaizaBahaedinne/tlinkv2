@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\GrantsAccess;
@@ -29,6 +28,15 @@ class PostAuthorizationTest extends TestCase
             'content' => 'Post public non autorise',
             'visibility' => 'public',
         ]);
+    }
+
+    public function test_the_restricted_visibility_is_no_longer_offered(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/posts', ['content' => 'Pour moi seul', 'visibility' => 'restricted'])
+            ->assertSessionHasErrors('visibility');
+
+        $this->assertDatabaseCount('posts', 0);
     }
 
     public function test_member_without_permission_can_publish_non_public_post_from_web(): void
@@ -115,7 +123,7 @@ class PostAuthorizationTest extends TestCase
         $this->actingAs($user)
             ->get('/feed')
             ->assertOk()
-            ->assertSee('"allowed_visibilities":["authenticated","entity","department","club","restricted"]', false)
+            ->assertSee('"allowed_visibilities":["authenticated","entity","department","club"]', false)
             ->assertDontSee('"can_publish_public":true', false);
     }
 
@@ -128,6 +136,6 @@ class PostAuthorizationTest extends TestCase
             ->get('/feed')
             ->assertOk()
             ->assertSee('"can_publish_public":true', false)
-            ->assertSee('"allowed_visibilities":["public","authenticated","entity","department","club","restricted"]', false);
+            ->assertSee('"allowed_visibilities":["public","authenticated","entity","department","club"]', false);
     }
 }

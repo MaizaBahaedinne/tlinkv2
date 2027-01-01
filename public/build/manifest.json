@@ -116,7 +116,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BNtGUQU0.css",
+    "file": "assets/app-6FKPavXn.css",
     "name": "app",
     "names": [
       "app.css"
@@ -125,7 +125,7 @@
     "isEntry": true
   },
   "resources/css/site.css": {
-    "file": "assets/site-DzTYTczH.css",
+    "file": "assets/site-CzE5yFS9.css",
     "name": "site",
     "names": [
       "site.css"
@@ -137,6 +137,12 @@
     "file": "assets/app-links-CwsPcrkO.js",
     "name": "app-links",
     "src": "resources/js/app-links.js",
+    "isEntry": true
+  },
+  "resources/js/app-setup.js": {
+    "file": "assets/app-setup-CcdbDepa.js",
+    "name": "app-setup",
+    "src": "resources/js/app-setup.js",
     "isEntry": true
   },
   "resources/js/checkpoint.js": {
@@ -162,13 +168,13 @@
     "isEntry": true
   },
   "resources/js/main.ts": {
-    "file": "assets/main-cQhPshy2.js",
+    "file": "assets/main-BGo6ofPJ.js",
     "name": "main",
     "src": "resources/js/main.ts",
     "isEntry": true,
     "css": [
       "assets/admin-icons-zXd8mtO7.css",
-      "assets/app-BNtGUQU0.css"
+      "assets/app-6FKPavXn.css"
     ],
     "assets": [
       "assets/fa-brands-400-Bs6tcqqs.woff2",
@@ -277,7 +283,7 @@
     ]
   },
   "resources/js/web-push.js": {
-    "file": "assets/web-push-BOU2JP_w.js",
+    "file": "assets/web-push-N5wvHJTL.js",
     "name": "web-push",
     "src": "resources/js/web-push.js",
     "isEntry": true

@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\EventPayment;
 use App\Models\EventRegistrationCompanion;
 use App\Models\EventRegistrationImport;
+use App\Models\EventRelease;
 use App\Models\EventTransportBooking;
 use App\Models\FoundationEvent;
 use App\Models\Mandate;
+use App\Models\OrgNode;
 use App\Models\Profile;
 use App\Models\User;
 use App\Support\AuditLogger;
@@ -21,6 +23,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -31,7 +34,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Page publique où un inscrit importé (nom, prénom, téléphone) retrouve sa fiche avec son numéro
+ * Page publique où un inscrit importé (nom, prénom, téléphone) ouvre sa fiche avec son lien personnel
  * et la complète : photo, identité, rôle et parcours dans la Fondation, compte, preuve de paiement.
  */
 class EventCompletionController extends Controller
@@ -76,22 +79,14 @@ class EventCompletionController extends Controller
         ]);
     }
 
-    /** Retrouve la fiche par le numéro de téléphone (8 derniers chiffres) et l'ouvre pour cette session. */
-    public function lookup(Request $request, FoundationEvent $event): RedirectResponse
+    /** Ouvre la fiche depuis le lien personnel signé, pour cette session. */
+    public function open(Request $request, FoundationEvent $event, EventRegistrationImport $entry): RedirectResponse
     {
         $this->assertAvailable($event);
-
-        $data = $request->validate(['phone' => ['required', 'string', 'max:30']], ['phone.required' => 'Saisissez votre numéro de téléphone.']);
-        $key = EventRegistrationImport::phoneKey($data['phone']);
-
-        $entry = $key === null ? null : EventRegistrationImport::query()->where('event_id', $event->id)->where('phone_key', $key)->first();
-
-        if ($entry === null) {
-            throw ValidationException::withMessages(['phone' => 'Aucune inscription trouvée avec ce numéro. Vérifiez-le ou contactez l’organisation.']);
-        }
+        abort_unless($entry->event_id === $event->id, 404);
 
         if ($entry->isCompleted()) {
-            throw ValidationException::withMessages(['phone' => 'Cette fiche est déjà complétée. Connectez-vous avec votre compte pour suivre votre inscription.']);
+            return redirect()->route('event.complete', $event)->with('error', 'Cette fiche est déjà complétée. Connecte-toi avec ton compte pour suivre ton inscription.');
         }
 
         $request->session()->put(self::SESSION_KEY.'.'.$event->id, $entry->id);
@@ -99,7 +94,7 @@ class EventCompletionController extends Controller
         return redirect()->route('event.complete', $event);
     }
 
-    /** Quitte la fiche ouverte (mauvais numéro). */
+    /** Quitte la fiche ouverte (lien d'une autre personne). */
     public function forget(Request $request, FoundationEvent $event): RedirectResponse
     {
         $request->session()->forget(self::SESSION_KEY.'.'.$event->id);
@@ -125,7 +120,7 @@ class EventCompletionController extends Controller
         $entry = $this->sessionEntry($request, $event);
 
         if ($entry === null) {
-            return redirect()->route('event.complete', $event)->with('error', 'Votre session a expiré : saisissez de nouveau votre numéro de téléphone.');
+            return redirect()->route('event.complete', $event)->with('error', 'Ta session a expiré : rouvre ton lien personnel.');
         }
 
         $account = $request->user();
@@ -330,7 +325,7 @@ class EventCompletionController extends Controller
     /**
      * Régions de départ et bus proposés par l'événement (null s'il n'organise pas de transport).
      *
-     * @return array{regions: \Illuminate\Support\Collection, stops: \Illuminate\Support\Collection}|null
+     * @return array{regions: Collection, stops: Collection}|null
      */
     private function transportData(FoundationEvent $event): ?array
     {
@@ -368,7 +363,7 @@ class EventCompletionController extends Controller
     }
 
     /** Release prévue pour la fiche, à défaut la première release active de l'événement. */
-    private function releaseFor(FoundationEvent $event, EventRegistrationImport $entry): ?\App\Models\EventRelease
+    private function releaseFor(FoundationEvent $event, EventRegistrationImport $entry): ?EventRelease
     {
         return $entry->release ?? $event->releases()->where('is_active', true)->first();
     }
@@ -418,7 +413,7 @@ class EventCompletionController extends Controller
     }
 
     /** @throws ValidationException */
-    private function resolvePosition(?string $scope, ?int $clubId, mixed $positionId, string $field): ?\App\Models\OrgNode
+    private function resolvePosition(?string $scope, ?int $clubId, mixed $positionId, string $field): ?OrgNode
     {
         if ($scope === null || $positionId === null || $positionId === '') {
             return null;

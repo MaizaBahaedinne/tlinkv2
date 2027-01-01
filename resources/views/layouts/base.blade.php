@@ -78,6 +78,9 @@
                 <meta name="web-push" content="{{ route('devices.web.store', [], false) }}" data-key="{{ $webPushKey }}" data-logout="{{ route('logout', [], false) }}" data-test="{{ route('devices.web.test', [], false) }}" data-required="{{ request()->routeIs('home') ? '1' : '0' }}">
                 @vite(['resources/js/web-push.js'])
             @endif
+            @if (request()->routeIs('home'))
+                @include('partials.app-setup')
+            @endif
         @endif
     @endauth
 

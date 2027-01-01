@@ -1,7 +1,7 @@
 @extends('auth.layout', [
     'title' => 'Compléter mon inscription : '.$event->title.' | T.Link',
     'heroTitle' => 'Complète ton inscription : '.$event->title.'.',
-    'heroText' => 'Retrouve ta fiche avec ton numéro de téléphone, vérifie tes informations et ajoute ta photo et ta preuve de paiement.',
+    'heroText' => 'Ouvre ta fiche avec ton lien personnel, vérifie tes informations et ajoute ta photo et ta preuve de paiement.',
     'formWidth' => 'max-w-2xl',
 ])
 
@@ -35,17 +35,10 @@
             @endunless
         @endauth
     @elseif ($entry === null)
-        <p class="mt-4 text-sm text-slate-600">Tu es déjà inscrit(e) à cet événement. Saisis le numéro de téléphone avec lequel tu t’es inscrit(e) pour retrouver ta fiche et la compléter.</p>
-
-        <form class="mt-6 space-y-4" method="post" action="{{ route('event.complete.lookup', $event) }}">
-            @csrf
-            <div>
-                <label class="{{ $label }}" for="phone">Numéro de téléphone *</label>
-                <input id="phone" name="phone" type="tel" inputmode="tel" value="{{ old('phone') }}" required maxlength="30" autocomplete="tel" autofocus placeholder="Ex. 20 123 456" class="{{ $input }}">
-                @error('phone') <p class="{{ $err }}">{{ $message }}</p> @enderror
-            </div>
-            <button type="submit" class="w-full rounded-xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-tlink-blue/25 transition hover:bg-tlink-blue-700">Retrouver ma fiche</button>
-        </form>
+        <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 text-slate-700">
+            <p class="text-base font-semibold text-slate-900">Ouvre ton lien personnel</p>
+            <p class="mt-1 text-sm">Pour protéger tes informations, ta fiche s’ouvre seulement avec le lien que l’équipe t’a envoyé. Tu ne le trouves pas ? Demande-le à l’équipe de l’événement.</p>
+        </div>
     @else
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
             <span>Bonjour <strong>{{ $entry->fullName() }}</strong> · {{ $entry->phone }}@if ($release) · release « {{ $release->name }} »@endif</span>

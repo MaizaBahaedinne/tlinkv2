@@ -17,7 +17,8 @@ use Illuminate\Validation\Rule;
 
 class FeedController extends Controller
 {
-    private const VISIBILITIES = ['public', 'authenticated', 'entity', 'department', 'club', 'restricted'];
+    /** Visibilités proposées ; les anciennes publications « restricted » restent lisibles par leur auteur seul. */
+    private const VISIBILITIES = ['public', 'authenticated', 'entity', 'department', 'club'];
 
     public function index(Request $request): JsonResponse
     {

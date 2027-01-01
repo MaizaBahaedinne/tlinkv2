@@ -2,14 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\EventBus;
+use App\Models\EventBusStop;
 use App\Models\EventPayment;
 use App\Models\EventRegistration;
+use App\Models\EventRegistrationCompanion;
 use App\Models\EventRegistrationImport;
+use App\Models\EventTransportPoint;
 use App\Models\FoundationEvent;
 use App\Models\Mandate;
 use App\Models\MandateParticipation;
 use App\Models\User;
 use App\Support\Events\RegistrationImportParser;
+use App\Support\OrgScopes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -58,9 +63,9 @@ class EventRegistrationImportTest extends TestCase
             "Melki \tYassmine \t21431495",
             "FIRAS\tTOUNSI\t+216 24 746 254",
             "Ben Dhieb\tMariem\t29 711 915",
-            "Mejri nour 58 868 925",
+            'Mejri nour 58 868 925',
             "doublon\tfarah\t58048528",
-            "sans numéro",
+            'sans numéro',
             '',
         ]));
 
@@ -90,7 +95,7 @@ class EventRegistrationImportTest extends TestCase
         $this->post("/admin/evenements/{$event->id}/inscrits-importes", ['list' => "Dhmaied\tFarah\t58048528\nSfaxi\tSarra\t21723497"]);
         $this->assertSame(3, $event->registrationImports()->count());
 
-        $this->get("/admin/evenements/{$event->id}")->assertOk()->assertSee('Fiches à compléter')->assertSee('Dhmaied')->assertSee('À compléter')->assertSee(route('event.complete', $event));
+        $this->get("/admin/evenements/{$event->id}")->assertOk()->assertSee('Fiches à compléter')->assertSee('Dhmaied')->assertSee('À compléter')->assertSee($event->registrationImports()->firstOrFail()->personalUrl())->assertSee('https://wa.me/21658048528', false);
 
         $this->post("/admin/evenements/{$event->id}/inscrits-importes", ['list' => 'rien d’utile'])->assertSessionHasErrors('list');
 
@@ -99,18 +104,40 @@ class EventRegistrationImportTest extends TestCase
         $this->assertDatabaseMissing('event_registration_imports', ['id' => $entry->id]);
     }
 
-    public function test_a_participant_finds_their_sheet_with_their_phone_number_in_any_format(): void
+    public function test_a_participant_opens_their_sheet_with_their_personal_link(): void
     {
         $event = $this->event();
-        $this->entry($event);
+        $entry = $this->entry($event);
 
-        $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Retrouver ma fiche');
+        $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Ouvre ton lien personnel')->assertDontSee('Envoyer ma fiche')->assertDontSee('Dhmaied');
 
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '99 999 999'])->assertSessionHasErrors('phone');
-        $this->get("/inscription-evenement/{$event->id}")->assertDontSee('Envoyer ma fiche');
-
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '+216 58-048-528'])->assertRedirect("/inscription-evenement/{$event->id}");
+        $this->get($entry->personalUrl().'&fbclid=abc')->assertRedirect("/inscription-evenement/{$event->id}");
         $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Envoyer ma fiche')->assertSee('Dhmaied')->assertSee('Première release')->assertSee('proof_camera', false);
+    }
+
+    public function test_a_sheet_does_not_open_with_a_phone_number_or_a_forged_link(): void
+    {
+        $event = $this->event();
+        $entry = $this->entry($event);
+        $other = $this->entry($event, ['phone' => '22 535 000', 'phone_key' => '22535000']);
+
+        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528'])->assertNotFound();
+        $this->get("/inscription-evenement/{$event->id}/fiche/{$entry->id}")->assertForbidden();
+        $this->get(str_replace("/fiche/{$entry->id}?", "/fiche/{$other->id}?", $entry->personalUrl()))->assertForbidden();
+        $this->get("/inscription-evenement/{$event->id}")->assertDontSee('Envoyer ma fiche');
+    }
+
+    public function test_the_whatsapp_link_targets_the_registrant_with_their_personal_link(): void
+    {
+        $event = $this->event();
+
+        foreach (['58 048 528' => '21658048528', '+216 58 048 528' => '21658048528', '0033 6 12 34 56 78' => '33612345678'] as $phone => $expected) {
+            $entry = new EventRegistrationImport(['event_id' => $event->id, 'first_name' => 'Farah', 'phone' => $phone]);
+            $entry->id = 7;
+
+            $this->assertStringStartsWith("https://wa.me/{$expected}?text=", $entry->whatsappUrl($event->title));
+            $this->assertStringContainsString(rawurlencode($entry->personalUrl()), $entry->whatsappUrl($event->title));
+        }
     }
 
     public function test_a_draft_event_has_no_public_page(): void
@@ -129,7 +156,7 @@ class EventRegistrationImportTest extends TestCase
         $entry = $this->entry($event);
         $mandate = Mandate::query()->create(['label' => '2022-2023', 'start_year' => 2022, 'end_year' => 2023, 'bureau_name' => 'Bureau test', 'status' => Mandate::STATUS_CLOSED]);
 
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $this->get($entry->personalUrl());
 
         $this->post("/inscription-evenement/{$event->id}", $this->formData([
             'scope' => 'university', 'joined_mandate_id' => $mandate->id, 'joined_scope' => 'high-school', 'has_companion' => 'no',
@@ -160,14 +187,14 @@ class EventRegistrationImportTest extends TestCase
         $this->assertTrue($entry->isCompleted());
         $this->assertSame($user->id, $entry->user_id);
         $this->assertSame($registration->id, $entry->registration_id);
-        $this->assertSame(\App\Support\OrgScopes::label('university'), $entry->declared['scope'] ?? null);
+        $this->assertSame(OrgScopes::label('university'), $entry->declared['scope'] ?? null);
         $this->assertSame('2022-2023', $entry->declared['joined']['mandate'] ?? null);
 
         $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('ta fiche est complétée');
 
-        // Une fiche complétée ne se rouvre plus avec le numéro.
+        // Une fiche complétée ne se rouvre plus.
         $this->post('/logout');
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528'])->assertSessionHasErrors('phone');
+        $this->get($entry->personalUrl())->assertRedirect("/inscription-evenement/{$event->id}")->assertSessionHas('error');
     }
 
     public function test_the_payment_proof_is_required_unless_the_participant_postpones_it(): void
@@ -175,8 +202,8 @@ class EventRegistrationImportTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $event = $this->event();
-        $this->entry($event);
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $entry = $this->entry($event);
+        $this->get($entry->personalUrl());
 
         $withoutProof = $this->formData();
         unset($withoutProof['proof_camera']);
@@ -198,14 +225,14 @@ class EventRegistrationImportTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $event = $this->event();
-        $this->entry($event);
+        $entry = $this->entry($event);
         $tunis = $event->transportRegions()->create(['name' => 'Tunis']);
         $sfax = $event->transportRegions()->create(['name' => 'Sfax']);
-        $point = \App\Models\EventTransportPoint::query()->create(['event_id' => $event->id, 'region_id' => $tunis->id, 'name' => 'Place Barcelone', 'city' => 'Tunis']);
-        $bus = \App\Models\EventBus::query()->create(['event_id' => $event->id, 'name' => 'Bus 1', 'capacity' => 1]);
-        \App\Models\EventBusStop::query()->create(['bus_id' => $bus->id, 'point_id' => $point->id, 'departs_at' => now()->addDays(10)->setTime(6, 0)]);
+        $point = EventTransportPoint::query()->create(['event_id' => $event->id, 'region_id' => $tunis->id, 'name' => 'Place Barcelone', 'city' => 'Tunis']);
+        $bus = EventBus::query()->create(['event_id' => $event->id, 'name' => 'Bus 1', 'capacity' => 1]);
+        EventBusStop::query()->create(['bus_id' => $bus->id, 'point_id' => $point->id, 'departs_at' => now()->addDays(10)->setTime(6, 0)]);
 
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $this->get($entry->personalUrl());
         $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Région de départ')->assertSee('Sfax')->assertSee('Place Barcelone')->assertDontSee('Bus 1');
 
         $this->post("/inscription-evenement/{$event->id}", $this->formData())->assertSessionHasErrors(['region_id', 'mode']);
@@ -243,9 +270,9 @@ class EventRegistrationImportTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $event = $this->event();
-        $this->entry($event);
+        $entry = $this->entry($event);
         $mandate = Mandate::query()->create(['label' => '2022-2023', 'start_year' => 2022, 'end_year' => 2023, 'bureau_name' => 'Bureau test', 'status' => Mandate::STATUS_CLOSED]);
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $this->get($entry->personalUrl());
 
         $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertDontSee('value="foundation"', false)->assertSee('value="university"', false);
 
@@ -262,8 +289,8 @@ class EventRegistrationImportTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $event = $this->event();
-        $this->entry($event);
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $entry = $this->entry($event);
+        $this->get($entry->personalUrl());
         $this->get("/inscription-evenement/{$event->id}")->assertOk()->assertSee('Lien familial');
 
         // High School : la question est obligatoire.
@@ -289,11 +316,11 @@ class EventRegistrationImportTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $event = $this->event();
-        $this->entry($event);
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $entry = $this->entry($event);
+        $this->get($entry->personalUrl());
 
         $this->post("/inscription-evenement/{$event->id}", $this->formData(['scope' => 'university', 'companions' => [['first_name' => 'X', 'last_name' => 'Y', 'relationship' => 'mother']]]))->assertSessionHasNoErrors();
-        $this->assertSame(0, \App\Models\EventRegistrationCompanion::query()->count());
+        $this->assertSame(0, EventRegistrationCompanion::query()->count());
     }
 
     public function test_a_personal_vehicle_only_needs_the_departure_region(): void
@@ -301,9 +328,9 @@ class EventRegistrationImportTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $event = $this->event();
-        $this->entry($event);
+        $entry = $this->entry($event);
         $sfax = $event->transportRegions()->create(['name' => 'Sfax']);
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $this->get($entry->personalUrl());
 
         $this->post("/inscription-evenement/{$event->id}", $this->formData(['region_id' => $sfax->id, 'mode' => 'own']))->assertSessionHasNoErrors();
 
@@ -320,7 +347,7 @@ class EventRegistrationImportTest extends TestCase
         $event = $this->event();
         $entry = $this->entry($event);
         User::factory()->create(['email' => 'farah@example.com']);
-        $this->post("/inscription-evenement/{$event->id}/telephone", ['phone' => '58048528']);
+        $this->get($entry->personalUrl());
 
         $this->post("/inscription-evenement/{$event->id}", $this->formData())->assertSessionHasErrors('email');
         $this->assertFalse($entry->fresh()->isCompleted());

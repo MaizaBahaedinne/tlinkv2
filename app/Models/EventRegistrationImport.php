@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\URL;
 
 /** Inscrit importé (nom, prénom, téléphone) qui doit encore compléter sa fiche. */
 class EventRegistrationImport extends Model
@@ -51,6 +52,23 @@ class EventRegistrationImport extends Model
     public function registration(): BelongsTo
     {
         return $this->belongsTo(EventRegistration::class, 'registration_id');
+    }
+
+    /** Lien personnel signé : la seule façon d'ouvrir la fiche (connaître le numéro de téléphone ne suffit pas). */
+    public function personalUrl(): string
+    {
+        return url(URL::signedRoute('event.complete.open', ['event' => $this->event_id, 'entry' => $this->id], absolute: false));
+    }
+
+    /** Conversation WhatsApp avec l'inscrit, message et lien personnel prêts ; un numéro sans indicatif est tunisien (+216). */
+    public function whatsappUrl(string $eventTitle): string
+    {
+        $digits = preg_replace('/\D+/', '', $this->phone) ?? '';
+        $digits = str_starts_with($digits, '00') ? substr($digits, 2) : $digits;
+        $digits = strlen($digits) === 8 ? '216'.$digits : $digits;
+        $message = "Bonjour {$this->first_name}, voici ton lien personnel pour compléter ton inscription à « {$eventTitle} ». Ne le partage pas : {$this->personalUrl()}";
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
     }
 
     public function isCompleted(): bool

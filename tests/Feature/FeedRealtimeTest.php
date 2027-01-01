@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,6 +73,32 @@ class FeedRealtimeTest extends TestCase
         $this->actingAs($author)->getJson('/feed/posts')->assertOk()
             ->assertJsonCount(5, 'posts.0.comments_preview')
             ->assertJsonPath('posts.0.comments_preview.4.content', 'Commentaire 7');
+    }
+
+    public function test_each_post_keeps_its_own_latest_comments_and_replies(): void
+    {
+        $author = User::factory()->create();
+
+        foreach (['A', 'B'] as $name) {
+            $post = $this->makePost($author, $name);
+            $thread = null;
+
+            foreach (range(1, 6) as $number) {
+                $thread = Comment::query()->create(['post_id' => $post->id, 'user_id' => $author->id, 'content' => "{$name}{$number}"]);
+            }
+
+            foreach (range(1, 4) as $number) {
+                Comment::query()->create(['post_id' => $post->id, 'user_id' => $author->id, 'parent_id' => $thread->id, 'content' => "{$name}6-{$number}"]);
+            }
+        }
+
+        $posts = collect($this->actingAs($author)->getJson('/feed/posts')->assertOk()->json('posts'))->keyBy('content');
+
+        foreach (['A', 'B'] as $name) {
+            $this->assertSame(["{$name}2", "{$name}3", "{$name}4", "{$name}5", "{$name}6"], array_column($posts[$name]['comments_preview'], 'content'));
+            $this->assertSame(["{$name}6-2", "{$name}6-3", "{$name}6-4"], array_column($posts[$name]['comments_preview'][4]['replies'], 'content'));
+            $this->assertSame(10, $posts[$name]['counts']['comments']);
+        }
     }
 
     public function test_comments_on_a_closed_post_are_refused_in_json(): void

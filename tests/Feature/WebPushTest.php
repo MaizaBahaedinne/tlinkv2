@@ -9,7 +9,9 @@ use App\Models\WebPushSubscription;
 use App\Support\Messenger\Messenger;
 use App\Support\Push\WebPush;
 use GuzzleHttp\Psr7\Request as PsrRequest;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Minishlink\WebPush\MessageSentReport;
 use Minishlink\WebPush\WebPush as WebPushClient;
@@ -42,7 +44,7 @@ class WebPushTest extends TestCase
             {
                 foreach ($this->queued as $item) {
                     $expired = in_array($item['endpoint'], $this->expired, true);
-                    $report = new MessageSentReport(new PsrRequest('POST', $item['endpoint']), $expired ? new \GuzzleHttp\Psr7\Response(410) : new \GuzzleHttp\Psr7\Response(201), ! $expired, $expired ? 'Gone' : 'OK');
+                    $report = new MessageSentReport(new PsrRequest('POST', $item['endpoint']), $expired ? new Response(410) : new Response(201), ! $expired, $expired ? 'Gone' : 'OK');
 
                     yield $report;
                 }
@@ -84,7 +86,7 @@ class WebPushTest extends TestCase
         $this->assertStringNotContainsString('BEGIN', $data['private']);
         $this->assertNotEmpty(Crypt::decryptString($data['private']));
 
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         $this->assertSame($public, WebPush::publicKey());
         $this->assertSame(1, Setting::query()->where('group', WebPush::GROUP)->where('key', WebPush::KEY)->count());
     }
@@ -194,8 +196,9 @@ class WebPushTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('home'))->assertOk()->assertSee('name="web-push"', false)->assertSee('data-required="1"', false);
-        $this->get(route('notifications.index'))->assertOk()->assertSee('data-required="0"', false);
+        $this->actingAs($user)->get(route('home'))->assertOk()->assertSee('name="web-push"', false)->assertSee('data-required="1"', false)
+            ->assertSee('data-app-setup', false)->assertSee('Installer T.Link')->assertSee('Tout autoriser');
+        $this->get(route('notifications.index'))->assertOk()->assertSee('data-required="0"', false)->assertDontSee('data-app-setup', false);
     }
 
     public function test_a_test_notification_is_sent_to_the_members_browsers(): void

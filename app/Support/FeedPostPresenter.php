@@ -6,6 +6,7 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\PostAttachment;
 use App\Models\PostReaction;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,17 +16,27 @@ use Illuminate\Support\Facades\Storage;
  */
 final class FeedPostPresenter
 {
+    private const COMMENTS_SHOWN = 5;
+
+    private const REPLIES_SHOWN = 3;
+
+    private const COMMENT_AUTHOR = ['author:id,name', 'author.profile:id,user_id,photo_path,identity_verified_at'];
+
     /** Relations et compteurs nécessaires à {@see self::collection()}. */
-    public static function load(): \Illuminate\Database\Eloquent\Builder
+    public static function load(): Builder
     {
         return Post::query()
             ->with([
                 'author:id,name',
                 'author.profile:id,user_id,headline,photo_path,identity_verified_at',
                 'attachments:id,post_id,disk,path,mime_type',
-                'comments' => fn ($query) => $query
-                    ->with(['author:id,name', 'author.profile:id,user_id,photo_path,identity_verified_at'])
-                    ->reorder()->orderBy('created_at')->orderBy('id'),
+                // Seuls les commentaires affichés sont chargés : les derniers fils de discussion et leurs dernières réponses.
+                'comments' => fn ($query) => $query->whereNull('parent_id')
+                    ->with([
+                        ...self::COMMENT_AUTHOR,
+                        'replies' => fn ($replies) => $replies->with(self::COMMENT_AUTHOR)->reorder()->latest()->latest('id')->limit(self::REPLIES_SHOWN),
+                    ])
+                    ->reorder()->latest()->latest('id')->limit(self::COMMENTS_SHOWN),
             ])
             ->withCount(['comments', 'reactions', 'shares', 'views']);
     }
@@ -66,8 +77,6 @@ final class FeedPostPresenter
 
     private static function present(Post $post, ?int $userId, array $reactions, ?string $myReaction): array
     {
-        $topLevel = $post->comments->whereNull('parent_id');
-
         return [
             'id' => $post->id,
             'content' => $post->content,
@@ -102,8 +111,8 @@ final class FeedPostPresenter
             'reactions' => $reactions,
             'my_reaction' => $myReaction,
             // Les cinq derniers commentaires : un nouveau commentaire apparaît toujours dans la liste.
-            'comments_preview' => $topLevel->slice(-5)->map(fn (Comment $comment): array => self::presentComment($comment) + [
-                'replies' => $post->comments->where('parent_id', $comment->id)->slice(-3)->map(fn (Comment $reply): array => self::presentComment($reply))->values(),
+            'comments_preview' => $post->comments->reverse()->map(fn (Comment $comment): array => self::presentComment($comment) + [
+                'replies' => $comment->replies->reverse()->map(fn (Comment $reply): array => self::presentComment($reply))->values(),
             ])->values(),
         ];
     }
