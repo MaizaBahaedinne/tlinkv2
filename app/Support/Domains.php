@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * Répartition du site entre sous-domaines (site vitrine, T.Link, Store, Academy, Messenger, Webmail). Tout est optionnel : sans hôte configuré,
@@ -100,7 +101,7 @@ class Domains
     }
 
     /**
-     * Jeu d'icônes (dossier public/app-icons/<jeu>) de l'application servie : link, store, academy ou messenger.
+     * Jeu d'icônes (dossier public/app-icons/<jeu>) de l'application servie : link, store, academy, messenger ou webmail.
      * Null pour le site vitrine ou un chemin neutre (icônes de la Fondation).
      */
     public static function iconSet(Request $request): ?string
@@ -112,7 +113,7 @@ class Domains
         }
 
         if ($key !== null) {
-            return in_array($key, ['app', 'webmail'], true) ? 'link' : $key;
+            return $key === 'app' ? 'link' : $key;
         }
 
         return match (explode('/', trim($request->path(), '/'))[0]) {
@@ -127,7 +128,7 @@ class Domains
     /** Cette route de T.Link peut être servie depuis n'importe quel sous-domaine. */
     public static function isSharedRoute(?string $name): bool
     {
-        return $name === null || \Illuminate\Support\Str::is((array) config('domains.shared_routes'), $name);
+        return $name === null || Str::is((array) config('domains.shared_routes'), $name);
     }
 
     /**
@@ -149,7 +150,7 @@ class Domains
         }
 
         foreach (['store', 'academy', 'messenger', 'webmail'] as $key) {
-            if (\Illuminate\Support\Str::is($key.'.*', $name)) {
+            if (Str::is($key.'.*', $name)) {
                 return $key;
             }
         }

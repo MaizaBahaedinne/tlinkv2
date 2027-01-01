@@ -30,7 +30,9 @@ class AppManifestController extends Controller
     public function manifest(Request $request): JsonResponse
     {
         $app = $this->appFor($request) ?? ['id' => 'com.tunivisions.tlink', 'section' => 'app', 'path' => '/feed', 'name' => 'T.Link', 'icons' => 'link'];
-        $icons = fn (int $size): array => ['src' => asset("app-icons/{$app['icons']}/icon-{$size}.png"), 'sizes' => "{$size}x{$size}", 'type' => 'image/png', 'purpose' => 'any'];
+        $icons = fn (int $size): array => ['src' => asset("app-icons/{$app['icons']}/icon-{$size}.png").'?v='.config('mobile.icons_version'), 'sizes' => "{$size}x{$size}", 'type' => 'image/png', 'purpose' => 'any'];
+        // Fond plein jusqu'au bord : Android y découpe la forme de l'appareil (rond, carré arrondi…).
+        $maskable = ['src' => asset("app-icons/{$app['icons']}/icon-maskable-512.png").'?v='.config('mobile.icons_version'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'];
 
         return response()->json([
             'id' => $app['path'],
@@ -43,7 +45,7 @@ class AppManifestController extends Controller
             'display' => 'standalone',
             'background_color' => '#ffffff',
             'theme_color' => '#d00031',
-            'icons' => [$icons(192), $icons(512)],
+            'icons' => [$icons(192), $icons(512), $maskable],
             // Permet au navigateur Android de savoir si l'application (native ou installée depuis le navigateur) est déjà installée (navigator.getInstalledRelatedApps).
             'related_applications' => [
                 ['platform' => 'play', 'id' => $app['id']],

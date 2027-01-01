@@ -14,13 +14,13 @@
     // Menu des applications de l'écosystème T.Link : chaque entrée s'ouvre dans une nouvelle page (autre application installée sur mobile).
     $appUrl = fn (string $key, string $routeName) => \App\Support\Domains::url($key, route($routeName, [], false));
     $appsMenu = array_values(array_filter([
-        $messengerLink ? ['key' => 'messenger', 'label' => 'Messenger', 'href' => $appUrl('messenger', 'messenger.index'), 'icon' => 'fa-regular fa-comments', 'tone' => 'bg-sky-50 text-sky-700', 'host' => 'messenger', 'badge' => $unreadMessages] : null,
-        ['key' => 'academy', 'label' => 'Academy', 'href' => $appUrl('academy', 'academy.index'), 'icon' => 'fa-solid fa-graduation-cap', 'tone' => 'bg-violet-50 text-violet-700', 'host' => 'academy'],
-        ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Boutique', 'href' => $appUrl('store', 'store.index'), 'icon' => 'fa-solid fa-bag-shopping', 'tone' => 'bg-amber-50 text-amber-700', 'host' => 'store'] : null,
-        \App\Support\Webmail\WebmailAccess::available($me) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => $appUrl('webmail', 'webmail.index'), 'icon' => 'fa-regular fa-envelope', 'tone' => 'bg-rose-50 text-rose-700', 'host' => 'webmail', 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me)] : null,
+        $messengerLink ? ['key' => 'messenger', 'label' => 'Messenger', 'href' => $appUrl('messenger', 'messenger.index'), 'logo' => 'messenger', 'host' => 'messenger', 'badge' => $unreadMessages] : null,
+        ['key' => 'academy', 'label' => 'Academy', 'href' => $appUrl('academy', 'academy.index'), 'logo' => 'academy', 'host' => 'academy'],
+        ($storeEnabled ?? false) ? ['key' => 'store', 'label' => 'Boutique', 'href' => $appUrl('store', 'store.index'), 'logo' => 'store', 'host' => 'store'] : null,
+        \App\Support\Webmail\WebmailAccess::available($me) ? ['key' => 'webmail', 'label' => 'Webmail', 'href' => $appUrl('webmail', 'webmail.index'), 'logo' => 'webmail', 'host' => 'webmail', 'badge' => \App\Support\Webmail\WebmailAccess::unseen($me)] : null,
         ($hasOffice ?? false)
-            ? ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('office.index', [], false).'#calendrier', 'icon' => 'fa-regular fa-calendar-days', 'tone' => 'bg-emerald-50 text-emerald-700', 'host' => 'app']
-            : ['key' => 'agenda', 'label' => 'Agenda', 'href' => $appUrl('academy', 'academy.calendar'), 'icon' => 'fa-regular fa-calendar-days', 'tone' => 'bg-emerald-50 text-emerald-700', 'host' => 'academy'],
+            ? ['key' => 'agenda', 'label' => 'Agenda', 'href' => route('office.index', [], false).'#calendrier', 'logo' => 'agenda', 'host' => 'app']
+            : ['key' => 'agenda', 'label' => 'Agenda', 'href' => $appUrl('academy', 'academy.calendar'), 'logo' => 'agenda', 'host' => 'academy'],
         ($canAdmin ?? false) ? ['key' => 'admin', 'label' => 'Administration', 'href' => route('admin.dashboard'), 'icon' => 'fa-solid fa-list-check', 'tone' => 'bg-slate-100 text-slate-700', 'host' => 'app'] : null,
     ]));
     $appsBadge = (int) collect($appsMenu)->sum(fn (array $app): int => (int) ($app['badge'] ?? 0));
@@ -128,7 +128,8 @@
                             <a href="{{ $app['href'] }}" target="_blank" rel="noopener" data-app-link @if($sameHost) data-app-same @endif title="{{ $app['label'] }}"
                                @if($app['key'] === 'messenger') id="nav-messages" @if($canMessenger) data-unread-url="{{ route('messenger.unread') }}" @endif @endif
                                class="relative flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center transition hover:bg-slate-50">
-                                <span class="relative grid h-11 w-11 place-items-center rounded-xl text-lg {{ $app['tone'] }}"><i class="{{ $app['icon'] }}" aria-hidden="true"></i>
+                                <span class="relative grid h-12 w-12 place-items-center rounded-xl text-lg {{ $app['tone'] ?? '' }}">
+                                    @if(isset($app['logo']))<img src="{{ asset('app-icons/'.$app['logo'].'/icon.svg') }}?v={{ config('mobile.icons_version') }}" alt="" width="48" height="48" class="h-12 w-12">@else<i class="{{ $app['icon'] }}" aria-hidden="true"></i>@endif
                                     @if($app['key'] === 'messenger')
                                         <span id="nav-messages-badge" data-count="{{ $unreadMessages }}" @if($unreadMessages < 1) hidden @endif class="absolute -right-1.5 -top-1.5 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-white">{{ $unreadMessages > 99 ? '99+' : $unreadMessages }}</span>
                                     @elseif($badge > 0)

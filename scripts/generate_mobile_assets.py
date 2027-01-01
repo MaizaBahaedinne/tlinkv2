@@ -11,7 +11,6 @@ import shutil
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent / "mobile"
-WEB_ICONS = Path(__file__).resolve().parent.parent / "public" / "app-icons"
 SOUNDS = ROOT / "sounds"
 WEB_SOUNDS = Path(__file__).resolve().parent.parent / "public" / "sounds"
 SOURCES = {
@@ -91,15 +90,7 @@ def build(app: str, source: str) -> None:
         for name in ("splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"):
             big.save(assets / "Splash.imageset" / name)
 
-    # Web : favicons par application (public/app-icons/<app>/)
-    web = WEB_ICONS / app
-    web.mkdir(parents=True, exist_ok=True)
-    for size in (16, 32):
-        resize(master, size).save(web / f"favicon-{size}x{size}.png")
-    resize(master, 180).save(web / "apple-touch-icon.png")
-    resize(master, 192).save(web / "icon-192.png")
-    resize(master, 512).save(web / "icon-512.png")
-    master.save(web / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    # Les icones du site (public/app-icons/<app>/) ne sont plus generees ici : leurs sources sont icon.svg et favicon.svg.
 
     print(f"{app}: fond {hex_bg}")
 

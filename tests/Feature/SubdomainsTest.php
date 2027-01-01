@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\PushDevice;
 use App\Models\User;
+use App\Models\WebPushSubscription;
 use App\Support\Domains;
 use App\Support\LaunchGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,7 +153,7 @@ class SubdomainsTest extends TestCase
             'store' => ['Tunivisions Stores', '/boutique', 'com.tunivisions.stores', 'store'],
             'academy' => ['Tunivisions Academy', '/academy', 'com.tunivisions.academy', 'academy'],
             'messenger' => ['T.Link Messenger', '/messagerie', 'com.tunivisions.messenger', 'messenger'],
-            'webmail' => ['T.Link Webmail', '/webmail', 'com.tunivisions.webmail', 'link'],
+            'webmail' => ['T.Link Webmail', '/webmail', 'com.tunivisions.webmail', 'webmail'],
         ];
 
         foreach ($expected as $sub => [$name, $start, $package, $icons]) {
@@ -278,19 +280,19 @@ class SubdomainsTest extends TestCase
         $user = User::factory()->create();
 
         foreach (['app', 'messenger', 'store'] as $app) {
-            \App\Models\PushDevice::query()->create(['user_id' => $user->id, 'token' => 'jeton-'.$app, 'platform' => 'android', 'app' => $app]);
-            \App\Models\WebPushSubscription::query()->create([
-                'user_id' => $user->id, 'app' => $app, 'endpoint_hash' => \App\Models\WebPushSubscription::hashEndpoint('https://fcm.googleapis.com/'.$app),
+            PushDevice::query()->create(['user_id' => $user->id, 'token' => 'jeton-'.$app, 'platform' => 'android', 'app' => $app]);
+            WebPushSubscription::query()->create([
+                'user_id' => $user->id, 'app' => $app, 'endpoint_hash' => WebPushSubscription::hashEndpoint('https://fcm.googleapis.com/'.$app),
                 'endpoint' => 'https://fcm.googleapis.com/'.$app, 'public_key' => 'k', 'auth_token' => 'a',
             ]);
         }
 
-        $this->assertSame(['jeton-messenger'], \App\Models\PushDevice::query()->forSection('messenger')->pluck('token')->all());
-        $this->assertSame(['jeton-app'], \App\Models\PushDevice::query()->forSection('app')->pluck('token')->all());
-        $this->assertSame(['https://fcm.googleapis.com/store'], \App\Models\WebPushSubscription::query()->forSection('store')->pluck('endpoint')->all());
+        $this->assertSame(['jeton-messenger'], PushDevice::query()->forSection('messenger')->pluck('token')->all());
+        $this->assertSame(['jeton-app'], PushDevice::query()->forSection('app')->pluck('token')->all());
+        $this->assertSame(['https://fcm.googleapis.com/store'], WebPushSubscription::query()->forSection('store')->pluck('endpoint')->all());
         // Pas de sous-domaine propre pour Academy : aucun filtrage.
         config(['domains.hosts.academy' => null]);
-        $this->assertCount(3, \App\Models\PushDevice::query()->forSection('academy')->get());
+        $this->assertCount(3, PushDevice::query()->forSection('academy')->get());
     }
 
     public function test_each_application_uses_its_own_favicons(): void

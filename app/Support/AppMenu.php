@@ -23,7 +23,7 @@ final class AppMenu
     /**
      * Espaces qui ne sont pas déjà dans la barre du haut (Accueil, Activités, Mon bureau, Mes tâches, Mentorat).
      *
-     * @return array<int, array{key: string, label: string, href: string, icon: string, tone: string, badge: int}>
+     * @return array<int, array{key: string, label: string, href: string, icon: string, tone: string, badge: int, logo: string|null}>
      */
     public static function for(Request $request): array
     {
@@ -33,7 +33,8 @@ final class AppMenu
             return [];
         }
 
-        $item = static fn (string $key, string $label, string $href, string $icon, string $tone, int $badge = 0): array => compact('key', 'label', 'href', 'icon', 'tone', 'badge');
+        $item = static fn (string $key, string $label, string $href, string $icon, string $tone, int $badge = 0): array => compact('key', 'label', 'href', 'icon', 'tone', 'badge')
+            + ['logo' => in_array($key, ['messenger', 'academy', 'store', 'webmail'], true) ? asset("app-icons/{$key}/icon.svg").'?v='.config('mobile.icons_version') : null];
 
         $items = [$item('clubs', 'Clubs', route('club.index'), 'fa-solid fa-people-roof', 'bg-rose-50 text-tlink-blue')];
 

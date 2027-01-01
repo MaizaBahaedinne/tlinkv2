@@ -3,7 +3,7 @@
 @php
     $app = collect(config('mobile.apps'))->firstWhere('section', $section);
     $appName = $app['name'] ?? 'Tunivisions';
-    $logo = asset('app-icons/'.($app['icons'] ?? 'link').'/icon-192.png');
+    $logo = asset('app-icons/'.($app['icons'] ?? 'link').'/icon.svg').'?v='.config('mobile.icons_version');
     $homeUrl = \App\Support\Domains::homeUrl(request());
 
     $webmailBox = $section === 'webmail' ? \App\Support\Webmail\WebmailAccess::current($me, request()) : null;
@@ -33,7 +33,7 @@
 <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 lg:backdrop-blur">
     <div class="app-container flex items-center gap-x-3 py-2.5">
         <a href="{{ $homeUrl }}" class="flex shrink-0 items-center gap-2" aria-label="{{ $appName }}, accueil">
-            <img src="{{ $logo }}" alt="" width="36" height="36" class="h-9 w-9 rounded-xl">
+            <img src="{{ $logo }}" alt="" width="36" height="36" class="h-9 w-9">
             <span class="hidden text-sm font-semibold text-slate-900 sm:inline">{{ $appName }}</span>
         </a>
 

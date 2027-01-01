@@ -57,7 +57,7 @@ type RootData = {
   advert?: { id: number; title: string; image_url: string; url: string | null } | null;
   links?: { mission?: string; badges?: string; academy?: string; challenges?: string; clubs?: string };
   myBadges?: Array<{ id: number; name: string; tier: string; tier_key?: string; chip?: string; icon: string; gradient: string }>;
-  menu?: Array<{ key: string; label: string; href: string; icon: string; tone: string; badge: number }>;
+  menu?: Array<{ key: string; label: string; href: string; icon: string; tone: string; badge: number; logo?: string | null }>;
   welcome?: { first_name: string; badges: number; action: { text: string; label: string; href: string } } | null;
   storiesEnabled?: boolean;
   stories?: Array<{
@@ -545,7 +545,8 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
                     :href="item.href"
                     class="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl" :class="item.tone"><i :class="item.icon" aria-hidden="true"></i></span>
+                    <img v-if="item.logo" :src="item.logo" alt="" width="36" height="36" class="h-9 w-9 shrink-0" />
+                    <span v-else class="grid h-9 w-9 shrink-0 place-items-center rounded-xl" :class="item.tone"><i :class="item.icon" aria-hidden="true"></i></span>
                     <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                     <span v-if="item.badge > 0" class="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-tlink-blue px-1.5 text-[10px] font-bold leading-5 text-white">{{ item.badge > 99 ? '99+' : item.badge }}</span>
                   </a>
