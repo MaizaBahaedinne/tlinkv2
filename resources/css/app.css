@@ -189,12 +189,19 @@ body {
     box-shadow: 0 0 0 3px rgba(208, 0, 49, 0.35);
 }
 
-/* Applications (T.Link, Store, Academy, Messenger) : contenu centré sur 95 % de la largeur, sur ordinateur, tablette et mobile. */
+/* Applications (T.Link, Store, Academy, Messenger) : contenu centré sur 95 % de la largeur sur mobile et tablette, 70 % sur ordinateur. */
 .app-container {
     width: 95%;
     max-width: none;
     margin-inline: auto;
     padding-inline: 0;
+}
+
+/* Petit ordinateur portable : au moins 1000 px, pour que le menu et les colonnes gardent leur place. */
+@media (min-width: 1280px) {
+    .app-container {
+        width: max(70%, 1000px);
+    }
 }
 
 /*

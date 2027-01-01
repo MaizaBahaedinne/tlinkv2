@@ -54,10 +54,6 @@ html[data-theme='dark'] .profile-card {
 }
 
 @media (min-width: 768px) {
-    .profile-page {
-        width: min(1368px, 100% - 2.5rem);
-    }
-
     .app-full main.profile-page {
         padding-block: 1.25rem;
     }
@@ -89,8 +85,9 @@ html[data-theme='dark'] .profile-card {
         padding: 1.25rem;
     }
 
+    /* Largeur de la page : .app-container (app.css). */
     .profile-grid {
-        grid-template: 'identity main side' auto / 300px minmax(0, 1fr) 300px;
+        grid-template: 'identity main side' auto / 270px minmax(0, 1fr) 250px;
     }
 
     /* Sous le menu (65 px) ; plus haute que l'écran, la carte défile jusqu'en bas avant de s'arrêter (--identity-height : layout.blade.php). */
@@ -197,4 +194,10 @@ html[data-theme='dark'] .profile-card {
 
 .profile-list > li + li > form {
     top: 0.25rem;
+}
+
+@media (min-width: 1700px) {
+    .profile-grid {
+        grid-template-columns: 300px minmax(0, 1fr) 300px;
+    }
 }
