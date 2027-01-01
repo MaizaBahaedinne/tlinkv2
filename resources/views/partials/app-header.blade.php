@@ -44,7 +44,11 @@
     $essentialKeys = ['home', 'challenges', 'office', 'tasks', 'mentoring'];
     $navItems = array_values(array_filter($allNav, fn (array $item): bool => in_array($item['key'], $essentialKeys, true)));
     $moreItems = array_values(array_filter($allNav, fn (array $item): bool => ! in_array($item['key'], $essentialKeys, true)));
-    $moreActive = collect($moreItems)->contains('active', true);
+    // Téléphone : quatre rubriques et « Plus », pas davantage ; les suivantes passent dans « Plus ».
+    $overflowKeys = array_column(array_slice($navItems, 4), 'key');
+    $moreItems = [...array_map(fn (array $item): array => $item + ['mobileOnly' => true], array_slice($navItems, 4)), ...$moreItems];
+    $moreActive = collect($moreItems)->reject(fn (array $item): bool => $item['mobileOnly'] ?? false)->contains('active', true);
+    $overflowActive = collect($navItems)->whereIn('key', $overflowKeys)->contains('active', true);
     $moreBadge = (int) collect($moreItems)->sum(fn (array $item): int => (int) ($item['badge'] ?? 0));
     $inIntegration = \App\Support\Onboarding::inProgress($me);
 @endphp
@@ -60,11 +64,11 @@
         </a>
 
         {{-- Mobile et tablette : barre d'onglets fixée en pied de page ; ordinateur : icônes centrées dans l'en-tête. --}}
-        <nav class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] lg:static lg:z-auto lg:w-auto lg:gap-0 xl:gap-1 lg:border-0 lg:bg-transparent lg:pb-0 lg:shadow-none" aria-label="Navigation de l'application">
+        <nav class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[var(--safe-bottom)] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] lg:static lg:z-auto lg:w-auto lg:gap-0 xl:gap-1 lg:border-0 lg:bg-transparent lg:pb-0 lg:shadow-none" aria-label="Navigation de l'application">
             @foreach($navItems as $item)
                 <a href="{{ $item['href'] }}" title="{{ $item['label'] }}" aria-label="{{ $item['label'] }}" @if($item['active']) aria-current="page" @endif
-                   class="relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-base transition lg:h-11 lg:min-w-16 lg:flex-none lg:rounded-xl lg:px-1.5 {{ $item['active'] ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
-                    <i class="{{ $item['icon'] }}" aria-hidden="true"></i>
+                   class="relative {{ in_array($item['key'], $overflowKeys, true) ? 'hidden lg:flex' : 'flex' }} h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-base transition lg:h-11 lg:min-w-16 lg:flex-none lg:rounded-xl lg:px-1.5 {{ $item['active'] ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
+                    <span class="grid h-7 w-14 place-items-center rounded-full text-lg lg:h-auto lg:w-auto lg:bg-transparent lg:text-base {{ $item['active'] ? 'bg-rose-50' : '' }}"><i class="{{ $item['icon'] }}" aria-hidden="true"></i></span>
                     @if(($item['badge'] ?? 0) > 0)
                         <span @if(isset($item['badgeAttr'])) {{ $item['badgeAttr'] }} @endif class="absolute right-1/4 top-1.5 inline-flex min-w-[1.05rem] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-[1.05rem] lg:right-2 lg:top-0.5 {{ $item['badgeTone'] ?? 'bg-tlink-blue text-white' }}" aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? '' }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                     @endif
@@ -75,8 +79,8 @@
             @if($moreItems)
                 <details id="nav-more" class="relative flex min-w-0 flex-1 lg:flex-none">
                     <summary title="Plus" aria-label="Plus de rubriques" @if($moreActive) aria-current="page" @endif
-                             class="relative flex h-14 w-full cursor-pointer list-none flex-col items-center justify-center gap-0.5 text-base transition lg:h-11 lg:min-w-16 lg:rounded-xl lg:px-1.5 [&::-webkit-details-marker]:hidden {{ $moreActive ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
-                        <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                             class="relative flex h-16 w-full cursor-pointer list-none flex-col items-center justify-center gap-0.5 text-base transition lg:h-11 lg:min-w-16 lg:rounded-xl lg:px-1.5 [&::-webkit-details-marker]:hidden {{ $moreActive ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
+                        <span class="grid h-7 w-14 place-items-center rounded-full text-lg lg:h-auto lg:w-auto lg:bg-transparent lg:text-base {{ $moreActive ? 'bg-rose-50' : ($overflowActive ? 'bg-rose-50 text-tlink-blue lg:text-slate-500' : '') }}"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></span>
                         @if($moreBadge > 0)
                             <span class="absolute right-1/4 top-1.5 h-2.5 w-2.5 rounded-full bg-tlink-blue ring-2 ring-white lg:right-3 lg:top-1" aria-hidden="true"></span>
                         @endif
@@ -85,7 +89,7 @@
                     <div class="absolute bottom-full right-2 z-40 mb-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-soft lg:bottom-auto lg:right-1/2 lg:mb-0 lg:mt-2 lg:translate-x-1/2">
                         @foreach($moreItems as $item)
                             <a href="{{ $item['href'] }}" @if($item['active']) aria-current="page" @endif
-                               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ $item['active'] ? 'bg-rose-50 text-tlink-blue' : 'text-slate-700 hover:bg-slate-50' }}">
+                               class="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ ($item['mobileOnly'] ?? false) ? 'lg:hidden' : '' }} {{ $item['active'] ? 'bg-rose-50 text-tlink-blue' : 'text-slate-700 hover:bg-slate-50' }}">
                                 <i class="{{ $item['icon'] }} w-5 text-center text-slate-500" aria-hidden="true"></i>
                                 <span class="flex-1 truncate">{{ $item['label'] }}</span>
                                 @if(($item['badge'] ?? 0) > 0)

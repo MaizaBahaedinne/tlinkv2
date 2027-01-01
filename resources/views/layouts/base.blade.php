@@ -3,7 +3,7 @@
 <head>
     @include('partials.google-tag')
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     @include('partials.favicons', ['defaultIconSet' => 'link'])
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="manifest" href="{{ route('manifest', [], false) }}">
@@ -37,12 +37,32 @@
     </script>
 </head>
 <body class="app-full">
+    <script>
+        // Android 15 et plus : l'application occupe aussi la place des barres du téléphone (heure en haut, boutons en bas), mais certaines
+        // versions n'en donnent pas la taille à la page (env() vaut 0). On réserve alors la hauteur habituelle de ces barres (voir --safe-* dans app.css).
+        (function () {
+            var cap = window.Capacitor, version = /Android (\d+)/.exec(navigator.userAgent);
+            if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform() || !version || Number(version[1]) < 15) { return; }
+            function reserve() {
+                var probe = document.createElement('div');
+                probe.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-bottom,0px)';
+                document.body.appendChild(probe);
+                var missing = probe.offsetHeight === 0 && window.innerHeight >= window.screen.height - 2;
+                probe.remove();
+                document.documentElement.style.setProperty('--edge-top', missing ? '28px' : '0px');
+                document.documentElement.style.setProperty('--edge-bottom', missing ? '48px' : '0px');
+            }
+            reserve();
+            window.addEventListener('load', reserve);
+            window.addEventListener('resize', reserve);
+        })();
+    </script>
     <a href="#contenu" class="sr-only z-[110] rounded-xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3" data-skip-link>Aller au contenu</a>
     @include('partials.google-tag-noscript')
     @if (session('status'))
         {{-- Notification discrète en bas à gauche, façon Facebook : fond sombre, icône, fermeture auto après quelques secondes. --}}
         <style>
-            .flash-toast{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:12px;max-width:min(360px,calc(100vw - 32px));padding:12px 14px;border-radius:10px;background:#242526;color:#e4e6eb;box-shadow:0 12px 28px rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.2);font-size:14px;line-height:1.35;animation:flash-toast-in .3s ease-out both}
+            .flash-toast{position:fixed;left:16px;bottom:calc(16px + var(--nav-space,0px));z-index:60;display:flex;align-items:center;gap:12px;max-width:min(360px,calc(100vw - 32px));padding:12px 14px;border-radius:10px;background:#242526;color:#e4e6eb;box-shadow:0 12px 28px rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.2);font-size:14px;line-height:1.35;animation:flash-toast-in .3s ease-out both}
             .flash-toast[data-leaving]{animation:flash-toast-out .25s ease-in both}
             .flash-toast__icon{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9999px;background:#31a24c;color:#fff;font-size:14px;font-weight:700}
             .flash-toast__close{flex:none;margin-left:4px;width:26px;height:26px;border:0;border-radius:9999px;background:transparent;color:#b0b3b8;font-size:16px;line-height:1;cursor:pointer}

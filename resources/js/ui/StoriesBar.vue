@@ -336,7 +336,7 @@ async function publish() {
   <!-- Visionneuse -->
   <div v-if="current && currentGroup" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90" role="dialog" aria-modal="true" :aria-label="`Story de ${currentGroup.user.name}`">
     <div class="relative flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-black sm:h-[92vh] sm:rounded-2xl" @pointerdown="onDown" @pointerup="onUp" @pointerleave="paused = false" @pointercancel="paused = false">
-      <div class="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-3">
+      <div class="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-[calc(0.75rem+var(--safe-top))]">
         <div class="flex gap-1" aria-hidden="true">
           <span v-for="(item, index) in currentGroup.items" :key="item.id" class="h-0.5 flex-1 overflow-hidden rounded-full bg-white/30">
             <span class="block h-full bg-white" :style="{ width: index < (position?.i ?? 0) ? '100%' : index === position?.i ? `${progress * 100}%` : '0%' }"></span>
@@ -375,7 +375,7 @@ async function publish() {
         <button type="button" class="absolute inset-y-0 right-0 z-10 w-2/3" aria-label="Story suivante" @click="tap('next')"></button>
       </div>
 
-      <div v-if="current.caption || currentGroup.user.is_me" class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/70 to-transparent px-4 pb-5 pt-10 text-white">
+      <div v-if="current.caption || currentGroup.user.is_me" class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(1.25rem+var(--safe-bottom))] pt-10 text-white">
         <p v-if="current.caption" class="text-sm">{{ current.caption }}</p>
         <p v-if="currentGroup.user.is_me" class="mt-1 text-xs text-white/70"><i class="fa-regular fa-eye mr-1" aria-hidden="true"></i>{{ current.views ?? 0 }} vue{{ (current.views ?? 0) > 1 ? 's' : '' }}</p>
       </div>

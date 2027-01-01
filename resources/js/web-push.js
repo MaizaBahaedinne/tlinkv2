@@ -115,7 +115,7 @@
                 overlay.setAttribute('data-web-push-popup', '');
                 overlay.setAttribute('role', 'dialog');
                 overlay.setAttribute('aria-label', 'Notifications');
-                overlay.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:60;max-width:340px';
+                overlay.style.cssText = 'position:fixed;right:16px;bottom:calc(16px + var(--nav-space, 0px));z-index:60;max-width:340px';
 
                 var card = document.createElement('div');
                 card.style.cssText = 'width:100%;max-width:400px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.25);font:14px/1.5 system-ui,sans-serif;color:#334155';

@@ -37,7 +37,8 @@ const config: CapacitorConfig = {
     // (retour de Google) ; tout autre lien s'ouvre dans le navigateur du téléphone.
     allowNavigation: [`link.${domain}`],
   },
-  android: { path: `mobile/${key}/android` },
+  // Android 15 et plus dessine l'application sous les barres du téléphone : « auto » la garde entre les deux.
+  android: { path: `mobile/${key}/android`, adjustMarginsForEdgeToEdge: 'auto' },
   ios: { path: `mobile/${key}/ios` },
 };
 

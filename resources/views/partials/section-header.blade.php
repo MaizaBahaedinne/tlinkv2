@@ -38,10 +38,10 @@
         </a>
 
         @if($sectionNav)
-            <nav class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] lg:static lg:z-auto lg:ml-4 lg:w-auto lg:gap-2 lg:border-0 lg:bg-transparent lg:pb-0 lg:shadow-none" aria-label="Navigation de {{ $appName }}">
+            <nav class="app-bottom-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[var(--safe-bottom)] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] lg:static lg:z-auto lg:ml-4 lg:w-auto lg:gap-2 lg:border-0 lg:bg-transparent lg:pb-0 lg:shadow-none" aria-label="Navigation de {{ $appName }}">
                 @foreach($sectionNav as $item)
                     <a href="{{ $item['href'] }}" title="{{ $item['label'] }}" aria-label="{{ $item['label'] }}" @if($item['active']) aria-current="page" @endif
-                       class="relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-base transition lg:h-10 lg:w-auto lg:flex-none lg:flex-row lg:gap-2 lg:rounded-xl lg:px-3 {{ $item['active'] ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
+                       class="relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-base transition lg:h-10 lg:w-auto lg:flex-none lg:flex-row lg:gap-2 lg:rounded-xl lg:px-3 {{ $item['active'] ? 'text-tlink-blue lg:bg-rose-50' : 'text-slate-500 hover:text-slate-900 lg:hover:bg-slate-100' }}">
                         <i class="{{ $item['icon'] }}" aria-hidden="true"></i>
                         @if(($item['badge'] ?? 0) > 0)
                             <span class="absolute right-1/4 top-1.5 inline-flex min-w-[1.05rem] items-center justify-center rounded-full bg-tlink-blue px-1 text-[10px] font-bold leading-[1.05rem] text-white lg:static" aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? 'article(s) dans le panier' }}">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>

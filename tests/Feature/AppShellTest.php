@@ -18,7 +18,10 @@ class AppShellTest extends TestCase
         $this->actingAs($user)->get('/feed')->assertOk()
             ->assertSee('<body class="app-full">', false)
             ->assertSee('maximum-scale=1', false)
-            ->assertSee('user-scalable=no', false);
+            ->assertSee('user-scalable=no', false)
+            // Sans viewport-fit=cover, la place du bouton d'accueil du téléphone vaut toujours zéro.
+            ->assertSee('viewport-fit=cover', false)
+            ->assertSee('pb-[var(--safe-bottom)]', false);
     }
 
     public function test_the_stylesheet_removes_margins_radius_and_horizontal_overflow(): void

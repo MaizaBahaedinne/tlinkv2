@@ -1010,6 +1010,6 @@ if (!visibilityChoices.value.some((item) => item.value === form.visibility)) {
       <button type="button" class="fixed right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-black/70 text-lg text-white" aria-label="Fermer la photo"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </dialog>
 
-    <div v-if="toast" class="fixed inset-x-0 bottom-20 z-50 mx-auto w-[90%] max-w-md rounded-2xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white shadow-soft lg:bottom-6" role="alert">{{ toast }}</div>
+    <div v-if="toast" class="fixed inset-x-0 bottom-[calc(var(--nav-space)+1rem)] z-50 mx-auto w-[90%] max-w-md rounded-2xl bg-tlink-blue px-4 py-3 text-sm font-semibold text-white shadow-soft lg:bottom-6" role="alert">{{ toast }}</div>
   </div>
 </template>
