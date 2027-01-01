@@ -112,6 +112,9 @@ return [
     ],
 
     'home' => [
+        'notify_me' => 'أعلموني بالجديد',
+        'marquee_pause' => 'إيقاف الحركة',
+        'marquee_play' => 'استئناف الحركة',
         'cta_join' => 'انضم إلى المجتمع',
         'cta_clubs' => 'اكتشف نوادينا',
         'news_title' => 'آخر الأخبار',

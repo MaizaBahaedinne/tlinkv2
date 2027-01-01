@@ -1,6 +1,6 @@
 <section class="bg-ink py-16 text-white md:py-24">
     <div class="mx-auto max-w-6xl px-4">
-        <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.showcase.service_badge') }}</p>
+        <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-400">{{ __('site.showcase.service_badge') }}</p>
         <h2 class="mt-3 font-display text-3xl font-extrabold md:text-5xl">{{ __('site.showcase.services_title') }}</h2>
         <div class="mt-10 grid gap-6 md:grid-cols-2">
             @foreach(['store' => 'store.showcase', 'academy' => 'academy.showcase'] as $key => $routeName)

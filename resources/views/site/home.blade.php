@@ -32,8 +32,8 @@
             <h1 class="hero-title mt-5 max-w-4xl font-display text-4xl font-extrabold leading-[1.05] md:text-6xl lg:text-7xl">{{ $site->get('hero_title') }}</h1>
             <p class="hero-subtitle mt-6 max-w-2xl text-lg text-slate-200 md:text-xl">{{ $site->get('hero_subtitle') }}</p>
             <div class="hero-actions mt-9 flex flex-wrap gap-3">
-                <a href="{{ route('register') }}" class="rounded-full bg-brand-600 px-7 py-3.5 font-bold text-white shadow-lg shadow-brand-600/30 hover:bg-brand-800">{{ __('site.home.cta_join') }}</a>
-                <a href="{{ route('site.clubs') }}" class="rounded-full bg-white px-7 py-3.5 font-bold text-ink hover:bg-brand-100">{{ __('site.home.cta_clubs') }}</a>
+                <a href="{{ route('register') }}" class="site-btn rounded-full bg-brand-600 px-7 py-3.5 font-bold text-white shadow-lg shadow-brand-600/30 hover:bg-brand-800">{{ __('site.home.cta_join') }}</a>
+                <a href="{{ route('site.clubs') }}" class="site-btn rounded-full bg-white px-7 py-3.5 font-bold text-ink hover:bg-brand-100">{{ __('site.home.cta_clubs') }}</a>
             </div>
         </div>
     </section>
@@ -43,7 +43,7 @@
         <div class="mx-auto grid max-w-6xl grid-cols-2 md:grid-cols-4">
             @foreach(['members', 'clubs', 'governorates', 'events'] as $key)
                 <div class="px-4 py-7 text-center {{ $loop->first ? '' : 'md:border-s md:border-white/10' }}">
-                    <p class="font-display text-3xl font-extrabold text-brand-600 md:text-4xl">{{ number_format($stats[$key], 0, ',', ' ') }}</p>
+                    <p class="font-display text-3xl font-extrabold text-brand-400 md:text-4xl"><x-site.number :value="$stats[$key]" /></p>
                     <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-300">{{ __('site.stats.'.$key) }}</p>
                 </div>
             @endforeach
@@ -51,16 +51,16 @@
     </section>
 
     {{-- 2. Nos missions --}}
-    <section class="bg-white py-16 md:py-24">
+    <section class="bg-white py-12 md:py-24">
         <div class="mx-auto max-w-6xl px-4">
             <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.home.missions_kicker') }}</p>
-            <h2 class="mt-3 max-w-3xl font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.pillars_title') }}</h2>
-            <div class="mt-10 grid gap-5 md:grid-cols-3">
+            <h2 data-reveal class="mt-3 max-w-3xl font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.pillars_title') }}</h2>
+            <div class="snap-row mt-8 grid gap-5 md:mt-10 md:grid-cols-3">
                 @foreach([1, 2, 3] as $i)
-                    <article class="group relative isolate overflow-hidden rounded-3xl bg-ink text-white shadow-xl shadow-black/10">
-                        <img src="{{ $missionPhotos[$i] }}" alt="" loading="lazy" class="absolute inset-0 -z-10 h-full w-full object-cover transition duration-700 group-hover:scale-105">
+                    <article data-reveal class="group relative isolate overflow-hidden rounded-3xl bg-ink text-white shadow-xl shadow-black/10">
+                        <img src="{{ $missionPhotos[$i] }}" alt="" loading="lazy" class="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_28%] transition duration-700 group-hover:scale-105">
                         <div class="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/60 to-black/5" aria-hidden="true"></div>
-                        <div class="flex min-h-[26rem] flex-col justify-end p-7 md:min-h-[34rem]">
+                        <div class="flex min-h-[21rem] flex-col justify-end p-7 md:min-h-[34rem]">
                             <span class="font-display text-5xl font-extrabold text-brand-600">0{{ $i }}</span>
                             <h3 class="mt-2 font-display text-2xl font-extrabold">{{ $site->get('pillar_'.$i.'_title') }}</h3>
                             <p class="mt-3 text-sm leading-relaxed text-slate-200">{{ $site->get('pillar_'.$i.'_text') }}</p>
@@ -75,22 +75,12 @@
     <section class="bg-ink py-16 text-white md:py-24">
         <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 lg:grid-cols-5">
             <div class="lg:col-span-2">
-                <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.home.presence_kicker') }}</p>
-                <h2 class="mt-3 font-display text-3xl font-extrabold md:text-5xl">{{ __('site.home.clubs_title') }}</h2>
+                <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-400">{{ __('site.home.presence_kicker') }}</p>
+                <h2 data-reveal class="mt-3 font-display text-3xl font-extrabold md:text-5xl">{{ __('site.home.clubs_title') }}</h2>
                 <p class="mt-5 text-lg text-slate-300">{{ __('site.home.clubs_text', ['clubs' => $stats['clubs'], 'governorates' => $stats['governorates']]) }}</p>
-                <dl class="mt-8 grid grid-cols-2 gap-4">
-                    <div class="rounded-2xl bg-white/10 p-5">
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-300">{{ __('site.stats.clubs') }}</dt>
-                        <dd class="mt-1 font-display text-4xl font-extrabold text-white">{{ number_format($stats['clubs'], 0, ',', ' ') }}</dd>
-                    </div>
-                    <div class="rounded-2xl bg-white/10 p-5">
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-300">{{ __('site.stats.governorates') }}</dt>
-                        <dd class="mt-1 font-display text-4xl font-extrabold text-white">{{ number_format($stats['governorates'], 0, ',', ' ') }}</dd>
-                    </div>
-                </dl>
-                <a href="{{ route('site.clubs') }}" class="mt-8 inline-block rounded-full bg-brand-600 px-7 py-3.5 font-bold text-white hover:bg-brand-800">{{ __('site.home.clubs_cta') }}</a>
+                <a href="{{ route('site.clubs') }}" class="mt-8 site-btn inline-block rounded-full bg-brand-600 px-7 py-3.5 font-bold text-white hover:bg-brand-800">{{ __('site.home.clubs_cta') }}</a>
             </div>
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-3 lg:ms-auto lg:w-full lg:max-w-md">
                 <div id="clubs-map" class="clubs-map overflow-hidden rounded-3xl shadow-2xl shadow-black/40"
                      data-markers="{{ json_encode($markers, JSON_UNESCAPED_UNICODE) }}"
                      data-clubs-label="{{ __('site.clubs.map_clubs') }}"
@@ -102,13 +92,13 @@
     </section>
 
     {{-- 4. Rejoindre la communauté : trois étapes --}}
-    <section class="bg-white py-16 md:py-24">
+    <section class="bg-white py-12 md:py-24">
         <div class="mx-auto max-w-6xl px-4">
             <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.home.steps_kicker') }}</p>
-            <h2 class="mt-3 font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.steps_title') }}</h2>
-            <ol class="mt-10 grid gap-5 md:grid-cols-3">
+            <h2 data-reveal class="mt-3 font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.steps_title') }}</h2>
+            <ol class="snap-row mt-8 grid gap-5 md:grid-cols-3">
                 @foreach(trans('site.home.steps') as $i => $step)
-                    <li class="relative rounded-3xl bg-brand-50 p-8">
+                    <li data-reveal class="relative rounded-3xl bg-brand-50 p-6 md:p-8">
                         <span class="font-display text-6xl font-extrabold leading-none text-brand-600">0{{ $i + 1 }}</span>
                         <h3 class="mt-5 font-display text-xl font-extrabold text-ink">{{ $step['title'] }}</h3>
                         <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ $step['text'] }}</p>
@@ -119,16 +109,16 @@
                 @endforeach
             </ol>
             <div class="mt-10">
-                <a href="{{ route('register') }}" class="inline-block rounded-full bg-ink px-7 py-3.5 font-bold text-white hover:bg-brand-600">{{ __('site.home.cta_join') }}</a>
+                <a href="{{ route('register') }}" class="site-btn inline-block rounded-full bg-ink px-7 py-3.5 font-bold text-white hover:bg-brand-600">{{ __('site.home.cta_join') }}</a>
             </div>
         </div>
     </section>
 
     {{-- 5. Actualités et événements --}}
-    <section class="bg-brand-50 py-16 md:py-24">
+    <section class="bg-brand-50 py-12 md:py-24">
         <div class="mx-auto max-w-6xl px-4">
             <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.home.news_kicker') }}</p>
-            <h2 class="mt-3 max-w-3xl font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.news_headline') }}</h2>
+            <h2 data-reveal class="mt-3 max-w-3xl font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.news_headline') }}</h2>
 
             <div class="mt-10 grid gap-6 lg:grid-cols-12">
                 <div class="lg:col-span-7">
@@ -154,22 +144,22 @@
                             </div>
                         </a>
                         @if($otherNews->isNotEmpty())
-                            <div class="mt-6 grid gap-6 sm:grid-cols-2">
+                            <div class="snap-row mt-6 grid gap-6 sm:grid-cols-2">
                                 @foreach($otherNews as $item)
                                     @include('site.partials.news-card', ['item' => $item])
                                 @endforeach
                             </div>
                         @endif
-                        <a href="{{ route('site.news') }}" class="mt-6 inline-block text-sm font-bold text-brand-600 hover:text-brand-800">{{ __('site.see_all') }} →</a>
+                        <a href="{{ route('site.news') }}" class="site-link mt-4 inline-block py-2.5 text-sm font-bold text-brand-600 hover:text-brand-800">{{ __('site.see_all') }} <span class="site-arrow" aria-hidden="true">→</span></a>
                     @else
                         <p class="rounded-3xl bg-white p-8 text-slate-500">{{ __('site.home.no_news') }}</p>
                     @endif
                 </div>
 
-                <aside class="rounded-3xl bg-ink p-6 text-white shadow-xl shadow-black/10 md:p-8 lg:col-span-5" aria-label="{{ __('site.nav.events') }}">
+                <aside data-reveal class="h-fit rounded-3xl bg-ink p-6 text-white shadow-xl shadow-black/10 md:p-8 lg:col-span-5" aria-label="{{ __('site.nav.events') }}">
                     <div class="flex items-end justify-between gap-4">
                         <h3 class="font-display text-2xl font-extrabold">{{ __('site.events.upcoming') }}</h3>
-                        <a href="{{ route('site.events') }}" class="text-sm font-bold text-brand-600 hover:text-white">{{ __('site.see_all') }} →</a>
+                        <a href="{{ route('site.events') }}" class="site-link py-2.5 text-sm font-bold text-brand-400 hover:text-white">{{ __('site.see_all') }} <span class="site-arrow" aria-hidden="true">→</span></a>
                     </div>
                     @if($events->isNotEmpty())
                         <div class="mt-4 grid gap-1">
@@ -178,7 +168,8 @@
                             @endforeach
                         </div>
                     @else
-                        <p class="mt-4 text-slate-400">{{ __('site.home.no_events') }}</p>
+                        <p class="mt-4 text-slate-300">{{ __('site.home.no_events') }}</p>
+                        <a href="{{ route('site.about') }}#newsletter" class="site-btn mt-4 inline-block rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800">{{ __('site.home.notify_me') }}</a>
                     @endif
 
                     @if($pastEvents->isNotEmpty())
@@ -202,7 +193,7 @@
                 <h2 id="partners-title" class="font-display text-3xl font-extrabold text-ink md:text-4xl">{{ __('site.home.partners_title') }}</h2>
                 <p class="mx-auto mt-3 max-w-xl text-slate-600">{{ __('site.home.partners_text') }}</p>
             </div>
-            <div class="partners-marquee mx-auto mt-10 max-w-7xl" dir="ltr">
+            <div id="partners-marquee" class="partners-marquee mx-auto mt-10 max-w-7xl" dir="ltr">
                 <div class="partners-track">
                     @foreach([false, true] as $copy)
                         <ul class="partners-set" @if($copy) aria-hidden="true" @endif>
@@ -218,17 +209,20 @@
                     @endforeach
                 </div>
             </div>
+            <div class="partners-pause mt-4 text-center">
+                <button type="button" data-marquee-toggle aria-controls="partners-marquee" data-pause="{{ __('site.home.marquee_pause') }}" data-play="{{ __('site.home.marquee_play') }}" class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:border-ink hover:text-ink">{{ __('site.home.marquee_pause') }}</button>
+            </div>
         </section>
     @endif
 
     {{-- 7. Questions fréquentes (mêmes textes que les données structurées FAQPage) --}}
-    <section class="bg-brand-50 py-16 md:py-24" aria-labelledby="faq-title">
+    <section class="bg-brand-50 py-12 md:py-24" aria-labelledby="faq-title">
         <div class="mx-auto max-w-3xl px-4">
             <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.faq.kicker') }}</p>
-            <h2 id="faq-title" class="mt-3 font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.faq.title') }}</h2>
+            <h2 data-reveal id="faq-title" class="mt-3 font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.faq.title') }}</h2>
             <div class="mt-10 grid gap-4">
                 @foreach($faq as $item)
-                    <details class="site-card p-6" @if($loop->first) open @endif>
+                    <details data-reveal class="site-card p-6" @if($loop->first) open @endif>
                         <summary class="cursor-pointer font-display text-xl font-bold text-ink">{{ $item['question'] }}</summary>
                         <p class="mt-3 text-slate-700">{{ $item['answer'] }}</p>
                     </details>
@@ -237,13 +231,13 @@
         </div>
     </section>
 
-    <section class="bg-white px-4 py-16 md:py-24">
-        <div class="cta-band mx-auto max-w-6xl overflow-hidden rounded-3xl p-8 text-center text-white md:p-14">
+    <section class="bg-white px-4 py-12 md:py-24">
+        <div data-reveal class="cta-band mx-auto max-w-6xl overflow-hidden rounded-3xl p-8 text-center text-white md:p-14">
             <h2 class="mx-auto max-w-2xl font-display text-3xl font-extrabold md:text-5xl">{{ __('site.home.join_title') }}</h2>
             <p class="mx-auto mt-4 max-w-xl text-lg text-slate-100">{{ __('site.home.join_text') }}</p>
             <div class="mt-8 flex flex-wrap justify-center gap-3">
-                <a href="{{ route('register') }}" class="rounded-full bg-white px-7 py-3.5 font-bold text-brand-600 hover:bg-brand-100">{{ __('site.nav.join') }}</a>
-                <a href="{{ route('site.contact') }}" class="rounded-full border border-white/60 px-7 py-3.5 font-bold text-white hover:bg-white/10">{{ __('site.nav.contact') }}</a>
+                <a href="{{ route('register') }}" class="site-btn rounded-full bg-white px-7 py-3.5 font-bold text-brand-600 hover:bg-brand-100">{{ __('site.nav.join') }}</a>
+                <a href="{{ route('site.contact') }}" class="site-btn rounded-full border border-white/60 px-7 py-3.5 font-bold text-white hover:bg-white/10">{{ __('site.nav.contact') }}</a>
             </div>
         </div>
     </section>

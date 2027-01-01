@@ -13,7 +13,7 @@
             <select name="scope" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="{{ __('site.clubs.all_types') }}">
                 <option value="">{{ __('site.clubs.all_types') }}</option>
                 @foreach($scopes as $slug)
-                    <option value="{{ $slug }}" @selected(($filters['scope'] ?? null) === $slug)>{{ __('site.scopes.'.$slug.'.name') }}</option>
+                    <option value="{{ $slug }}" @selected(($filters['scope'] ?? null) === $slug)>{{ \App\Support\OrgScopes::publicName($slug) }}</option>
                 @endforeach
             </select>
             <select name="gov" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="{{ __('site.clubs.all_governorates') }}">

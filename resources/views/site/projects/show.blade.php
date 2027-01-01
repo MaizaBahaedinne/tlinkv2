@@ -52,7 +52,7 @@
             <dl class="site-card grid grid-cols-2 gap-6 p-6 text-center md:grid-cols-4">
                 @foreach($figures as $figure)
                     <div>
-                        <dd class="font-display text-3xl font-extrabold text-brand-600 md:text-4xl">{{ $figure['value'] }}</dd>
+                        <dd class="font-display text-3xl font-extrabold text-brand-600 md:text-4xl"><bdi>{{ $figure['value'] }}</bdi></dd>
                         <dt class="mt-1 text-sm font-semibold text-slate-600">{{ $figure['label'] }}</dt>
                     </div>
                 @endforeach

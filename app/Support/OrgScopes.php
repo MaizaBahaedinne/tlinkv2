@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -74,7 +75,7 @@ final class OrgScopes
             return self::$catalogCache;
         }
 
-        if (!Schema::hasTable('settings')) {
+        if (! Schema::hasTable('settings')) {
             self::$catalogCache = self::DEFAULT;
 
             return self::$catalogCache;
@@ -83,7 +84,7 @@ final class OrgScopes
         $setting = Setting::query()->where('group', 'org')->where('key', 'scopes_catalog')->value('value');
         $decoded = is_string($setting) ? json_decode($setting, true) : null;
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             self::$catalogCache = self::DEFAULT;
 
             return self::$catalogCache;
@@ -93,7 +94,7 @@ final class OrgScopes
 
         foreach ($decoded as $slug => $label) {
             $slug = (string) $slug;
-            if ($slug === '' || !preg_match('/^[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]$/', $slug)) {
+            if ($slug === '' || ! preg_match('/^[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]$/', $slug)) {
                 continue;
             }
 
@@ -124,6 +125,14 @@ final class OrgScopes
         return $scope === null ? null : (self::all()[$scope] ?? $scope);
     }
 
+    /** Nom affiché sur le site vitrine : traduction si elle existe, sinon le libellé saisi dans l'administration. */
+    public static function publicName(string $scope): string
+    {
+        $key = "site.scopes.{$scope}.name";
+
+        return Lang::has($key) ? (string) __($key) : (string) self::label($scope);
+    }
+
     /**
      * @return array<string, string>
      */
@@ -133,7 +142,7 @@ final class OrgScopes
             return self::$descriptionsCache;
         }
 
-        if (!Schema::hasTable('settings')) {
+        if (! Schema::hasTable('settings')) {
             self::$descriptionsCache = [];
 
             return self::$descriptionsCache;
@@ -142,7 +151,7 @@ final class OrgScopes
         $setting = Setting::query()->where('group', 'org')->where('key', 'scopes_descriptions')->value('value');
         $decoded = is_string($setting) ? json_decode($setting, true) : null;
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             self::$descriptionsCache = [];
 
             return self::$descriptionsCache;
@@ -173,7 +182,7 @@ final class OrgScopes
             return self::$logosCache;
         }
 
-        if (!Schema::hasTable('settings')) {
+        if (! Schema::hasTable('settings')) {
             self::$logosCache = [];
 
             return self::$logosCache;
@@ -278,7 +287,7 @@ final class OrgScopes
             $default[$slug] = $default[$slug] ?? ($slug === 'foundation' ? null : 'foundation');
         }
 
-        if (!Schema::hasTable('settings')) {
+        if (! Schema::hasTable('settings')) {
             self::$hierarchyCache = $default;
 
             return self::$hierarchyCache;
@@ -287,7 +296,7 @@ final class OrgScopes
         $setting = Setting::query()->where('group', 'org')->where('key', 'scope_hierarchy')->value('value');
         $decoded = is_string($setting) ? json_decode($setting, true) : null;
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             self::$hierarchyCache = $default;
 
             return self::$hierarchyCache;
@@ -304,7 +313,7 @@ final class OrgScopes
             }
         }
 
-        if (!self::isAcyclic($clean)) {
+        if (! self::isAcyclic($clean)) {
             self::$hierarchyCache = $default;
 
             return self::$hierarchyCache;
@@ -325,7 +334,7 @@ final class OrgScopes
     }
 
     /**
-     * @param array<string, string|null> $hierarchy
+     * @param  array<string, string|null>  $hierarchy
      */
     public static function isAcyclic(array $hierarchy): bool
     {
@@ -333,7 +342,7 @@ final class OrgScopes
         $active = [];
 
         foreach (array_keys($hierarchy) as $slug) {
-            if (!self::dfsAcyclic($slug, $hierarchy, $visited, $active)) {
+            if (! self::dfsAcyclic($slug, $hierarchy, $visited, $active)) {
                 return false;
             }
         }
@@ -368,7 +377,7 @@ final class OrgScopes
     }
 
     /**
-     * @param array<int, string> $scopes
+     * @param  array<int, string>  $scopes
      * @return array<int, string>
      */
     public static function expandManaged(array $scopes): array
@@ -389,9 +398,9 @@ final class OrgScopes
     }
 
     /**
-     * @param array<string, string|null> $hierarchy
-     * @param array<string, bool> $visited
-     * @param array<string, bool> $active
+     * @param  array<string, string|null>  $hierarchy
+     * @param  array<string, bool>  $visited
+     * @param  array<string, bool>  $active
      */
     private static function dfsAcyclic(string $node, array $hierarchy, array &$visited, array &$active): bool
     {
@@ -406,7 +415,7 @@ final class OrgScopes
         $active[$node] = true;
         $parent = $hierarchy[$node] ?? null;
 
-        if (is_string($parent) && $parent !== '' && isset($hierarchy[$parent]) && !self::dfsAcyclic($parent, $hierarchy, $visited, $active)) {
+        if (is_string($parent) && $parent !== '' && isset($hierarchy[$parent]) && ! self::dfsAcyclic($parent, $hierarchy, $visited, $active)) {
             return false;
         }
 

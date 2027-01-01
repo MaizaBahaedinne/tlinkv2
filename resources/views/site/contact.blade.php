@@ -15,7 +15,7 @@
     <section class="bg-white py-16 md:py-24">
         <div class="mx-auto grid max-w-6xl gap-8 px-4 lg:grid-cols-5">
             <aside class="h-fit rounded-3xl bg-ink p-8 text-white shadow-xl shadow-black/10 lg:col-span-2 md:p-10">
-                <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-600">{{ __('site.contact.kicker') }}</p>
+                <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-brand-400">{{ __('site.contact.kicker') }}</p>
                 <h2 class="mt-3 font-display text-3xl font-extrabold">{{ __('site.contact.details') }}</h2>
                 <dl class="mt-8 grid gap-6 text-sm">
                     @if($email = $site->get('contact_email'))
@@ -56,7 +56,7 @@
                         @error('message')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <button type="submit" class="w-fit rounded-full bg-brand-600 px-8 py-3.5 font-bold text-white shadow-lg shadow-brand-600/30 transition hover:bg-ink">{{ __('site.contact.send') }}</button>
+                    <button type="submit" class="site-btn w-fit rounded-full bg-brand-600 px-8 py-3.5 font-bold text-white shadow-lg shadow-brand-600/30 transition hover:bg-ink">{{ __('site.contact.send') }}</button>
                 </form>
             </div>
         </div>

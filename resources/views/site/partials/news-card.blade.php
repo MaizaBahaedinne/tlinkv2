@@ -1,7 +1,7 @@
 @php
     $title = $item->text('title');
 @endphp
-<article class="site-card flex flex-col overflow-hidden">
+<article data-reveal class="site-card flex flex-col overflow-hidden">
     @if($cover = $item->coverUrl())
         <a href="{{ route('site.news.show', ['news' => $item->id]) }}" tabindex="-1" aria-hidden="true">
             <img src="{{ $cover }}" alt="" loading="lazy" class="h-44 w-full object-cover">
@@ -18,6 +18,6 @@
             <a href="{{ route('site.news.show', ['news' => $item->id]) }}" class="hover:text-brand-600">{{ $title }}</a>
         </h3>
         <p class="mt-2 flex-1 text-sm text-slate-600">{{ $item->summary() }}</p>
-        <a href="{{ route('site.news.show', ['news' => $item->id]) }}" class="mt-4 text-sm font-bold text-brand-600 hover:text-brand-800">{{ __('site.read_more') }} →</a>
+        <a href="{{ route('site.news.show', ['news' => $item->id]) }}" class="site-link mt-2 py-2.5 text-sm font-bold text-brand-600 hover:text-brand-800">{{ __('site.read_more') }} <span class="site-arrow" aria-hidden="true">→</span></a>
     </div>
 </article>

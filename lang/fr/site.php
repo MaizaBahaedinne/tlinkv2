@@ -112,6 +112,9 @@ return [
     ],
 
     'home' => [
+        'notify_me' => 'Être prévenu(e)',
+        'marquee_pause' => 'Arrêter le défilement',
+        'marquee_play' => 'Reprendre le défilement',
         'cta_join' => 'Rejoindre la communauté',
         'cta_clubs' => 'Découvrir nos clubs',
         'news_title' => 'Dernières actualités',

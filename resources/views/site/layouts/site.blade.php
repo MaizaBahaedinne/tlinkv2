@@ -35,6 +35,12 @@
         auth()->check() => route('home'),
         default => route('register'),
     };
+    // « Espace membre » s'adresse à ceux qui ont déjà un compte ; « Rejoindre » à ceux qui n'en ont pas.
+    $membersUrl = match (true) {
+        auth()->check() => $joinUrl,
+        $isolated => \App\Support\Domains::url('app', route('login', [], false)),
+        default => route('login'),
+    };
     $title = trim($__env->yieldContent('title'));
     $description = trim($__env->yieldContent('description'));
     $pageTitle = $title !== '' ? $title.' · '.__('site.name') : __('site.name').' · '.__('site.tagline');
@@ -112,13 +118,25 @@
     @elseif($siteCssPath)
         <link rel="stylesheet" href="{{ asset($siteCssPath) }}">
     @endif
+    <script>
+        // Classe posée avant l'affichage : les blocs à faire apparaître ne clignotent pas. Si les animations ne se chargent pas, tout redevient visible.
+        document.documentElement.classList.add('js-anim');
+        setTimeout(function () { if (!window.siteAnimationsReady) { document.documentElement.classList.add('no-reveal'); } }, 2500);
+    </script>
+    @if (file_exists(public_path('hot')) || isset($manifest['resources/js/site.js']))
+        @vite(['resources/js/site.js'])
+    @endif
+    @if($isSiteRoute)
+        {{-- Au survol d'un lien, la page suivante est préparée : la transition est immédiate. --}}
+        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/({{ implode('|', array_keys($locales)) }})/*"},{"not":{"href_matches":"/*/newsletter/*"}}]},"eagerness":"moderate"}]}</script>
+    @endif
     @stack('head')
     <style>
         /* En haut de page : barre classique pleine largeur ; au défilement : pilule flottante. */
         #site-header { transition: padding .25s ease; }
         #site-header .site-bar { background: #fff; border-bottom: 1px solid rgb(226 232 240); transition: max-width .25s ease, border-radius .25s ease, box-shadow .25s ease, background-color .25s ease, margin .25s ease; }
         #site-header.is-scrolled { padding: .75rem .75rem 0; }
-        #site-header.is-scrolled .site-bar { max-width: 80rem; border-radius: 1rem; border: 1px solid rgb(255 255 255 / .6); background: rgb(255 255 255 / .82); box-shadow: 0 8px 30px rgb(15 23 42 / .1), 0 0 0 1px rgb(15 23 42 / .05); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+        #site-header.is-scrolled .site-bar { max-width: 80rem; border-radius: 1rem; border: 1px solid rgb(255 255 255 / .6); background: rgb(255 255 255 / .96); box-shadow: 0 8px 30px rgb(15 23 42 / .1), 0 0 0 1px rgb(15 23 42 / .05); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
         @media (min-width: 1024px) { #site-header.is-scrolled .site-bar { border-radius: 9999px; padding-inline-start: 1.25rem; } }
     </style>
 </head>
@@ -166,7 +184,10 @@
                     </ul>
                 </details>
                 @endunless
-                <a href="{{ $joinUrl }}" class="hidden items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/25 transition hover:shadow-lg hover:brightness-110 sm:inline-flex">{{ __('site.nav.members') }} <span aria-hidden="true" class="rtl:rotate-180">→</span></a>
+                @guest
+                    <a href="{{ $joinUrl }}" class="hidden rounded-full border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-brand-600 hover:text-brand-800 xl:inline-flex">{{ __('site.nav.join') }}</a>
+                @endguest
+                <a href="{{ $membersUrl }}" class="site-btn hidden items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/25 transition hover:shadow-lg hover:brightness-110 sm:inline-flex">{{ __('site.nav.members') }} <span aria-hidden="true" class="site-arrow">→</span></a>
                 <button type="button" id="site-menu-toggle" class="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 lg:hidden" aria-expanded="false" aria-controls="site-menu-panel" aria-label="{{ __('site.footer.navigation') }}">
                     <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path data-icon="open" d="M4 7h16M4 12h16M4 17h16"/><path data-icon="close" class="hidden" d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
@@ -179,7 +200,10 @@
                     @php $active = $routeName === $name || str_starts_with((string) $routeName, $name.'.'); @endphp
                     <a href="{{ route($name) }}" class="rounded-xl px-4 py-3 text-base font-semibold {{ $active ? 'bg-brand-50 text-brand-800' : 'text-slate-700 hover:bg-slate-100' }}">{{ $label }}</a>
                 @endforeach
-                <a href="{{ $joinUrl }}" class="mt-1 rounded-xl bg-gradient-to-r from-brand-600 to-brand-800 px-4 py-3 text-center text-base font-bold text-white">{{ __('site.nav.members') }}</a>
+                @guest
+                    <a href="{{ $joinUrl }}" class="mt-1 rounded-xl border border-slate-300 px-4 py-3 text-center text-base font-bold text-slate-700">{{ __('site.nav.join') }}</a>
+                @endguest
+                <a href="{{ $membersUrl }}" class="mt-1 rounded-xl bg-gradient-to-r from-brand-600 to-brand-800 px-4 py-3 text-center text-base font-bold text-white">{{ __('site.nav.members') }}</a>
             </nav>
         </div>
     </header>
@@ -193,11 +217,11 @@
         @php
             $footerGroups = [
                 __('site.footer.foundation') => ['site.about', 'site.projects', 'site.news', 'site.events'],
-                __('site.footer.community') => ['site.clubs', 'store.showcase', 'academy.showcase', 'site.contact'],
+                __('site.footer.community') => ['site.clubs', 'store.showcase', 'academy.showcase'],
             ];
         @endphp
-        <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-2 lg:grid-cols-4">
-            <div>
+        <div class="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-12 md:gap-10 lg:grid-cols-4">
+            <div class="col-span-2 md:col-span-1">
                 <picture>
                     <source srcset="{{ asset('logoFondation-white.webp') }}" type="image/webp">
                     <img src="{{ asset('logoFondation-white.png') }}" alt="{{ __('site.name') }}" class="h-12 w-auto" loading="lazy" decoding="async">
@@ -224,7 +248,7 @@
             @if($isolated)
                 <div>
                     <p class="text-sm font-bold uppercase tracking-wide text-white">{{ __('site.footer.navigation') }}</p>
-                    <ul class="mt-4 grid gap-2 text-sm">
+                    <ul class="site-footer-links mt-2 grid text-sm">
                         @foreach($nav as $name => $label)
                             <li><a href="{{ route($name) }}" class="hover:text-white">{{ $label }}</a></li>
                         @endforeach
@@ -234,23 +258,23 @@
                 @foreach($footerGroups as $groupTitle => $routes)
                     <div>
                         <p class="text-sm font-bold uppercase tracking-wide text-white">{{ $groupTitle }}</p>
-                        <ul class="mt-4 grid gap-2 text-sm">
+                        <ul class="site-footer-links mt-2 grid text-sm">
                             @foreach($routes as $name)
                                 @isset($nav[$name])
                                     <li><a href="{{ route($name) }}" class="hover:text-white">{{ $nav[$name] }}</a></li>
                                 @endisset
                             @endforeach
                             @if($loop->last)
-                                <li><a href="{{ $joinUrl }}" class="font-semibold text-white hover:text-brand-100">{{ __('site.nav.members') }}</a></li>
+                                <li><a href="{{ $membersUrl }}" class="font-semibold text-white hover:text-brand-100">{{ __('site.nav.members') }}</a></li>
                             @endif
                         </ul>
                     </div>
                 @endforeach
             @endif
 
-            <div>
+            <div class="col-span-2 md:col-span-1">
                 <p class="text-sm font-bold uppercase tracking-wide text-white">{{ __('site.footer.contact') }}</p>
-                <ul class="mt-4 grid gap-2 text-sm">
+                <ul class="site-footer-links mt-2 grid text-sm">
                     @if($email = $site->get('contact_email'))
                         <li><a href="mailto:{{ $email }}" class="hover:text-white">{{ $email }}</a></li>
                     @endif
@@ -265,7 +289,7 @@
             </div>
         </div>
         <div class="border-t border-white/10 px-4 py-4 text-center text-xs">
-            © {{ now()->year }} Fondation Tunivisions. Tous droits réservés. · Propulsé par Persomy.com
+            © {{ now()->year }} {{ __('site.name') }}. {{ __('site.footer.rights') }} · Propulsé par Persomy.com
         </div>
     </footer>
     <script>

@@ -6,20 +6,26 @@ use App\Models\Advert;
 use App\Models\Comment;
 use App\Models\Governorate;
 use App\Models\Partner;
-use App\Support\AccessScope;
-use App\Support\FeedPostPresenter;
-use Illuminate\Http\JsonResponse;
 use App\Models\Post;
 use App\Models\PostAttachment;
 use App\Models\PostReaction;
 use App\Models\PostShare;
 use App\Models\PostView;
+use App\Models\UserBadge;
+use App\Support\AccessScope;
+use App\Support\AppMenu;
+use App\Support\Challenges\ActivityCalendar;
+use App\Support\Challenges\Challenges;
+use App\Support\FeedPostPresenter;
+use App\Support\PendingMemberships;
+use App\Support\Stories;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FeedController extends Controller
 {
@@ -36,6 +42,7 @@ class FeedController extends Controller
             : array_values(array_filter(self::VISIBILITIES, fn (string $v): bool => $v !== 'public'));
 
         $posts = FeedPostPresenter::load()
+            ->visibleTo($request->user())
             ->latest('published_at')
             ->latest('id')
             ->paginate(self::PER_PAGE);
@@ -75,8 +82,8 @@ class FeedController extends Controller
                 'academy' => route('academy.index'),
                 'challenges' => route('challenges.index'),
             ],
-            'myBadges' => $request->user() === null ? [] : \App\Models\UserBadge::earnedBy($request->user()->id)
-                ->map(fn (\App\Models\UserBadge $earned): array => [
+            'myBadges' => $request->user() === null ? [] : UserBadge::earnedBy($request->user()->id)
+                ->map(fn (UserBadge $earned): array => [
                     'id' => $earned->badge->id,
                     'name' => $earned->badge->name,
                     'tier' => $earned->badge->tierLabel(),
@@ -85,12 +92,12 @@ class FeedController extends Controller
                     'icon' => $earned->badge->iconClass(),
                     'gradient' => $earned->badge->gradient(),
                 ])->values(),
-            'menu' => \App\Support\AppMenu::for($request),
-            'storiesEnabled' => $request->user() !== null && \App\Support\Stories::enabled(),
-            'stories' => $request->user() !== null && \App\Support\Stories::enabled() ? \App\Support\Stories::feedFor($request->user()) : [],
-            'upcoming' => \App\Support\Challenges\ActivityCalendar::for($request->user()),
-            'upcomingEnabled' => $request->user() !== null && \App\Support\Challenges\Challenges::enabled(),
-            'pendingMemberships' => \App\Support\PendingMemberships::for($request->user()),
+            'menu' => AppMenu::for($request),
+            'storiesEnabled' => $request->user() !== null && Stories::enabled(),
+            'stories' => $request->user() !== null && Stories::enabled() ? Stories::feedFor($request->user()) : [],
+            'upcoming' => ActivityCalendar::for($request->user()),
+            'upcomingEnabled' => $request->user() !== null && Challenges::enabled(),
+            'pendingMemberships' => PendingMemberships::for($request->user()),
             'governorates' => Governorate::query()->orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
@@ -106,7 +113,7 @@ class FeedController extends Controller
     /** Publications les plus récentes, pour l'actualisation en direct du fil (compteurs, réactions, commentaires, nouveautés). */
     public function latest(Request $request): JsonResponse
     {
-        $posts = FeedPostPresenter::load()->latest('published_at')->latest('id')->limit(self::PER_PAGE)->get();
+        $posts = FeedPostPresenter::load()->visibleTo($request->user())->latest('published_at')->latest('id')->limit(self::PER_PAGE)->get();
 
         return response()->json(['posts' => FeedPostPresenter::collection($posts, $request->user()->id)]);
     }
@@ -184,6 +191,8 @@ class FeedController extends Controller
 
     public function react(Request $request, Post $post): RedirectResponse|JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $data = $request->validate([
             'reaction_type' => ['required', 'in:like,support,insightful,celebrate'],
         ]);
@@ -212,6 +221,8 @@ class FeedController extends Controller
 
     public function comment(Request $request, Post $post): RedirectResponse|JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         if (! $post->comments_enabled) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'Commentaires desactives pour ce post.'], 422)
@@ -223,7 +234,7 @@ class FeedController extends Controller
             'parent_id' => ['nullable', 'integer', Rule::exists('comments', 'id')],
         ]);
 
-        if (!empty($data['parent_id'])) {
+        if (! empty($data['parent_id'])) {
             $isParentInSamePost = Comment::query()
                 ->whereKey($data['parent_id'])
                 ->where('post_id', $post->id)
@@ -289,6 +300,8 @@ class FeedController extends Controller
 
     public function share(Request $request, Post $post): RedirectResponse|JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $data = $request->validate([
             'channel' => ['nullable', 'in:internal,copy_link,external'],
         ]);
@@ -304,6 +317,8 @@ class FeedController extends Controller
 
     public function view(Request $request, Post $post): RedirectResponse|JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $user = $request->user();
 
         if ($user) {
@@ -329,8 +344,12 @@ class FeedController extends Controller
         return $this->done($request, $post, 'Vue comptabilisee.');
     }
 
-    public function showAttachment(PostAttachment $attachment): StreamedResponse
+    /** Photo ou vidéo d'une publication : mêmes lecteurs que la publication elle-même. */
+    public function showAttachment(Request $request, PostAttachment $attachment): StreamedResponse
     {
+        $post = $attachment->post;
+        abort_unless($post !== null && $post->isVisibleTo($request->user()), 404);
+
         $disk = $attachment->disk ?: 'public';
 
         if (! Storage::disk($disk)->exists($attachment->path)) {
@@ -342,7 +361,7 @@ class FeedController extends Controller
             basename($attachment->path),
             [
                 'Content-Type' => $attachment->mime_type,
-                'Cache-Control' => 'public, max-age=86400',
+                'Cache-Control' => $post->visibility === 'public' ? 'public, max-age=86400' : 'private, no-store',
             ]
         );
     }

@@ -4,6 +4,7 @@ use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\AcademyQuizController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\NativeAuthController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -11,28 +12,42 @@ use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ClubController;
+use App\Http\Controllers\EventCompletionController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\GuideController;
+use App\Http\Controllers\HistoryOnboardingController;
+use App\Http\Controllers\IdentityVerificationController;
 use App\Http\Controllers\InfoSessionController;
+use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\MarketingAccessController;
+use App\Http\Controllers\MemberCardController;
+use App\Http\Controllers\MemberEventController;
 use App\Http\Controllers\MemberProfileController;
 use App\Http\Controllers\MembershipRequestController;
 use App\Http\Controllers\MentoringController;
 use App\Http\Controllers\MessengerController;
-use App\Http\Controllers\WebmailController;
+use App\Http\Controllers\MyMeetingsController;
 use App\Http\Controllers\MyOfficeController;
+use App\Http\Controllers\MyTasksController;
 use App\Http\Controllers\NotificationPageController;
 use App\Http\Controllers\OrgChartController;
 use App\Http\Controllers\PositionJoinController;
-use App\Http\Controllers\SearchController;
-use App\Http\Controllers\IdentityVerificationController;
 use App\Http\Controllers\PrivateMediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushDeviceController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ShowcaseController;
+use App\Http\Controllers\SponsorshipController;
 use App\Http\Controllers\StoreCartController;
-use App\Http\Controllers\StoreReviewController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\StoreOrderController;
+use App\Http\Controllers\StoreReviewController;
+use App\Http\Controllers\StoryController;
+use App\Http\Controllers\WebmailController;
+use App\Http\Controllers\WebPushController;
+use App\Support\ClubPage;
 use App\Support\Domains;
+use App\Support\OrgChart\ClubTemplates;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -71,16 +86,16 @@ Route::post('/invitation/{token}', [PositionJoinController::class, 'storeInvitat
 
 // Inscrits importés d'un événement : ils retrouvent leur fiche avec leur numéro de téléphone et la complètent (public, limité en débit).
 Route::prefix('inscription-evenement/{event}')->whereNumber('event')->group(function (): void {
-    Route::get('/', [\App\Http\Controllers\EventCompletionController::class, 'show'])->name('event.complete');
-    Route::post('/telephone', [\App\Http\Controllers\EventCompletionController::class, 'lookup'])->middleware('throttle:8,1')->name('event.complete.lookup');
-    Route::post('/changer', [\App\Http\Controllers\EventCompletionController::class, 'forget'])->name('event.complete.forget');
-    Route::get('/postes', [\App\Http\Controllers\EventCompletionController::class, 'positions'])->middleware('throttle:60,1')->name('event.complete.positions');
-    Route::post('/', [\App\Http\Controllers\EventCompletionController::class, 'store'])->middleware('throttle:10,10')->name('event.complete.store');
+    Route::get('/', [EventCompletionController::class, 'show'])->name('event.complete');
+    Route::post('/telephone', [EventCompletionController::class, 'lookup'])->middleware('throttle:8,1')->name('event.complete.lookup');
+    Route::post('/changer', [EventCompletionController::class, 'forget'])->name('event.complete.forget');
+    Route::get('/postes', [EventCompletionController::class, 'positions'])->middleware('throttle:60,1')->name('event.complete.positions');
+    Route::post('/', [EventCompletionController::class, 'store'])->middleware('throttle:10,10')->name('event.complete.store');
 });
 
 // Identité installable de chaque sous-domaine (nom, logo) et liens vérifiés Android (ouvrir l'application installée).
-Route::get('/manifest.webmanifest', [\App\Http\Controllers\AppManifestController::class, 'manifest'])->name('manifest');
-Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\AppManifestController::class, 'assetLinks'])->name('well-known.assetlinks');
+Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
+Route::get('/.well-known/assetlinks.json', [AppManifestController::class, 'assetLinks'])->name('well-known.assetlinks');
 
 // Connexion des applications mobiles par le navigateur du téléphone (voir NativeAuthController).
 Route::get('/auth/native/start', [NativeAuthController::class, 'start'])->middleware('throttle:30,1')->name('native.start');
@@ -88,7 +103,7 @@ Route::get('/auth/native/{token}', [NativeAuthController::class, 'consume'])->wh
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/connexion', [LoginController::class, 'show'])->name('login');
-    Route::post('/connexion', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/connexion', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
 
     Route::get('/inscription', [RegisterController::class, 'show'])->name('register');
     Route::post('/inscription', [RegisterController::class, 'store'])->name('register.store');
@@ -193,12 +208,12 @@ Route::get('/posts/attachments/{attachment}', [FeedController::class, 'showAttac
 
 Route::middleware('auth')->group(function (): void {
     // Parcours d'intégration : hub, confirmation de l'e-mail (code à 6 chiffres), renvoi et correction de l'adresse.
-    Route::get('/integration', [\App\Http\Controllers\IntegrationController::class, 'show'])->name('integration.show');
-    Route::post('/email/verifier', [\App\Http\Controllers\IntegrationController::class, 'verify'])->middleware('throttle:10,1')->name('verification.verify');
-    Route::post('/email/verification', [\App\Http\Controllers\IntegrationController::class, 'resend'])->middleware('throttle:3,1')->name('verification.send');
-    Route::post('/integration/email', [\App\Http\Controllers\IntegrationController::class, 'changeEmail'])->middleware('throttle:3,10')->name('integration.email');
-    Route::post('/integration/profil', [\App\Http\Controllers\IntegrationController::class, 'saveProfile'])->middleware('throttle:30,10')->name('integration.profile');
-    Route::post('/integration/statut', [\App\Http\Controllers\IntegrationController::class, 'saveStatus'])->middleware('throttle:30,10')->name('integration.status');
+    Route::get('/integration', [IntegrationController::class, 'show'])->name('integration.show');
+    Route::post('/email/verifier', [IntegrationController::class, 'verify'])->middleware('throttle:10,1')->name('verification.verify');
+    Route::post('/email/verification', [IntegrationController::class, 'resend'])->middleware('throttle:3,1')->name('verification.send');
+    Route::post('/integration/email', [IntegrationController::class, 'changeEmail'])->middleware('throttle:3,10')->name('integration.email');
+    Route::post('/integration/profil', [IntegrationController::class, 'saveProfile'])->middleware('throttle:30,10')->name('integration.profile');
+    Route::post('/integration/statut', [IntegrationController::class, 'saveStatus'])->middleware('throttle:30,10')->name('integration.status');
 
     // Fil d'actualite de l'application T.Link (reserve aux membres connectes).
     Route::get('/feed', [FeedController::class, 'index'])->name('home');
@@ -209,13 +224,13 @@ Route::middleware('auth')->group(function (): void {
 
     // Événements : inscription par release, paiement avec preuve, étapes du programme.
     Route::prefix('evenement/{event}')->whereNumber('event')->name('member.events.')->group(function (): void {
-        Route::get('/', [\App\Http\Controllers\MemberEventController::class, 'show'])->name('show');
-        Route::post('inscription', [\App\Http\Controllers\MemberEventController::class, 'register'])->middleware('throttle:20,1')->name('register');
-        Route::delete('inscription', [\App\Http\Controllers\MemberEventController::class, 'cancel'])->name('cancel');
-        Route::post('paiement', [\App\Http\Controllers\MemberEventController::class, 'pay'])->middleware('throttle:10,1')->name('pay');
-        Route::post('etapes/{session}', [\App\Http\Controllers\MemberEventController::class, 'registerSession'])->whereNumber('session')->name('sessions.register');
-        Route::delete('etapes/{session}', [\App\Http\Controllers\MemberEventController::class, 'cancelSession'])->whereNumber('session')->name('sessions.cancel');
-        Route::post('transport', [\App\Http\Controllers\MemberEventController::class, 'saveTransport'])->name('transport');
+        Route::get('/', [MemberEventController::class, 'show'])->name('show');
+        Route::post('inscription', [MemberEventController::class, 'register'])->middleware('throttle:20,1')->name('register');
+        Route::delete('inscription', [MemberEventController::class, 'cancel'])->name('cancel');
+        Route::post('paiement', [MemberEventController::class, 'pay'])->middleware('throttle:10,1')->name('pay');
+        Route::post('etapes/{session}', [MemberEventController::class, 'registerSession'])->whereNumber('session')->name('sessions.register');
+        Route::delete('etapes/{session}', [MemberEventController::class, 'cancelSession'])->whereNumber('session')->name('sessions.cancel');
+        Route::post('transport', [MemberEventController::class, 'saveTransport'])->name('transport');
     });
     Route::get('/badges', [BadgeController::class, 'index'])->name('badges.index');
 
@@ -228,17 +243,17 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/adhesions/mandats/{participation}', [MembershipRequestController::class, 'destroyPast'])->name('memberships.past.destroy');
 
     // Ma carte de membre : une par adhésion validée et par mandat, avec un QR code qui change toutes les 30 secondes.
-    Route::get('/ma-carte', [\App\Http\Controllers\MemberCardController::class, 'show'])->name('card.show');
-    Route::get('/ma-carte/{card}/code', [\App\Http\Controllers\MemberCardController::class, 'code'])->whereNumber('card')->middleware('throttle:120,1')->name('card.code');
+    Route::get('/ma-carte', [MemberCardController::class, 'show'])->name('card.show');
+    Route::get('/ma-carte/{card}/code', [MemberCardController::class, 'code'])->whereNumber('card')->middleware('throttle:120,1')->name('card.code');
 
     // Parrainage : appeler des personnes vers les postes situés sous le mien (lien, QR code ou e-mail).
-    Route::get('/parrainage', [\App\Http\Controllers\SponsorshipController::class, 'index'])->name('sponsorship.index');
-    Route::post('/parrainage/postes/{node}/invitation', [\App\Http\Controllers\SponsorshipController::class, 'invite'])->whereNumber('node')->middleware('throttle:20,10')->name('sponsorship.invite');
+    Route::get('/parrainage', [SponsorshipController::class, 'index'])->name('sponsorship.index');
+    Route::post('/parrainage/postes/{node}/invitation', [SponsorshipController::class, 'invite'])->whereNumber('node')->middleware('throttle:20,10')->name('sponsorship.invite');
 
     // Guides d'utilisation : bibliothèque de guides animés pas à pas, avec suivi de la progression.
-    Route::get('/guides', [\App\Http\Controllers\GuideController::class, 'index'])->name('guides.index');
-    Route::get('/guides/{slug}', [\App\Http\Controllers\GuideController::class, 'show'])->where('slug', '[a-z0-9\-]+')->name('guides.show');
-    Route::post('/guides/{slug}/progression', [\App\Http\Controllers\GuideController::class, 'progress'])->where('slug', '[a-z0-9\-]+')->middleware('throttle:120,1')->name('guides.progress');
+    Route::get('/guides', [GuideController::class, 'index'])->name('guides.index');
+    Route::get('/guides/{slug}', [GuideController::class, 'show'])->where('slug', '[a-z0-9\-]+')->name('guides.show');
+    Route::post('/guides/{slug}/progression', [GuideController::class, 'progress'])->where('slug', '[a-z0-9\-]+')->middleware('throttle:120,1')->name('guides.progress');
 
     // Tunivisions Stores : boutique, panier, commande, suivi et retours (fermée tant que l'administration ne l'ouvre pas).
     Domains::on('store')->prefix('boutique')->name('store.')->middleware('store.open')->group(function (): void {
@@ -281,7 +296,7 @@ Route::middleware('auth')->group(function (): void {
     // Page profil d'un club : onglets chargés à la demande, actualités publiées par le club.
     Route::get('/clubs', [ClubController::class, 'index'])->name('club.index');
     Route::get('/clubs/{club}', [ClubController::class, 'show'])->whereNumber('club')->name('club.show');
-    Route::get('/clubs/{club}/onglets/{tab}', [ClubController::class, 'tab'])->whereNumber('club')->whereIn('tab', array_keys(\App\Support\ClubPage::TABS))->name('club.tab');
+    Route::get('/clubs/{club}/onglets/{tab}', [ClubController::class, 'tab'])->whereNumber('club')->whereIn('tab', array_keys(ClubPage::TABS))->name('club.tab');
     Route::post('/clubs/{club}/actualites', [ClubController::class, 'storeNews'])->whereNumber('club')->middleware('throttle:10,10')->name('club.news.store');
     Route::delete('/clubs/{club}/actualites/{news}', [ClubController::class, 'destroyNews'])->whereNumber(['club', 'news'])->name('club.news.destroy');
 
@@ -290,9 +305,9 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/appareils', [PushDeviceController::class, 'destroy'])->middleware('throttle:20,1')->name('devices.destroy');
     Route::post('/appareils/diagnostic', [PushDeviceController::class, 'diagnostic'])->middleware('throttle:20,1')->name('devices.diagnostic');
     // Notifications push dans le navigateur (Web Push).
-    Route::post('/appareils/navigateur', [\App\Http\Controllers\WebPushController::class, 'store'])->middleware('throttle:20,1')->name('devices.web.store');
-    Route::delete('/appareils/navigateur', [\App\Http\Controllers\WebPushController::class, 'destroy'])->middleware('throttle:20,1')->name('devices.web.destroy');
-    Route::post('/appareils/navigateur/test', [\App\Http\Controllers\WebPushController::class, 'test'])->middleware('throttle:6,1')->name('devices.web.test');
+    Route::post('/appareils/navigateur', [WebPushController::class, 'store'])->middleware('throttle:20,1')->name('devices.web.store');
+    Route::delete('/appareils/navigateur', [WebPushController::class, 'destroy'])->middleware('throttle:20,1')->name('devices.web.destroy');
+    Route::post('/appareils/navigateur/test', [WebPushController::class, 'test'])->middleware('throttle:6,1')->name('devices.web.test');
 
     // T.Link Messenger : messagerie instantanée (pages + JSON interrogé par le navigateur).
     Route::prefix('messagerie')->name('messenger.')->group(function (): void {
@@ -372,15 +387,15 @@ Route::middleware('auth')->group(function (): void {
     });
 
     // Recherche de la barre de navigation : page de résultats + suggestions (JSON).
-    Route::get('/mes-taches', [\App\Http\Controllers\MyTasksController::class, 'index'])->name('tasks.mine');
+    Route::get('/mes-taches', [MyTasksController::class, 'index'])->name('tasks.mine');
 
     // Accès aux réseaux sociaux des entités : suivi des demandes, charte d'usage à signer, mots de passe.
-    Route::get('/mes-acces-reseaux', [\App\Http\Controllers\MarketingAccessController::class, 'index'])->name('marketing-access.index');
-    Route::get('/mes-acces-reseaux/{accessRequest}/charte', [\App\Http\Controllers\MarketingAccessController::class, 'charter'])->whereNumber('accessRequest')->name('marketing-access.charter');
-    Route::post('/mes-acces-reseaux/{accessRequest}/charte', [\App\Http\Controllers\MarketingAccessController::class, 'sign'])->whereNumber('accessRequest')->name('marketing-access.sign');
-    Route::get('/mes-acces-reseaux/{accessRequest}/acces', [\App\Http\Controllers\MarketingAccessController::class, 'secrets'])->whereNumber('accessRequest')->middleware('throttle:20,1')->name('marketing-access.secrets');
-    Route::get('/mes-reunions', [\App\Http\Controllers\MyMeetingsController::class, 'index'])->name('meetings.mine');
-    Route::post('/mes-reunions/{meeting}/reponse', [\App\Http\Controllers\MyMeetingsController::class, 'respond'])->whereNumber('meeting')->middleware('throttle:30,1')->name('meetings.respond');
+    Route::get('/mes-acces-reseaux', [MarketingAccessController::class, 'index'])->name('marketing-access.index');
+    Route::get('/mes-acces-reseaux/{accessRequest}/charte', [MarketingAccessController::class, 'charter'])->whereNumber('accessRequest')->name('marketing-access.charter');
+    Route::post('/mes-acces-reseaux/{accessRequest}/charte', [MarketingAccessController::class, 'sign'])->whereNumber('accessRequest')->name('marketing-access.sign');
+    Route::get('/mes-acces-reseaux/{accessRequest}/acces', [MarketingAccessController::class, 'secrets'])->whereNumber('accessRequest')->middleware('throttle:20,1')->name('marketing-access.secrets');
+    Route::get('/mes-reunions', [MyMeetingsController::class, 'index'])->name('meetings.mine');
+    Route::post('/mes-reunions/{meeting}/reponse', [MyMeetingsController::class, 'respond'])->whereNumber('meeting')->middleware('throttle:30,1')->name('meetings.respond');
     Route::get('/recherche', [SearchController::class, 'index'])->name('search.index');
     Route::get('/recherche/suggestions', [SearchController::class, 'suggest'])->middleware('throttle:search-suggest')->name('search.suggest');
 
@@ -400,11 +415,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/info-session/quiz/{attempt}', [InfoSessionController::class, 'quiz'])->name('info-session.quiz');
     Route::post('/info-session/quiz/{attempt}', [InfoSessionController::class, 'submit'])->middleware('throttle:20,10')->name('info-session.submit');
     // Après la validation : ancien ou nouveau membre, mandat et poste d'arrivée (historique de la Fondation).
-    Route::get('/bienvenue', [\App\Http\Controllers\HistoryOnboardingController::class, 'show'])->name('onboarding.history');
+    Route::get('/bienvenue', [HistoryOnboardingController::class, 'show'])->name('onboarding.history');
     Route::redirect('/bienvenue/origine', '/bienvenue');
     Route::redirect('/bienvenue/arrivee', '/bienvenue');
-    Route::post('/bienvenue/origine', [\App\Http\Controllers\HistoryOnboardingController::class, 'origin'])->middleware('throttle:20,10')->name('onboarding.origin');
-    Route::post('/bienvenue/arrivee', [\App\Http\Controllers\HistoryOnboardingController::class, 'entry'])->middleware('throttle:20,10')->name('onboarding.entry');
+    Route::post('/bienvenue/origine', [HistoryOnboardingController::class, 'origin'])->middleware('throttle:20,10')->name('onboarding.origin');
+    Route::post('/bienvenue/arrivee', [HistoryOnboardingController::class, 'entry'])->middleware('throttle:20,10')->name('onboarding.entry');
     Route::post('/posts', [FeedController::class, 'storePost'])->name('posts.store');
     Route::patch('/posts/{post}', [FeedController::class, 'updatePost'])->name('posts.update');
     Route::delete('/posts/{post}', [FeedController::class, 'destroyPost'])->name('posts.destroy');
@@ -414,10 +429,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/posts/{post}/share', [FeedController::class, 'share'])->name('posts.share');
 
     // Stories 24 h du fil.
-    Route::post('/stories', [\App\Http\Controllers\StoryController::class, 'store'])->middleware('throttle:20,10')->name('stories.store');
-    Route::get('/stories/{story}/media', [\App\Http\Controllers\StoryController::class, 'media'])->whereNumber('story')->name('stories.media');
-    Route::post('/stories/{story}/vue', [\App\Http\Controllers\StoryController::class, 'view'])->whereNumber('story')->middleware('throttle:240,1')->name('stories.view');
-    Route::delete('/stories/{story}', [\App\Http\Controllers\StoryController::class, 'destroy'])->whereNumber('story')->name('stories.destroy');
+    Route::post('/stories', [StoryController::class, 'store'])->middleware('throttle:20,10')->name('stories.store');
+    Route::get('/stories/{story}/media', [StoryController::class, 'media'])->whereNumber('story')->name('stories.media');
+    Route::post('/stories/{story}/vue', [StoryController::class, 'view'])->whereNumber('story')->middleware('throttle:240,1')->name('stories.view');
+    Route::delete('/stories/{story}', [StoryController::class, 'destroy'])->whereNumber('story')->name('stories.destroy');
     Route::get('/notifications', [NotificationPageController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/non-lues', [NotificationPageController::class, 'unread'])->middleware('throttle:60,1')->name('notifications.unread');
     Route::post('/notifications/{notification}/read', [NotificationPageController::class, 'markRead'])->name('notifications.mark-read');
@@ -693,13 +708,13 @@ Route::middleware(['auth', 'admin.can:entity.manage,membership.manage,approval.r
             Route::post('structure/clubs/{node}/postes/{position}/invitation', [Admin\StructureController::class, 'invitePosition'])->whereNumber(['node', 'position'])->middleware('throttle:20,10')->name('clubs.invite');
             Route::get('structure/roles', fn () => redirect()->route('admin.templates.index', ['category' => 'university_club']))->name('roles.index');
             Route::get('structure/modeles', fn () => redirect()->route('admin.templates.index', ['category' => 'university_club']))->name('templates.home');
-            Route::get('structure/modeles/{category}', [Admin\ClubTemplateController::class, 'index'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.index');
-            Route::put('structure/modeles/{category}', [Admin\ClubTemplateController::class, 'update'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.update');
-            Route::post('structure/modeles/{category}/blocs', [Admin\ClubTemplateController::class, 'store'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.store');
-            Route::post('structure/modeles/{category}/appliquer', [Admin\ClubTemplateController::class, 'apply'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.apply');
-            Route::patch('structure/modeles/{category}/blocs/{key}', [Admin\ClubTemplateController::class, 'updateSlot'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.slot');
-            Route::post('structure/modeles/{category}/blocs/{key}/deplacer', [Admin\ClubTemplateController::class, 'move'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.move');
-            Route::delete('structure/modeles/{category}/blocs/{key}', [Admin\ClubTemplateController::class, 'destroy'])->whereIn('category', array_keys(\App\Support\OrgChart\ClubTemplates::CATEGORIES))->name('templates.destroy');
+            Route::get('structure/modeles/{category}', [Admin\ClubTemplateController::class, 'index'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.index');
+            Route::put('structure/modeles/{category}', [Admin\ClubTemplateController::class, 'update'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.update');
+            Route::post('structure/modeles/{category}/blocs', [Admin\ClubTemplateController::class, 'store'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.store');
+            Route::post('structure/modeles/{category}/appliquer', [Admin\ClubTemplateController::class, 'apply'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.apply');
+            Route::patch('structure/modeles/{category}/blocs/{key}', [Admin\ClubTemplateController::class, 'updateSlot'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.slot');
+            Route::post('structure/modeles/{category}/blocs/{key}/deplacer', [Admin\ClubTemplateController::class, 'move'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.move');
+            Route::delete('structure/modeles/{category}/blocs/{key}', [Admin\ClubTemplateController::class, 'destroy'])->whereIn('category', array_keys(ClubTemplates::CATEGORIES))->name('templates.destroy');
             Route::get('structure/perimetres', [Admin\ScopeSettingsController::class, 'edit'])->name('scopes.edit');
             Route::put('structure/perimetres', [Admin\ScopeSettingsController::class, 'update'])->name('scopes.update');
             Route::post('structure/perimetres/{scope}/validateurs', [Admin\ScopeValidatorController::class, 'store'])->name('scopes.validators.store');

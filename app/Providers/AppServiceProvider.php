@@ -2,13 +2,36 @@
 
 namespace App\Providers;
 
-use Illuminate\Cache\RateLimiting\Limit;
+use App\Models\AppNotification;
+use App\Models\MailLog;
+use App\Models\Mandate;
+use App\Models\Membership;
+use App\Models\OrgAssignment;
 use App\Support\AdminContext;
 use App\Support\AdminMenu;
+use App\Support\Cards\MemberCards;
+use App\Support\Challenges\Challenges;
+use App\Support\Challenges\MyTasks;
+use App\Support\Gamification\ActivityCatalog;
+use App\Support\MailSettings;
+use App\Support\Mentoring\Mentoring;
+use App\Support\Messenger\Messenger;
+use App\Support\MyOffice;
+use App\Support\MyOfficeSpace;
+use App\Support\PositionMemberships;
+use App\Support\RoleSimulator;
+use App\Support\Store\StoreCart;
+use App\Support\Store\StoreSettings;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,30 +49,30 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Boîtes d'envoi enregistrées en administration (Messagerie) : elles priment sur le .env quand elles sont actives.
-        \App\Support\MailSettings::apply();
+        MailSettings::apply();
 
         // Journal des e-mails (Admin > Messagerie > Journal) : une ligne par destinataire, confirmée à l'envoi.
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, [\App\Models\MailLog::class, 'recordSending']);
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, [\App\Models\MailLog::class, 'recordSent']);
+        Event::listen(MessageSending::class, [MailLog::class, 'recordSending']);
+        Event::listen(MessageSent::class, [MailLog::class, 'recordSent']);
 
         // Badges : le recalcul se déclenche à l'enregistrement des modèles listés dans le catalogue d'activités.
-        \App\Support\Gamification\ActivityCatalog::listen();
+        ActivityCatalog::listen();
 
         // Cartes de membre : émises à la validation d'une adhésion, renouvelées ou expirées au changement de mandat.
         // Une erreur de synchronisation est journalisée mais ne doit jamais bloquer la validation d'une adhésion.
-        \App\Models\Membership::saved(fn (\App\Models\Membership $membership) => rescue(fn () => \App\Support\Cards\MemberCards::sync($membership->user_id)));
+        Membership::saved(fn (Membership $membership) => rescue(fn () => MemberCards::sync($membership->user_id)));
         // Titulaire d'un poste du mandat en cours = adhérent validé de ce mandat.
-        \App\Models\OrgAssignment::saved(function (\App\Models\OrgAssignment $assignment): void {
+        OrgAssignment::saved(function (OrgAssignment $assignment): void {
             $userId = $assignment->person?->user_id;
 
             if ($userId !== null) {
-                rescue(fn () => \App\Support\PositionMemberships::sync((int) $userId));
+                rescue(fn () => PositionMemberships::sync((int) $userId));
             }
         });
-        \App\Models\Mandate::saved(function (\App\Models\Mandate $mandate): void {
+        Mandate::saved(function (Mandate $mandate): void {
             if ($mandate->wasRecentlyCreated || $mandate->wasChanged('status')) {
-                rescue(fn () => \App\Support\PositionMemberships::sync());
-                rescue(fn () => \App\Support\Cards\MemberCards::sync());
+                rescue(fn () => PositionMemberships::sync());
+                rescue(fn () => MemberCards::sync());
             }
         });
 
@@ -58,6 +81,25 @@ class AppServiceProvider extends ServiceProvider
 
             return [
                 Limit::perMinute(120)->by($key),
+            ];
+        });
+
+        // Connexion (formulaire et API, compteur commun) : contre les essais de mots de passe. La limite par adresse IP reste large,
+        // car tout un campus peut partager la même.
+        RateLimiter::for('login', function (Request $request): array {
+            $email = $request->input('email');
+            $account = is_string($email) ? Str::lower(trim($email)) : '';
+            $refuse = function (Request $request, array $headers) {
+                $message = 'Trop de tentatives de connexion. Réessaie dans '.($headers['Retry-After'] ?? 60).' secondes.';
+
+                return $request->expectsJson() || $request->is('api/*')
+                    ? response()->json(['message' => $message], 429, $headers)
+                    : back(fallback: route('login'))->withInput($request->only('email'))->withErrors(['email' => $message]);
+            };
+
+            return [
+                Limit::perMinute(5)->by('account:'.$account.'|'.$request->ip())->response($refuse),
+                Limit::perMinute(60)->by('ip:'.$request->ip())->response($refuse),
             ];
         });
 
@@ -95,38 +137,38 @@ class AppServiceProvider extends ServiceProvider
             $request = request();
 
             $view->with('canAdmin', $request->user() !== null && AdminMenu::hasAccess(AdminContext::of($request)));
-            $view->with('canSimulate', $request->user() !== null && \App\Support\RoleSimulator::available($request->user()));
-            $view->with('hasOffice', $request->user() !== null && \App\Support\MyOffice::enabled() && (\App\Support\MyOffice::holdsPosition($request->user()) || \App\Support\MyOfficeSpace::hasActivity($request->user())));
+            $view->with('canSimulate', $request->user() !== null && RoleSimulator::available($request->user()));
+            $view->with('hasOffice', $request->user() !== null && MyOffice::enabled() && (MyOffice::holdsPosition($request->user()) || MyOfficeSpace::hasActivity($request->user())));
             // Parrainage (menu du compte) : réservé aux membres qui occupent un poste.
-            $view->with('canSponsor', $request->user() !== null && \App\Support\MyOffice::holdsPosition($request->user()));
+            $view->with('canSponsor', $request->user() !== null && MyOffice::holdsPosition($request->user()));
         });
 
         // Pastille de notifications non lues de la barre de navigation T.Link.
         View::composer('partials.app-header', function ($view): void {
             $user = request()->user();
 
-            $view->with('unreadNotifications', $user === null ? 0 : \App\Models\AppNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count());
+            $view->with('unreadNotifications', $user === null ? 0 : AppNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count());
 
             // T.Link Messenger : lien et pastille des messages non lus (uniquement si la messagerie est ouverte).
-            $messengerOpen = $user !== null && \App\Support\Messenger\Messenger::enabled();
+            $messengerOpen = $user !== null && Messenger::enabled();
             $view->with('messengerEnabled', $messengerOpen);
-            $view->with('unreadMessages', $messengerOpen ? \App\Support\Messenger\Messenger::unreadCount($user) : 0);
+            $view->with('unreadMessages', $messengerOpen ? Messenger::unreadCount($user) : 0);
 
             // Mentorat : entrée de la navigation (uniquement si le module est ouvert).
-            $view->with('mentoringEnabled', $user !== null && \App\Support\Mentoring\Mentoring::enabled());
+            $view->with('mentoringEnabled', $user !== null && Mentoring::enabled());
 
             // Défis et activités des clubs : entrée de la navigation (module actif).
-            $view->with('challengesEnabled', $user !== null && \App\Support\Challenges\Challenges::enabled());
+            $view->with('challengesEnabled', $user !== null && Challenges::enabled());
 
             // Mes tâches : icône toujours présente, pastille pour les affectations non vues.
-            $myTasks = ($user !== null && \Illuminate\Support\Facades\Schema::hasTable('activity_task_assignees')) ? \App\Support\Challenges\MyTasks::counts($user) : ['total' => 0, 'unseen' => 0];
+            $myTasks = ($user !== null && Schema::hasTable('activity_task_assignees')) ? MyTasks::counts($user) : ['total' => 0, 'unseen' => 0];
             $view->with('myTasksTotal', $myTasks['total']);
             $view->with('myTasksUnseen', $myTasks['unseen']);
 
             // Tunivisions Stores : entrée de la navigation (uniquement si la boutique est ouverte) et pastille du panier.
-            $storeOpen = $user !== null && \App\Support\Store\StoreSettings::enabled();
+            $storeOpen = $user !== null && StoreSettings::enabled();
             $view->with('storeEnabled', $storeOpen);
-            $view->with('storeCartCount', $storeOpen ? \App\Support\Store\StoreCart::count($user) : 0);
+            $view->with('storeCartCount', $storeOpen ? StoreCart::count($user) : 0);
         });
     }
 }

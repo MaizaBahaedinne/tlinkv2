@@ -54,6 +54,12 @@ class FoundationEvent extends Model
         return $this->cover_image_path ? asset('storage/'.ltrim($this->cover_image_path, '/')) : null;
     }
 
+    /** Événement terminé, même si son statut n'a pas été mis à jour. */
+    public function isOver(): bool
+    {
+        return $this->status === 'completed' || ($this->ends_at ?? $this->starts_at->copy()->endOfDay())->isPast();
+    }
+
     /** « Gratuit » ou « 15 TND » ; null tant que le prix n'est pas renseigné. */
     public function priceLabel(): ?string
     {

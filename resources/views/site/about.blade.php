@@ -4,10 +4,6 @@
 @section('description', __('site.seo.about'))
 @section('flush_footer', '1')
 
-@push('head')
-    <script>document.documentElement.classList.add('js-anim');</script>
-@endpush
-
 @php
     $presidentMessage = $site->optional('president_message');
     $presidentName = $site->stored('president_name') ?: ($president['name'] ?? '');
@@ -28,7 +24,7 @@
         <div class="mx-auto grid max-w-6xl grid-cols-2 md:grid-cols-4">
             @foreach(['members', 'clubs', 'governorates', 'events'] as $key)
                 <div class="px-4 py-7 text-center {{ $loop->first ? '' : 'md:border-s md:border-white/10' }}">
-                    <p class="font-display text-3xl font-extrabold text-brand-600 md:text-4xl">{{ number_format($stats[$key], 0, ',', ' ') }}</p>
+                    <p class="font-display text-3xl font-extrabold text-brand-400 md:text-4xl"><x-site.number :value="$stats[$key]" /></p>
                     <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-300">{{ __('site.stats.'.$key) }}</p>
                 </div>
             @endforeach

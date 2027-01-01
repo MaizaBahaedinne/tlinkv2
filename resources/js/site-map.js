@@ -3,29 +3,36 @@ import 'leaflet/dist/leaflet.css';
 
 const element = document.getElementById('clubs-map');
 
+/** Distance (en pixels) sous laquelle deux gouvernorats sont regroupés. */
+const GROUP_DISTANCE = 38;
+
 if (element) {
     const markers = JSON.parse(element.dataset.markers || '[]');
     const clubsLabel = element.dataset.clubsLabel || '';
     const viewLabel = element.dataset.viewLabel || '';
+    const tunisia = L.latLngBounds([[30.2, 7.5], [37.6, 11.7]]);
 
-    const map = L.map(element, { scrollWheelZoom: false, minZoom: 5, maxZoom: 10, zoomControl: true });
-    map.fitBounds([[30.2, 7.6], [37.6, 11.8]]);
+    const map = L.map(element, { scrollWheelZoom: false, minZoom: 5, maxZoom: 11, zoomSnap: 0.25, zoomControl: true, maxBounds: tunisia.pad(0.35) });
+    map.fitBounds(tunisia);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 10,
+        maxZoom: 11,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     }).addTo(map);
 
-    markers.forEach((item) => {
-        const marker = L.circleMarker([item.lat, item.lng], {
-            radius: Math.min(9 + item.count * 1.5, 20),
-            color: '#ffffff',
-            weight: 2,
-            fillColor: item.active ? '#f5a623' : '#d00031',
-            fillOpacity: 0.9,
-        }).addTo(map);
+    const layer = L.layerGroup().addTo(map);
 
-        // Contenu construit en DOM (textContent) : aucune donnée n'est interprétée comme du HTML.
+    /** Pastille portant le nombre de clubs. */
+    const badge = (count, active) => {
+        const size = Math.min(44, 30 + Math.round(Math.sqrt(count) * 1.5));
+        const content = document.createElement('span');
+        content.textContent = String(count);
+
+        return L.divIcon({ className: `club-badge${active ? ' is-active' : ''}`, html: content, iconSize: [size, size] });
+    };
+
+    // Contenu construit en DOM (textContent) : aucune donnée n'est interprétée comme du HTML.
+    const popupFor = (item) => {
         const popup = document.createElement('div');
         const title = document.createElement('strong');
         title.textContent = item.name;
@@ -37,7 +44,43 @@ if (element) {
         link.style.fontWeight = '700';
         popup.append(title, count, link);
 
-        marker.bindPopup(popup);
-        marker.bindTooltip(`${item.name} (${item.count})`, { direction: 'top' });
-    });
+        return popup;
+    };
+
+    /** Regroupe les gouvernorats trop proches à ce niveau de zoom, les plus fournis d'abord. */
+    const groupsAtZoom = () => {
+        const groups = [];
+
+        [...markers].sort((a, b) => b.count - a.count).forEach((item) => {
+            const point = map.latLngToLayerPoint([item.lat, item.lng]);
+            const near = map.getZoom() < map.getMaxZoom() ? groups.find((group) => group.point.distanceTo(point) < GROUP_DISTANCE) : undefined;
+
+            if (near) {
+                near.items.push(item);
+            } else {
+                groups.push({ point, items: [item] });
+            }
+        });
+
+        return groups;
+    };
+
+    const draw = () => {
+        layer.clearLayers();
+
+        groupsAtZoom().forEach(({ items }) => {
+            const total = items.reduce((sum, item) => sum + Number(item.count), 0);
+            const label = `${items.map((item) => item.name).join(', ')} (${total})`;
+            const marker = L.marker([items[0].lat, items[0].lng], { icon: badge(total, items.some((item) => item.active)), title: label, alt: label }).addTo(layer);
+
+            if (items.length === 1) {
+                marker.bindPopup(popupFor(items[0]));
+            } else {
+                marker.on('click', () => map.fitBounds(L.latLngBounds(items.map((item) => [item.lat, item.lng])), { padding: [60, 60] }));
+            }
+        });
+    };
+
+    map.on('zoomend', draw);
+    draw();
 }

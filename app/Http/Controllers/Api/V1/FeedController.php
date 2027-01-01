@@ -22,6 +22,7 @@ class FeedController extends Controller
     public function index(Request $request): JsonResponse
     {
         $posts = Post::query()
+            ->visibleTo($request->user())
             ->with(['author:id,name', 'attachments:id,post_id,disk,path,mime_type'])
             ->withCount(['comments', 'reactions', 'shares', 'views'])
             ->latest('published_at')
@@ -105,6 +106,8 @@ class FeedController extends Controller
 
     public function react(Request $request, Post $post): JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $data = $request->validate([
             'reaction_type' => ['required', 'in:like,support,insightful,celebrate'],
         ]);
@@ -124,12 +127,14 @@ class FeedController extends Controller
 
     public function comment(Request $request, Post $post): JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $data = $request->validate([
             'content' => ['required', 'string', 'max:1000'],
             'parent_id' => ['nullable', 'integer', Rule::exists('comments', 'id')],
         ]);
 
-        if (!empty($data['parent_id'])) {
+        if (! empty($data['parent_id'])) {
             $isParentInSamePost = Comment::query()
                 ->whereKey($data['parent_id'])
                 ->where('post_id', $post->id)
@@ -154,6 +159,8 @@ class FeedController extends Controller
 
     public function share(Request $request, Post $post): JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $data = $request->validate([
             'channel' => ['nullable', 'in:internal,copy_link,external'],
         ]);
@@ -169,6 +176,8 @@ class FeedController extends Controller
 
     public function view(Request $request, Post $post): JsonResponse
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $user = $request->user();
 
         if ($user) {

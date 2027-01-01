@@ -8,7 +8,7 @@
     $encodedUrl = rawurlencode($shareUrl);
     $encodedText = rawurlencode($shareText);
     $isUpcoming = $event->status === 'published' && $event->starts_at->isFuture();
-    $isOver = $event->status === 'completed' || $event->starts_at->isPast();
+    $isOver = $event->isOver();
     $place = collect([$event->location, $event->governorate?->name])->filter()->implode(' · ');
     $priceLabel = $event->priceLabel();
     $description = $description !== '' ? $description : collect([$shareText, $place])->filter()->implode(' · ');
@@ -55,9 +55,9 @@
                             <span class="rounded-full bg-white/25 px-3 py-1 backdrop-blur">{{ __('site.events.status_completed') }}</span>
                         @endif
                         @if(\App\Support\OrgScopes::valid($event->scope))
-                            <span class="rounded-full bg-white/20 px-3 py-1 backdrop-blur">{{ __('site.scopes.'.$event->scope.'.name') }}</span>
+                            <span class="rounded-full bg-white/20 px-3 py-1 backdrop-blur">{{ \App\Support\OrgScopes::publicName($event->scope) }}</span>
                         @endif
-                        @if($priceLabel)
+                        @if($priceLabel && ! $isOver)
                             <span class="rounded-full bg-white/20 px-3 py-1 backdrop-blur">{{ $priceLabel }}</span>
                         @endif
                     </div>
@@ -146,9 +146,9 @@
                 {{ __('site.events.register') }}
                 <span class="mt-3 flex flex-wrap gap-3">
                     @auth
-                        <a href="{{ route('member.events.show', $event) }}" class="rounded-full bg-brand-600 px-5 py-2.5 text-white hover:bg-ink">S’inscrire / voir mon inscription</a>
+                        <a href="{{ route('member.events.show', $event) }}" class="site-btn rounded-full bg-brand-600 px-5 py-2.5 text-white hover:bg-ink">S’inscrire / voir mon inscription</a>
                     @else
-                        <a href="{{ route('login') }}" class="rounded-full bg-brand-600 px-5 py-2.5 text-white hover:bg-ink">{{ __('site.nav.members') }}</a>
+                        <a href="{{ route('login') }}" class="site-btn rounded-full bg-brand-600 px-5 py-2.5 text-white hover:bg-ink">{{ __('site.nav.members') }}</a>
                         <a href="{{ route('register') }}" class="rounded-full border border-brand-600 px-5 py-2.5 text-brand-600 hover:bg-white">{{ __('site.nav.join') }}</a>
                     @endauth
                 </span>

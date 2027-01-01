@@ -19,7 +19,7 @@ class ModerationController extends Controller
             'reason' => ['required', 'string', 'max:2000'],
         ]);
 
-        $post = Post::query()->findOrFail($data['post_id']);
+        $post = Post::query()->visibleTo($request->user())->findOrFail($data['post_id']);
 
         $report = ModerationReport::query()->create([
             'reported_by' => $request->user()->id,

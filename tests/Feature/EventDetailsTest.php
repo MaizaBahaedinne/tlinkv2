@@ -71,7 +71,8 @@ class EventDetailsTest extends TestCase
             ->assertSee('<meta property="og:image" content="'.asset('storage/events/covers/forum.jpg').'">', false)
             ->assertSee('À venir');
 
-        $this->get('/fr/evenements/'.$plain->id)->assertOk()->assertSee('Partager cet événement')->assertDontSee('og:image', false);
+        $this->get('/fr/evenements/'.$plain->id)->assertOk()->assertSee('Partager cet événement')
+            ->assertSee('<meta property="og:image" content="'.asset('hero/hero-main.webp').'">', false);
     }
 
     public function test_zero_price_is_free_and_empty_price_is_hidden(): void

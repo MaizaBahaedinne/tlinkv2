@@ -196,13 +196,19 @@ class Seo
      */
     public static function faq(array $stats): array
     {
-        $numbers = array_map(fn (int $value): string => number_format($value, 0, ',', ' '), $stats);
+        $numbers = array_map(self::number(...), $stats);
 
         return collect((array) trans('site.faq.items', $numbers))
             // Sans club actif, la question « combien de clubs ? » n'a pas de réponse utile.
             ->when($stats['clubs'] === 0, fn ($items) => $items->except('clubs'))
             ->values()
             ->all();
+    }
+
+    /** Nombre lisible ; l'espace insécable évite la coupure et garde l'ordre des chiffres dans un texte arabe. */
+    public static function number(int $value): string
+    {
+        return number_format($value, 0, ',', "\u{00A0}");
     }
 
     private static function absolute(?string $url): ?string

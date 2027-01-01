@@ -112,6 +112,9 @@ return [
     ],
 
     'home' => [
+        'notify_me' => 'Keep me posted',
+        'marquee_pause' => 'Stop scrolling',
+        'marquee_play' => 'Resume scrolling',
         'cta_join' => 'Join the community',
         'cta_clubs' => 'Discover our clubs',
         'news_title' => 'Latest news',
