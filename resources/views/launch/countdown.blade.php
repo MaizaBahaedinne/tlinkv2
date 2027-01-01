@@ -60,7 +60,7 @@
                 <div class="cell"><strong data-u="m">--</strong><span>Minutes</span></div>
                 <div class="cell"><strong data-u="s">--</strong><span>Secondes</span></div>
             </div>
-            <p class="date">Ouverture le {{ $launchAt->locale('fr')->translatedFormat('l j F Y \à H\hi') }}</p>
+            <p class="date" id="count-date" role="status">Ouverture le {{ $launchAt->locale('fr')->translatedFormat('l j F Y \à H\hi') }}</p>
         @endif
 
         @php($newsletterError = session('errors')?->first('email'))
@@ -116,8 +116,8 @@
                     cells.h.textContent = pad(Math.floor(s % 86400 / 3600));
                     cells.m.textContent = pad(Math.floor(s % 3600 / 60));
                     cells.s.textContent = pad(s % 60);
-                    // Rechargements étalés sur une vingtaine de secondes : tous les visiteurs n'arrivent pas sur le serveur au même instant.
-                    if (left <= 0) { clearInterval(timer); setTimeout(function () { location.reload(); }, 1500 + Math.random() * 20000); }
+                    // Rechargements étalés sur une minute : tous les visiteurs n'arrivent pas sur le serveur au même instant.
+                    if (left <= 0) { clearInterval(timer); document.getElementById('count-date').textContent = 'C’est l’heure ! La page s’ouvre toute seule dans moins d’une minute.'; setTimeout(function () { location.reload(); }, 1500 + Math.random() * 60000); }
                 }
 
                 var timer = setInterval(tick, 1000);
