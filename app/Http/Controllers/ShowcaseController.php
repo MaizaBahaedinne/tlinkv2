@@ -15,6 +15,8 @@ use App\Support\MemberModules;
 use App\Support\OrgScopes;
 use App\Support\PublicOrgChart;
 use App\Support\Seo;
+use App\Support\ShowcaseAccount;
+use App\Support\ShowcaseImage;
 use App\Support\Showcases;
 use App\Support\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,6 +64,10 @@ class ShowcaseController extends Controller
         $content = Showcases::localized($key, $record, $current);
         $scopes = Showcases::isApp($key) ? [] : OrgScopes::withDescendants($key);
         $name = Showcases::name($key, $current);
+        $related = $this->newsAndEvents($record, $scopes);
+        $preview = $this->preview($key);
+        $questions = Showcases::questions($name, $content);
+        $image = ShowcaseImage::url($key, $record);
 
         return response()->view('site.showcase.show', [
             'key' => $key,
@@ -74,13 +80,31 @@ class ShowcaseController extends Controller
             'gallery' => array_map(fn (string $path): string => Storage::disk('public')->url($path), $record->gallery ?? []),
             'partners' => Partner::query()->where('is_active', true)->whereKey($record->partner_ids ?? [])->orderBy('sort_order')->orderBy('id')->get(),
             'team' => $this->team($scopes),
-            ...$this->newsAndEvents($record, $scopes),
-            ...$this->preview($key),
-            'action' => $this->mainAction($key),
-            'loginUrl' => Showcases::isApp($key) ? Domains::url('app', route('login', [], false)) : null,
+            ...$related,
+            ...$preview,
+            'questions' => $questions,
+            'action' => $this->mainAction($key, $current),
+            'member' => $request->user()?->loadMissing('profile'),
+            'loginUrl' => ShowcaseAccount::loginUrl($key, $current),
+            'registerUrl' => ShowcaseAccount::registerUrl($key, $current),
             'site' => new SiteSettings,
-            'schema' => $this->schema($key, $name, $content),
+            'title' => Showcases::seoTitle($name, $content),
+            'description' => Showcases::seoDescription($name, $content),
+            'image' => $image,
+            'schema' => Seo::showcase($key, $name, $content, $questions, $image, $record?->updated_at, $related['upcomingEvents'], $preview['courses'] ?? collect()),
         ])->setVary('Accept-Language', false);
+    }
+
+    /** Image de partage ; si le serveur ne peut pas la dessiner, la photo ou le logo de la page. */
+    public function image(string $showcase): Response
+    {
+        abort_unless(array_key_exists($showcase, Showcases::all()) && Showcases::isPublished($showcase), 404);
+
+        $path = rescue(fn (): ?string => ShowcaseImage::path($showcase));
+
+        return $path !== null
+            ? Storage::disk('public')->response($path, null, ['Cache-Control' => 'public, max-age=604800'])
+            : redirect()->to(Showcases::coverUrl($showcase, Showcases::record($showcase)) ?? asset('hero/hero-main.webp'));
     }
 
     public function contact(Request $request, string $showcase): RedirectResponse
@@ -152,7 +176,7 @@ class ShowcaseController extends Controller
     }
 
     /** @return array{label: string, url: string}|null null : pas encore ouvert */
-    private function mainAction(string $key): ?array
+    private function mainAction(string $key, string $locale): ?array
     {
         $member = auth()->check();
 
@@ -163,7 +187,7 @@ class ShowcaseController extends Controller
             $key === 'store' => MemberModules::isOpen('store') ? ['label' => __('site.showcase.store.cta_open'), 'url' => route('store.index')] : null,
             $key === 'academy' => MemberModules::isOpen('academy') ? ['label' => __('site.showcase.academy.cta'), 'url' => route('academy.index')] : null,
             $key === 'messenger' => MemberModules::isOpen('messenger') ? ['label' => __('showcase.cta.open', ['name' => 'Messenger']), 'url' => route('messenger.index')] : null,
-            OrgScopes::openForMembership($key) => ['label' => __('showcase.cta.join'), 'url' => Domains::url('app', route($member ? 'memberships.index' : 'register', [], false))],
+            OrgScopes::openForMembership($key) => ['label' => __('showcase.cta.join'), 'url' => $member ? Domains::url('app', route('memberships.index', [], false)) : ShowcaseAccount::registerUrl($key, $locale)],
             default => ['label' => __('showcase.cta.contact'), 'url' => '#contact'],
         };
     }
@@ -225,16 +249,5 @@ class ShowcaseController extends Controller
             ],
             default => [],
         };
-    }
-
-    /**
-     * @param  array<string, mixed>  $content
-     * @return array<int, array<string, mixed>>
-     */
-    private function schema(string $key, string $name, array $content): array
-    {
-        $page = Seo::showcase($name, $content['tagline'], Showcases::url($key, app()->getLocale()), Showcases::logoUrl($key), Showcases::isApp($key));
-
-        return array_filter([$page, $content['faq'] === [] ? null : Seo::faqPage($content['faq'])]);
     }
 }

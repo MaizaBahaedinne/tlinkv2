@@ -121,10 +121,42 @@
             </div>
         </details>
 
-        <details class="card card-flush" @if($errors->has('contact.*')) open @endif>
+        @php($networks = array_map(fn (array $network): string => $network[0], \App\Support\Showcases::NETWORKS))
+        <details class="card card-flush" @if($errors->hasAny(array_map(fn (string $name): string => 'contact.'.$name, array_keys($networks)))) open @endif>
+            <summary class="card-head"><h2>Réseaux sociaux du projet</h2><span class="text-sm text-muted">{{ count(array_filter(array_intersect_key($content['contact'], $networks))) }} sur {{ count($networks) }}</span></summary>
+            <div class="card-body form-grid">
+                @foreach($networks as $field => $label)
+                    @include('admin.showcases.field', ['path' => 'contact.'.$field, 'label' => $label.' (https://…)', 'max' => 255, 'rows' => 1, 'dir' => 'ltr', 'aria' => null])
+                @endforeach
+                <p class="hint span-2">Seuls les réseaux remplis apparaissent sur la page.@unless(\App\Support\Showcases::isApp($key)) Sans lien Facebook ou Instagram ici, la page reprend ceux du projet dans les comptes marketing.@endunless</p>
+            </div>
+        </details>
+
+        <details class="card card-flush" @if($errors->hasAny(['seo_title.*', 'seo_description.*'])) open @endif>
+            <summary class="card-head"><h2>Référencement et partage</h2></summary>
+            <div class="card-body">
+                <p class="text-sm text-muted">Laissés vides, ces textes sont déduits du nom et de l’accroche.</p>
+                @foreach(\App\Support\Showcases::SEO as $field => [$label, $max, $rows])
+                    <fieldset class="showcase-row-fields">
+                        <legend>{{ $label }}</legend>
+                        <div class="showcase-langs">
+                            @foreach($locales as $code => $meta)
+                                @include('admin.showcases.field', ['path' => "$field.$code", 'label' => $meta['name'], 'max' => $max, 'rows' => $rows, 'dir' => $meta['dir'], 'aria' => $label.', '.$meta['name']])
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endforeach
+                @if($published)
+                    <p class="text-sm text-muted">Image affichée quand la page est partagée. Elle suit la couleur, la photo d’accueil et le logo.</p>
+                    <img src="{{ $shareImage }}" alt="Image de partage de {{ $name }}" width="1200" height="630" loading="lazy" class="showcase-share">
+                @endif
+            </div>
+        </details>
+
+        <details class="card card-flush" @if($errors->hasAny(['contact.email', 'contact.phone'])) open @endif>
             <summary class="card-head"><h2>Contact</h2></summary>
             <div class="card-body form-grid">
-                @foreach(['email' => ['E-mail du projet', 190], 'phone' => ['Téléphone', 40], 'facebook' => ['Page Facebook (https://…)', 255], 'instagram' => ['Page Instagram (https://…)', 255]] as $field => [$label, $max])
+                @foreach(['email' => ['E-mail du projet', 190], 'phone' => ['Téléphone', 40]] as $field => [$label, $max])
                     @include('admin.showcases.field', ['path' => 'contact.'.$field, 'label' => $label, 'max' => $max, 'rows' => 1, 'dir' => 'ltr', 'aria' => null])
                 @endforeach
                 <p class="hint span-2">Les messages arrivent dans « Messages du site », classés par page. Une copie part à l’e-mail du projet s’il est rempli. Sans e-mail ni téléphone, la page affiche ceux de la Fondation.</p>

@@ -158,6 +158,93 @@ class ShowcaseTest extends TestCase
         Storage::disk('public')->assertMissing($second);
     }
 
+    public function test_a_visitor_signs_in_from_a_project_page_and_sees_their_name_in_the_header(): void
+    {
+        $this->defineProject();
+        $page = ShowcasePage::query()->create(['key' => 'we-are-carthage', 'content' => []]);
+        $user = User::factory()->create(['first_name' => 'Amira', 'last_name' => 'Ben Salah']);
+
+        $this->get('/fr/projets/we-are-carthage')->assertSee(route('showcase.login', 'we-are-carthage'), false)->assertDontSee('Se déconnecter');
+        $this->from('/connexion/we-are-carthage')->post('/connexion/we-are-carthage', ['email' => $user->email, 'password' => 'faux', 'langue' => 'fr'])
+            ->assertRedirect('/connexion/we-are-carthage')->assertSessionHasErrors(['email' => 'E-mail ou mot de passe incorrect.']);
+        $this->assertGuest();
+
+        $this->post('/connexion/we-are-carthage', ['email' => $user->email, 'password' => 'password', 'langue' => 'fr'])->assertRedirect('/fr/projets/we-are-carthage');
+        $this->get('/fr/projets/we-are-carthage')->assertSee('Amira Ben Salah')->assertSee('Se déconnecter');
+
+        $this->post('/deconnexion', ['vitrine' => 'we-are-carthage', 'langue' => 'fr'])->assertRedirect('/fr/projets/we-are-carthage');
+        $page->update(['is_published' => false]);
+        $this->get('/connexion/we-are-carthage')->assertNotFound();
+        $this->get('/connexion/inconnu')->assertNotFound();
+    }
+
+    public function test_a_disabled_account_cannot_sign_in_from_a_project_page(): void
+    {
+        $user = User::factory()->create(['is_active' => false]);
+
+        $this->post('/connexion/academy', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_a_visitor_creates_an_account_from_a_project_page(): void
+    {
+        $this->defineProject();
+        ShowcasePage::query()->create(['key' => 'we-are-carthage', 'content' => []]);
+        $account = ['first_name' => 'Amira', 'last_name' => 'Ben Salah', 'email' => 'amira@example.test', 'password' => 'Secret-1234', 'password_confirmation' => 'Secret-1234', 'langue' => 'fr'];
+
+        $this->get('/inscription/we-are-carthage?langue=fr')->assertOk()->assertSee('Créer un compte');
+        $this->post('/inscription/we-are-carthage', $account)->assertSessionHasErrors('email'); // envoyé trop vite
+
+        $this->travel(10)->seconds();
+        $this->post('/inscription/we-are-carthage', $account)->assertSessionHasNoErrors()->assertRedirect('/fr/projets/we-are-carthage');
+        $this->assertAuthenticatedAs(User::query()->where('email', 'amira@example.test')->sole());
+    }
+
+    public function test_a_forgotten_password_leads_back_to_the_project_sign_in_page(): void
+    {
+        $this->get('/mot-de-passe-oublie?vitrine=academy&langue=fr')->assertOk()->assertSee(route('showcase.login', 'academy'), false);
+        $this->get('/mot-de-passe-oublie?vitrine=inconnu')->assertOk()->assertDontSee('/connexion/', false);
+    }
+
+    public function test_each_project_shows_its_own_social_networks_only(): void
+    {
+        $this->defineProject();
+        $admin = $this->admin();
+        $save = fn (array $contact) => $this->actingAs($admin)->put(route('admin.showcases.update', 'we-are-carthage'), ['color' => '#0f6b5c', 'is_published' => 1, 'contact' => $contact]);
+
+        $save(['tiktok' => 'https://facebook.com/carthage'])->assertSessionHasErrors('contact.tiktok');
+        $save(['instagram' => 'https://notinstagram.com/carthage'])->assertSessionHasErrors('contact.instagram');
+        $save(['instagram' => 'https://www.instagram.com/carthage', 'tiktok' => 'https://www.tiktok.com/@carthage'])->assertSessionHasNoErrors();
+
+        $this->get('/fr/projets/we-are-carthage')->assertSee('https://www.tiktok.com/@carthage', false)->assertSee('https://www.instagram.com/carthage', false)->assertDontSee('YouTube');
+        $this->get('/academy/presentation/fr')->assertDontSee('@carthage', false);
+    }
+
+    public function test_a_page_describes_itself_to_search_engines_and_social_networks(): void
+    {
+        Storage::fake('public');
+        $this->defineProject();
+        ShowcasePage::query()->create(['key' => 'we-are-carthage', 'content' => [
+            'tagline' => ['fr' => 'Faire vivre Carthage'], 'action' => ['fr' => 'We Are Carthage organise des visites.'],
+            'seo_title' => ['fr' => 'Visites guidées de Carthage'], 'contact' => ['facebook' => 'https://www.facebook.com/carthage'],
+        ]]);
+
+        $html = $this->get('/fr/projets/we-are-carthage')->assertOk()
+            ->assertSee('<title>Visites guidées de Carthage</title>', false)
+            ->assertSee('<meta property="og:title" content="Visites guidées de Carthage">', false)->getContent();
+
+        preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $script);
+        $graph = collect(json_decode($script[1], true, 512, JSON_THROW_ON_ERROR)['@graph'])->keyBy('@type');
+        $this->assertSame(['https://www.facebook.com/carthage'], $graph['Project']['sameAs']);
+        $this->assertSame('We Are Carthage organise des visites.', $graph['FAQPage']['mainEntity'][0]['acceptedAnswer']['text']);
+        $this->assertSame('fr', $graph['WebPage']['inLanguage']);
+
+        preg_match('#<meta property="og:image" content="([^"]+)">#', $html, $image);
+        $response = $this->get(html_entity_decode($image[1]))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame([1200, 630], array_slice(getimagesizefromstring($response->streamedContent()), 0, 2));
+        $this->get('/vitrine/inconnu/partage.jpg')->assertNotFound();
+    }
+
     public function test_a_member_cannot_edit_a_page(): void
     {
         $this->actingAs(User::factory()->create())->get(route('admin.showcases.index'))->assertForbidden();

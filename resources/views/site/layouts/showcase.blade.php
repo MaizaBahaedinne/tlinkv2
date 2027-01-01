@@ -4,7 +4,6 @@
     $locales = config('site.locales');
     $urls = collect($locales)->map(fn ($meta, $code) => \App\Support\Showcases::url($key, $code));
     $foundationUrl = route('site.home', ['locale' => $locale]);
-    $description = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($content['tagline'] ?: $content['action']), 160);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}" dir="{{ $locales[$locale]['dir'] }}">
@@ -13,7 +12,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @include('partials.favicons', \App\Support\Showcases::isApp($key) ? ['defaultIconSet' => \App\Support\Showcases::APPS[$key]['icon']] : [])
-    <title>{{ $name }} · {{ __('site.name') }}</title>
+    <title>{{ $title }}</title>
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <link rel="canonical" href="{{ $urls[$locale] }}">
@@ -22,32 +21,36 @@
     @endforeach
     <link rel="alternate" hreflang="x-default" href="{{ $urls[config('site.default_locale')] }}">
     <meta property="og:site_name" content="{{ $name }}">
-    <meta property="og:title" content="{{ $name }} · {{ __('site.name') }}">
+    <meta property="og:title" content="{{ $title }}">
     <meta property="og:description" content="{{ $description }}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ $urls[$locale] }}">
-    <meta property="og:image" content="{{ url($cover ?? asset('hero/hero-main.webp')) }}">
+    <meta property="og:image" content="{{ $image }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="{{ \App\Support\ShowcaseImage::WIDTH }}">
+    <meta property="og:image:height" content="{{ \App\Support\ShowcaseImage::HEIGHT }}">
+    <meta property="og:image:alt" content="{{ $name }}, {{ __('showcase.by') }}">
     <meta property="og:locale" content="{{ \App\Support\Seo::OG_LOCALES[$locale] ?? $locale }}">
+    @foreach(array_diff_key(\App\Support\Seo::OG_LOCALES, [$locale => '']) as $alternate)
+        <meta property="og:locale:alternate" content="{{ $alternate }}">
+    @endforeach
+    @foreach($content['social'] as $profileUrl)
+        <meta property="og:see_also" content="{{ $profileUrl }}">
+    @endforeach
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $title }}">
+    <meta name="twitter:description" content="{{ $description }}">
+    <meta name="twitter:image" content="{{ $image }}">
+    <meta name="twitter:image:alt" content="{{ $name }}, {{ __('showcase.by') }}">
     <script type="application/ld+json">{!! \App\Support\Seo::jsonLd($site, $schema) !!}</script>
     @vite(['resources/css/site.css', 'resources/js/site.js'])
-    <style>
-        /* Couleur du projet : les nuances en sont déduites. */
-        :root {
-            --color-brand-600: {{ $color }};
-            --color-brand-800: color-mix(in srgb, {{ $color }} 78%, #000);
-            --color-brand-900: color-mix(in srgb, {{ $color }} 52%, #000);
-            --color-brand-400: color-mix(in srgb, {{ $color }} 45%, #fff);
-            --color-brand-100: color-mix(in srgb, {{ $color }} 13%, #fff);
-            --color-brand-50: color-mix(in srgb, {{ $color }} 4%, #fff);
-        }
-    </style>
+    @include('site.showcase.partials.theme')
     <script>
         document.documentElement.classList.add('js-anim');
         setTimeout(function () { if (!window.siteAnimationsReady) { document.documentElement.classList.add('no-reveal'); } }, 2500);
     </script>
 </head>
-<body class="min-h-screen bg-white font-sans text-slate-800 antialiased">
+<body id="top" class="min-h-screen bg-white font-sans text-slate-800 antialiased">
     @include('partials.google-tag-noscript')
     <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{{ __('site.skip') }}</a>
 
@@ -78,6 +81,12 @@
                 </ul>
             </details>
 
+            @if($member)
+                @include('site.showcase.partials.member-menu')
+            @else
+                <a href="{{ $loginUrl }}" class="site-btn hidden min-h-11 shrink-0 items-center rounded-full bg-brand-600 px-5 text-sm font-bold text-white hover:bg-brand-800 sm:inline-flex">{{ __('showcase.auth.login') }}</a>
+            @endif
+
             <details class="relative lg:hidden" data-menu>
                 <summary class="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-full text-slate-700 hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="{{ __('showcase.menu') }}">
                     <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -86,6 +95,7 @@
                     @foreach($sections as $anchor => $label)
                         <a href="#{{ $anchor }}" class="rounded-xl px-4 py-3 font-semibold text-slate-700 hover:bg-brand-50">{{ $label }}</a>
                     @endforeach
+                    @unless($member)<a href="{{ $loginUrl }}" class="mt-2 rounded-full bg-brand-600 px-4 py-3 text-center font-bold text-white sm:hidden">{{ __('showcase.auth.login') }}</a>@endunless
                 </nav>
             </details>
         </div>
@@ -93,32 +103,7 @@
 
     <main id="contenu">@yield('content')</main>
 
-    <footer class="bg-ink text-slate-300">
-        <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 md:flex-row md:items-center md:justify-between">
-            <div>
-                <p class="font-display text-2xl font-bold text-white"><bdi>{{ $name }}</bdi></p>
-                <a href="{{ $foundationUrl }}" class="mt-4 inline-flex items-center gap-4" aria-label="{{ __('showcase.by_link') }}">
-                    <span lang="en" dir="ltr" class="text-sm font-semibold text-white">{{ __('showcase.by') }}</span>
-                    <img src="{{ asset('logoFondation-white.webp') }}" alt="" class="h-10 w-auto" loading="lazy">
-                </a>
-            </div>
-            <ul class="flex flex-wrap gap-x-5 font-semibold text-white">
-                @if($loginUrl)
-                    @guest<li><a href="{{ $loginUrl }}" class="inline-flex min-h-11 items-center hover:underline">{{ __('site.showcase.login') }}</a></li>@endguest
-                @endif
-                @foreach(['facebook' => 'Facebook', 'instagram' => 'Instagram'] as $network => $label)
-                    @if($content['contact'][$network] !== '')<li><a href="{{ $content['contact'][$network] }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center hover:underline">{{ $label }}</a></li>@endif
-                @endforeach
-                <li><a href="#contact" class="inline-flex min-h-11 items-center hover:underline">{{ __('showcase.nav.contact') }}</a></li>
-            </ul>
-        </div>
-        <div class="border-t border-white/10">
-            <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm md:flex-row md:justify-between">
-                <p>© {{ now()->year }} {{ __('site.name') }}. {{ __('site.footer.rights') }}</p>
-                <p lang="en" dir="ltr">Made with love by <a href="https://www.persomy.com/" target="_blank" rel="noopener" class="inline-block py-2 font-bold text-white underline underline-offset-4">persomy.com</a></p>
-            </div>
-        </div>
-    </footer>
+    @include('site.showcase.partials.footer')
     <script>
         // Les menus se ferment après un choix, au clic ailleurs ou avec Échap.
         (function () {

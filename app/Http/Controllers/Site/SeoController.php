@@ -7,12 +7,14 @@ use App\Models\FoundationEvent;
 use App\Models\SiteNews;
 use App\Models\SiteProject;
 use App\Support\Domains;
+use App\Support\LaunchGate;
 use App\Support\Showcases;
 use App\Support\SiteSettings;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -23,23 +25,25 @@ class SeoController extends Controller
     /** Pages fixes de la vitrine. */
     private const PAGES = ['site.home', 'site.about', 'site.projects', 'site.news', 'site.events', 'site.clubs', 'site.contact'];
 
-    /** Un robots.txt par hôte : seule la vitrine publie un plan de site, les outils internes ne sont pas explorés. */
+    /** Un robots.txt par hôte : les outils internes ne sont pas explorés. */
     public function robots(Request $request): Response
     {
         $section = Domains::sectionOf($request);
+        // Le plan du site de la Fondation contient aussi les vitrines, chacune à son adresse : leur robots.txt l'autorise.
+        $sitemap = 'Sitemap: '.Domains::url('site', '/sitemap.xml');
 
         $lines = match (true) {
             $section === 'webmail' => ['User-agent: *', 'Disallow: /'],
             // Messenger : seule sa page de présentation est publique.
-            $section === 'messenger' => ['User-agent: *', 'Allow: /$', 'Allow: /presentation/', 'Allow: /build/', 'Allow: /app-icons/', 'Disallow: /'],
-            $section !== null => ['User-agent: *', 'Disallow: /admin', 'Disallow: /api/'],
+            $section === 'messenger' => ['User-agent: *', 'Allow: /$', 'Allow: /presentation/', 'Allow: /build/', 'Allow: /app-icons/', 'Allow: /vitrine/', 'Allow: /llms.txt', 'Disallow: /', '', $sitemap],
+            $section !== null => ['User-agent: *', 'Disallow: /admin', 'Disallow: /api/', '', $sitemap],
             default => [
                 'User-agent: *',
                 'Disallow: /admin',
                 'Disallow: /api/',
                 'Disallow: /*/newsletter/desinscription/',
                 '',
-                'Sitemap: '.Domains::url('site', '/sitemap.xml'),
+                $sitemap,
             ],
         };
 
@@ -59,12 +63,16 @@ class SeoController extends Controller
         }
 
         foreach (SiteProject::publicPages() as $project) {
-            // Une page à sa propre adresse n'est plus sur ce site.
-            if (Domains::projectHost($project->scope) !== null && Showcases::isPublished($project->scope)) {
+            // Ajoutée plus bas, à l'adresse de sa vitrine.
+            if (Showcases::isPublished($project->scope)) {
                 continue;
             }
 
             $this->addUrls($xml, 'site.projects.show', ['slug' => $project->scope], $locales, $project->updated_at);
+        }
+
+        foreach ($this->openShowcases() as $key) {
+            $this->addEntries($xml, collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => Showcases::url($key, $locale)]), Showcases::record($key)?->updated_at);
         }
 
         foreach (SiteNews::query()->visible()->get() as $news) {
@@ -104,7 +112,12 @@ class SeoController extends Controller
         ];
 
         $sections = [
-            'Projets' => SiteProject::publicPages()->map(fn (SiteProject $project): string => $line($project->text('name'), $page('site.projects.show', ['slug' => $project->scope]), $project->text('summary'))),
+            'Services en ligne' => collect($this->openShowcases())->filter(Showcases::isApp(...))->map(fn (string $key): string => $line(Showcases::name($key), Showcases::url($key, 'fr'), Showcases::localized($key, Showcases::record($key), 'fr')['tagline'])),
+            'Projets' => SiteProject::publicPages()->map(fn (SiteProject $project): string => $line(
+                $project->text('name'),
+                Showcases::isPublished($project->scope) ? Showcases::url($project->scope, 'fr') : $page('site.projects.show', ['slug' => $project->scope]),
+                $project->text('summary'),
+            )),
             'Actualités récentes' => SiteNews::query()->visible()->limit(10)->get()->map(fn (SiteNews $news): string => $line($news->text('title'), $news->publicUrl('fr'), $news->published_at->format('d/m/Y').'. '.$news->summary())),
             'Événements à venir' => $this->publicEvents()->where('status', 'published')->where('starts_at', '>=', now()->startOfDay())->orderBy('starts_at')->limit(10)->get()
                 ->map(fn (FoundationEvent $event): string => $line($event->title, $page('site.events.show', ['event' => $event->id]), $event->starts_at->format('d/m/Y').'. '.$event->location)),
@@ -121,6 +134,39 @@ class SeoController extends Controller
         return $this->text($lines);
     }
 
+    /** Résumé factuel d'une application ou d'un projet, à son adresse, pour les assistants IA. */
+    public function showcaseLlms(Request $request): Response
+    {
+        $key = (string) $request->route('showcase');
+        abort_unless(in_array($key, $this->openShowcases(), true), 404);
+
+        app()->setLocale('fr');
+        $name = Showcases::name($key, 'fr');
+        $content = Showcases::localized($key, Showcases::record($key), 'fr');
+        $item = fn (string $title, string $text, string $note = ''): string => '- '.Str::squish($title).(Str::squish($text) !== '' ? ' : '.Str::squish($text) : '').($note !== '' ? ' ('.Str::squish($note).')' : '');
+        $contact = array_filter(['E-mail' => $content['contact']['email'], 'Téléphone' => $content['contact']['phone']] + collect($content['social'])->mapWithKeys(fn (string $url, string $network): array => [Showcases::NETWORKS[$network][0] => $url])->all());
+
+        $sections = [
+            'Pourquoi' => array_filter([Str::squish($content['problem'])]),
+            'Objectifs' => array_map(fn (array $row): string => $item($row['title'], $row['text']), $content['goals']),
+            'Services' => array_map(fn (array $row): string => $item($row['title'], $row['text'], $row['audience']), $content['services']),
+            'Chiffres' => array_map(fn (array $row): string => $item($row['label'], $row['value'], $row['source'] ?? ''), $content['figures']),
+            'Comment participer' => array_map(fn (array $row, int $index): string => ($index + 1).'. '.Str::squish($row['title'].($row['text'] !== '' ? ' : '.$row['text'] : '')), $content['steps'], array_keys($content['steps'])),
+            'Questions fréquentes' => collect(Showcases::questions($name, $content))->flatMap(fn (array $row): array => ['### '.Str::squish($row['question']), '', Str::squish($row['answer']), ''])->slice(0, -1)->all(),
+            'Contact' => array_map($item, array_keys($contact), $contact),
+            'Pages' => collect(config('site.locales'))->map(fn (array $meta, string $locale): string => '- ['.$meta['name'].']('.Showcases::url($key, $locale).')')->push('- [Fondation Tunivisions]('.route('site.home', ['locale' => 'fr']).')')->values()->all(),
+        ];
+        $lines = ['# '.$name, '', '> '.Showcases::seoDescription($name, $content), '', __('showcase.faq.who_answer', ['name' => $name])];
+
+        foreach ($sections as $title => $items) {
+            if ($items !== []) {
+                array_push($lines, '', '## '.$title, '', ...array_values($items));
+            }
+        }
+
+        return $this->text($lines);
+    }
+
     /**
      * Une entrée par langue, chacune déclarant toutes ses versions.
      *
@@ -130,7 +176,16 @@ class SeoController extends Controller
      */
     private function addUrls(array &$xml, string $name, array $parameters, array $locales, ?CarbonInterface $updatedAt = null): void
     {
-        $urls = collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => e(route($name, ['locale' => $locale] + $parameters))]);
+        $this->addEntries($xml, collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => route($name, ['locale' => $locale] + $parameters)]), $updatedAt);
+    }
+
+    /**
+     * @param  array<int, string>  $xml
+     * @param  Collection<string, string>  $urls  langue => adresse
+     */
+    private function addEntries(array &$xml, Collection $urls, ?CarbonInterface $updatedAt): void
+    {
+        $urls = $urls->map(fn (string $url): string => e($url));
         $alternates = $urls->map(fn (string $url, string $locale): string => '<xhtml:link rel="alternate" hreflang="'.$locale.'" href="'.$url.'"/>')->implode('');
         $alternates .= '<xhtml:link rel="alternate" hreflang="x-default" href="'.$urls->get(config('site.default_locale'), $urls->first()).'"/>';
         $lastModified = $updatedAt ? '<lastmod>'.$updatedAt->toAtomString().'</lastmod>' : '';
@@ -138,6 +193,15 @@ class SeoController extends Controller
         foreach ($urls as $url) {
             $xml[] = '<url><loc>'.$url.'</loc>'.$lastModified.$alternates.'</url>';
         }
+    }
+
+    /** Vitrines que tout le monde peut lire : T.Link et Messenger attendent l'ouverture de T.Link. @return array<int, string> */
+    private function openShowcases(): array
+    {
+        $settings = LaunchGate::settings();
+        $closed = $settings['include_app'] && LaunchGate::isClosed($settings) ? ['tlink', 'messenger'] : [];
+
+        return array_values(array_filter(array_diff(array_keys(Showcases::all()), $closed), Showcases::isPublished(...)));
     }
 
     private function publicEvents(): Builder

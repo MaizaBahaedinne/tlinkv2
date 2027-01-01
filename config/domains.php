@@ -46,5 +46,8 @@ return [
         'boost.*',
         'logout',
         'showcase.contact',
+        'showcase.image',
+        'showcase.login*',
+        'showcase.register*',
     ],
 ];

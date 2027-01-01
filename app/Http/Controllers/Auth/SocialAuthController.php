@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Support\ShowcaseAccount;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,8 +14,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Contracts\User as SocialUser;
+use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
 /**
@@ -42,8 +43,10 @@ class SocialAuthController extends Controller
         );
     }
 
-    public function redirect(string $provider): RedirectResponse
+    public function redirect(Request $request, string $provider): RedirectResponse
     {
+        ShowcaseAccount::remember($request);
+
         if ($unavailable = $this->unavailable($provider)) {
             return $unavailable;
         }
@@ -81,8 +84,9 @@ class SocialAuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $showcase = ShowcaseAccount::pullDestination($request);
 
-        return redirect()->intended(route('home'));
+        return $showcase !== null ? redirect()->to($showcase) : redirect()->intended(route('home'));
     }
 
     private function resolveUser(string $provider, SocialUser $socialUser, string $email): ?User
@@ -182,6 +186,6 @@ class SocialAuthController extends Controller
 
     private function fail(string $message): RedirectResponse
     {
-        return redirect()->to(\App\Support\LaunchGate::loginUrl())->withErrors(['email' => $message]);
+        return redirect()->to(ShowcaseAccount::returnUrl())->withErrors(['email' => $message]);
     }
 }

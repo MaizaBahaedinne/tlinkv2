@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\AcademyCourse;
 use App\Models\FoundationEvent;
 use App\Models\SiteNews;
 use App\Models\SiteProject;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -173,20 +175,82 @@ class Seo
     }
 
     /**
-     * Page vitrine d'une application ou d'un projet, rattachée à la Fondation.
+     * Page vitrine : la page, l'application ou le projet qu'elle présente (rattaché à la Fondation), ses étapes, ses questions,
+     * ses événements à venir et ses cours. Rien n'y figure qui ne soit visible sur la page.
      *
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $content
+     * @param  array<int, array{question: string, answer: string}>  $questions
+     * @param  iterable<FoundationEvent>  $events
+     * @param  iterable<AcademyCourse>  $courses
+     * @return array<int, array<string, mixed>>
      */
-    public static function showcase(string $name, string $description, string $url, ?string $logo, bool $isApp): array
+    public static function showcase(string $key, string $name, array $content, array $questions, string $image, ?CarbonInterface $updatedAt, iterable $events, iterable $courses): array
     {
-        return array_filter([
-            '@type' => $isApp ? 'Service' : 'Project',
-            'name' => $name,
-            'description' => $description,
+        $locale = app()->getLocale();
+        $url = Showcases::url($key, $locale);
+        $subjectId = Showcases::url($key, config('site.default_locale')).'#sujet';
+        $isApp = Showcases::isApp($key);
+        $foundation = ['@id' => self::organizationId()];
+        $category = ['tlink' => 'SocialNetworkingApplication', 'messenger' => 'CommunicationApplication'][$key] ?? null;
+        $type = match (true) {
+            $category !== null => 'WebApplication',
+            $key === 'store' => 'OnlineStore',
+            $key === 'academy' => 'EducationalOrganization',
+            default => 'Project',
+        };
+
+        $page = array_filter([
+            '@type' => 'WebPage',
+            '@id' => $url.'#page',
             'url' => $url,
-            $isApp ? 'image' : 'logo' => self::absolute($logo),
-            $isApp ? 'provider' : 'parentOrganization' => ['@id' => self::organizationId()],
+            'name' => Showcases::seoTitle($name, $content),
+            'description' => Showcases::seoDescription($name, $content),
+            'inLanguage' => $locale,
+            'isPartOf' => ['@id' => Domains::url('site').'#website'],
+            'about' => ['@id' => $subjectId],
+            'mainEntity' => ['@id' => $subjectId],
+            'publisher' => $foundation,
+            'primaryImageOfPage' => ['@type' => 'ImageObject', 'url' => $image, 'width' => ShowcaseImage::WIDTH, 'height' => ShowcaseImage::HEIGHT],
+            'dateModified' => $updatedAt?->toIso8601String(),
+            'speakable' => ['@type' => 'SpeakableSpecification', 'cssSelector' => ['h1', '[data-speakable]']],
         ]);
+
+        $subject = array_filter([
+            '@type' => $type,
+            '@id' => $subjectId,
+            'name' => $name,
+            'description' => Str::limit(Str::squish($content['action'] ?: $content['tagline']), 500),
+            'slogan' => $category === null ? $content['tagline'] : null,
+            'url' => $url,
+            'image' => $image,
+            'logo' => $category === null ? self::absolute(Showcases::logoUrl($key)) : null,
+            'applicationCategory' => $category,
+            'operatingSystem' => $category !== null ? 'Web, Android, iOS' : null,
+            'featureList' => $category !== null ? array_column($content['services'], 'title') : null,
+            'email' => $category === null ? $content['contact']['email'] : null,
+            'telephone' => $category === null ? $content['contact']['phone'] : null,
+            'sameAs' => array_values($content['social']),
+            $category !== null ? 'provider' : 'parentOrganization' => $foundation,
+            'hasOfferCatalog' => $category === null && $content['services'] !== [] ? [
+                '@type' => 'OfferCatalog',
+                'name' => __('showcase.services.title'),
+                'itemListElement' => array_map(fn (array $service): array => ['@type' => 'Offer', 'itemOffered' => array_filter(['@type' => 'Service', 'name' => $service['title'], 'description' => $service['text']])], $content['services']),
+            ] : null,
+        ]);
+
+        return array_values(array_filter([
+            $page,
+            $subject,
+            self::breadcrumbs($isApp ? [$name => $url] : [__('site.nav.projects') => route('site.projects'), $name => $url]),
+            $content['steps'] === [] ? null : [
+                '@type' => 'HowTo',
+                'name' => $name.' : '.__('showcase.steps.title'),
+                'step' => array_map(fn (array $step, int $index): array => ['@type' => 'HowToStep', 'position' => $index + 1, 'name' => $step['title'], 'text' => $step['text'] ?: $step['title']], $content['steps'], array_keys($content['steps'])),
+            ],
+            self::faqPage($questions),
+            ...collect($events)->map(self::event(...)),
+            ...collect($courses)->map(fn (AcademyCourse $course): array => ['@type' => 'Course', 'name' => $course->title, 'description' => $course->summary ?: $course->title, 'provider' => ['@id' => $subjectId]]),
+        ]));
     }
 
     /**

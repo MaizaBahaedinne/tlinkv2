@@ -6,12 +6,14 @@ use App\Models\FoundationEvent;
 use App\Models\Partner;
 use App\Models\ShowcasePage;
 use App\Models\SiteNews;
+use App\Support\ShowcaseImage;
 use App\Support\Showcases;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /** Pages vitrines : textes, chiffres, photos et couleur de chaque application et de chaque projet. */
@@ -49,6 +51,7 @@ class ShowcaseController extends AdminController
             'color' => Showcases::color($showcase, $record),
             'cover' => $record?->cover_path ? Storage::disk('public')->url($record->cover_path) : null,
             'published' => Showcases::isPublished($showcase),
+            'shareImage' => ShowcaseImage::url($showcase, $record),
             'url' => Showcases::url($showcase, 'fr'),
             'locales' => config('site.locales'),
             'partners' => Partner::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->pluck('name', 'id'),
@@ -131,8 +134,6 @@ class ShowcaseController extends AdminController
             'gallery_remove.*' => ['string'],
             'contact.email' => ['nullable', 'email:rfc', 'max:190'],
             'contact.phone' => ['nullable', 'string', 'max:40'],
-            'contact.facebook' => ['nullable', 'url:http,https', 'max:255'],
-            'contact.instagram' => ['nullable', 'url:http,https', 'max:255'],
             'partner_ids' => ['nullable', 'array'],
             'partner_ids.*' => ['integer', 'exists:partners,id'],
             'news_ids' => ['nullable', 'array'],
@@ -141,7 +142,15 @@ class ShowcaseController extends AdminController
             'event_ids.*' => ['integer', 'exists:foundation_events,id'],
         ];
 
-        foreach (Showcases::TEXTS as $field => [, $max]) {
+        foreach (Showcases::NETWORKS as $network => [$name, , $domains]) {
+            $rules['contact.'.$network] = ['nullable', 'url:http,https', 'max:255', function (string $attribute, mixed $value, Closure $fail) use ($name, $domains): void {
+                if (! Str::endsWith('.'.strtolower((string) parse_url((string) $value, PHP_URL_HOST)), array_map(fn (string $domain): string => '.'.$domain, $domains))) {
+                    $fail("Ce lien n’est pas une page {$name}.");
+                }
+            }];
+        }
+
+        foreach (Showcases::TEXTS + Showcases::SEO as $field => [, $max]) {
             $rules[$field] = ['nullable', 'array'];
             $rules[$field.'.*'] = ['nullable', 'string', 'max:'.$max];
         }
@@ -162,6 +171,7 @@ class ShowcaseController extends AdminController
         return $request->validate($rules, [
             'goals.*.progress.*' => 'L’avancement est un nombre de 0 à 100.',
             'color.regex' => 'La couleur s’écrit sous la forme #7d0020.',
+            'contact.*.url' => 'Collez l’adresse complète, qui commence par https://.',
             'max.string' => 'Ce texte est trop long (:max caractères maximum).',
         ]);
     }
@@ -177,7 +187,7 @@ class ShowcaseController extends AdminController
         $localized = fn (mixed $values): array => array_map(fn ($text): string => trim((string) $text), Arr::only((array) $values, array_keys(config('site.locales'))));
         $content = [];
 
-        foreach (array_keys(Showcases::TEXTS) as $field) {
+        foreach (array_keys(Showcases::TEXTS + Showcases::SEO) as $field) {
             $content[$field] = $localized($data[$field] ?? []);
         }
 
@@ -189,7 +199,7 @@ class ShowcaseController extends AdminController
                 ->values()->all();
         }
 
-        $content['contact'] = array_map(fn ($value): string => trim((string) $value), Arr::only($data['contact'] ?? [], ['email', 'phone', 'facebook', 'instagram']));
+        $content['contact'] = array_map(fn ($value): string => trim((string) $value), Arr::only($data['contact'] ?? [], ['email', 'phone', ...array_keys(Showcases::NETWORKS)]));
 
         return $content;
     }

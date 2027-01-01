@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\NativeAuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ShowcaseAuthController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\ChallengeController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ShowcaseController;
+use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\SponsorshipController;
 use App\Http\Controllers\StoreCartController;
 use App\Http\Controllers\StoreController;
@@ -56,6 +58,18 @@ use Illuminate\Support\Facades\Route;
 // Site vitrine de la Fondation : racine du site (/ puis /fr, /ar, /en).
 require base_path('routes/site.php');
 
+// À l'adresse d'une vitrine : sa connexion, son inscription et son résumé pour les assistants IA.
+$showcasePages = function (string $showcase, bool $signIn = true): void {
+    if ($signIn) {
+        Route::get('/connexion', [ShowcaseAuthController::class, 'login'])->defaults('showcase', $showcase)->name('showcase.login.on.'.$showcase);
+        Route::post('/connexion', [ShowcaseAuthController::class, 'storeLogin'])->defaults('showcase', $showcase)->middleware('throttle:login')->name('showcase.login.store.on.'.$showcase);
+        Route::get('/inscription', [ShowcaseAuthController::class, 'register'])->defaults('showcase', $showcase)->name('showcase.register.on.'.$showcase);
+        Route::post('/inscription', [ShowcaseAuthController::class, 'storeAccount'])->defaults('showcase', $showcase)->middleware('throttle:register')->name('showcase.register.store.on.'.$showcase);
+    }
+
+    Route::get('/llms.txt', [SeoController::class, 'showcaseLlms'])->defaults('showcase', $showcase)->name('seo.llms.'.$showcase);
+};
+
 // Pages vitrines publiques : à la racine de leur sous-domaine pour Store et Academy, sous /presentation sinon. Chacune a une adresse
 // par langue. Déclarées avant la racine de T.Link, qui ne doit pas répondre à leur place.
 foreach (['store' => '/boutique', 'academy' => '/academy', 'messenger' => '/messagerie', 'app' => ''] as $section => $prefix) {
@@ -63,21 +77,37 @@ foreach (['store' => '/boutique', 'academy' => '/academy', 'messenger' => '/mess
     $base = ($hasHost ? '' : $prefix).'/presentation';
     $showcase = $section === 'app' ? 'tlink' : $section;
 
-    Domains::on($section)->group(function () use ($section, $hasHost, $base, $showcase): void {
+    Domains::on($section)->group(function () use ($section, $hasHost, $base, $showcase, $showcasePages): void {
         Route::get($hasHost && in_array($section, ['store', 'academy'], true) ? '/' : $base, [ShowcaseController::class, 'show'])->defaults('showcase', $showcase)->name($section.'.showcase');
         Route::get($base.'/{locale}', [ShowcaseController::class, 'show'])->whereIn('locale', array_keys(config('site.locales')))->defaults('showcase', $showcase)->name($section.'.showcase.locale');
+
+        // Store, Academy et Messenger ont leur propre page de connexion ; T.Link garde la sienne.
+        if ($hasHost) {
+            $showcasePages($showcase, $section !== 'app');
+        }
     });
 }
 
 // Projets qui ont leur propre adresse (DOMAIN_PROJECTS).
 foreach (Domains::projectHosts() as $showcase => $host) {
-    Route::domain($host)->group(function () use ($showcase): void {
+    Route::domain($host)->group(function () use ($showcase, $showcasePages): void {
         Route::get('/', [ShowcaseController::class, 'show'])->defaults('showcase', $showcase)->name('projects.'.$showcase.'.showcase');
         Route::get('/{locale}', [ShowcaseController::class, 'show'])->whereIn('locale', array_keys(config('site.locales')))->defaults('showcase', $showcase)->name('projects.'.$showcase.'.showcase.locale');
+        $showcasePages($showcase);
     });
 }
 
 Route::post('/vitrine/{showcase}/contact', [ShowcaseController::class, 'contact'])->where('showcase', '[a-z0-9-]+')->middleware('throttle:5,10')->name('showcase.contact');
+// Image de partage (Open Graph) d'une vitrine.
+Route::get('/vitrine/{showcase}/partage.jpg', [ShowcaseController::class, 'image'])->where('showcase', '[a-z0-9-]+')->name('showcase.image');
+
+// Connexion et inscription d'une vitrine qui n'a pas sa propre adresse.
+Route::where(['showcase' => '[a-z0-9-]+'])->name('showcase.')->group(function (): void {
+    Route::get('/connexion/{showcase}', [ShowcaseAuthController::class, 'login'])->name('login');
+    Route::post('/connexion/{showcase}', [ShowcaseAuthController::class, 'storeLogin'])->middleware('throttle:login')->name('login.store');
+    Route::get('/inscription/{showcase}', [ShowcaseAuthController::class, 'register'])->name('register');
+    Route::post('/inscription/{showcase}', [ShowcaseAuthController::class, 'storeAccount'])->middleware('throttle:register')->name('register.store');
+});
 
 // Racine de l'hôte Webmail : directement la boîte de réception.
 if (Domains::host('webmail') !== null) {

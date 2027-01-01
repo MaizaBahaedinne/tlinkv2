@@ -803,3 +803,13 @@ tr[data-href] { cursor: pointer; }
 .showcase-gallery img { display: block; width: 120px; height: 90px; margin-bottom: 6px; object-fit: cover; border-radius: 10px; }
 @media (max-width: 900px) { .showcase-langs, .showcase-choices { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .showcase-row { flex-wrap: wrap; } .showcase-row .switch-text { flex-basis: 60%; } }
+
+/* Aperçu de l'image de partage d'une page vitrine. */
+.showcase-share {
+    display: block;
+    width: 480px;
+    max-width: 100%;
+    height: auto;
+    margin-top: 8px;
+    border-radius: 10px;
+}

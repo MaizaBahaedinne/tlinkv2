@@ -118,9 +118,15 @@ class LaunchGate
     /** Adresse du formulaire de connexion, y compris quand le compte à rebours remplace la page /connexion. */
     public static function loginUrl(): string
     {
+        return route('login', self::loginParameters());
+    }
+
+    /** Paramètre à ajouter à une page de connexion tant que T.Link est fermé. @return array<string, int> */
+    public static function loginParameters(): array
+    {
         $settings = self::settings();
 
-        return route('login', $settings['include_app'] && self::isClosed($settings) ? [self::LOGIN_PARAMETER => 1] : []);
+        return $settings['include_app'] && self::isClosed($settings) ? [self::LOGIN_PARAMETER => 1] : [];
     }
 
     /**
@@ -138,7 +144,7 @@ class LaunchGate
     public static function isOpenPath(Request $request): bool
     {
         // Connexion : l'envoi du formulaire reste ouvert, mais sa page n'apparaît que par le lien « Accès administrateur ».
-        if ($request->is('connexion')) {
+        if ($request->is('connexion', 'connexion/*')) {
             return ! $request->isMethodSafe() || $request->has(self::LOGIN_PARAMETER);
         }
 
@@ -190,6 +196,11 @@ class LaunchGate
     {
         $route = $request->route();
         $name = $route?->getName();
+
+        // Se connecter depuis la vitrine d'un projet, c'est se connecter à T.Link.
+        if ($request->routeIs('showcase.login*', 'showcase.register*')) {
+            return false;
+        }
 
         return ($route?->isFallback ?? false)
             || ($name !== null && ($request->routeIs('store.showcase*', 'academy.showcase*', 'academy.certificate') || Domains::isSharedRoute($name)));

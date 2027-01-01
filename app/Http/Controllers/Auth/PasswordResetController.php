@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Notifications\PasswordResetCode;
 use App\Support\AuditLogger;
 use App\Support\EmailVerificationCodes;
-use App\Support\LaunchGate;
+use App\Support\ShowcaseAccount;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,8 +25,10 @@ class PasswordResetController extends Controller
 {
     private const SESSION_KEY = 'password_reset_email';
 
-    public function show(): View
+    public function show(Request $request): View
     {
+        ShowcaseAccount::remember($request);
+
         return view('auth.forgot-password');
     }
 
@@ -84,7 +86,7 @@ class PasswordResetController extends Controller
         event(new PasswordReset($user));
         AuditLogger::record($user->id, 'auth.password.reset', User::class, $user->id, [], $request->ip());
 
-        return redirect()->to(LaunchGate::loginUrl())->with('status', 'Ton mot de passe est changé. Connecte-toi avec le nouveau.')->withInput(['email' => $email]);
+        return redirect()->to(ShowcaseAccount::returnUrl())->with('status', 'Ton mot de passe est changé. Connecte-toi avec le nouveau.')->withInput(['email' => $email]);
     }
 
     private function account(string $email): ?User

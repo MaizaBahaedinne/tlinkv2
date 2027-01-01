@@ -25,7 +25,7 @@
     </form>
 
     <p class="mt-6 text-center text-sm text-slate-600">
-        <a class="font-semibold text-tlink-blue hover:underline" href="{{ \App\Support\LaunchGate::loginUrl() }}">Retour à la connexion</a>
+        <a class="font-semibold text-tlink-blue hover:underline" href="{{ \App\Support\ShowcaseAccount::returnUrl() }}">Retour à la connexion</a>
     </p>
 </div>
 @endsection

@@ -74,7 +74,7 @@ class SubdomainsTest extends TestCase
     public function test_each_host_has_its_own_robots_file(): void
     {
         $this->get('http://example.test/robots.txt')->assertOk()->assertSee('Sitemap: '.Domains::url('site', '/sitemap.xml'));
-        $this->get('http://link.example.test/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertDontSee('Sitemap');
+        $this->get('http://link.example.test/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Sitemap: '.Domains::url('site', '/sitemap.xml'));
         $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('http://webmail.example.test/robots.txt')->getContent());
         $this->get('http://link.example.test/sitemap.xml')->assertNotFound();
     }
@@ -107,9 +107,69 @@ class SubdomainsTest extends TestCase
     public function test_sign_in_pages_requested_on_other_hosts_redirect_to_the_app_host(): void
     {
         $this->get('http://example.test/connexion')->assertStatus(301)->assertRedirect(Domains::url('app', '/connexion'));
-        $this->get('http://store.example.test/connexion')->assertStatus(301)->assertRedirect(Domains::url('app', '/connexion'));
-        $this->post('http://academy.example.test/connexion', [])->assertStatus(308)->assertRedirect(Domains::url('app', '/connexion'));
+        $this->get('http://webmail.example.test/connexion')->assertStatus(301)->assertRedirect(Domains::url('app', '/connexion'));
+        $this->post('http://webmail.example.test/connexion', [])->assertStatus(308)->assertRedirect(Domains::url('app', '/connexion'));
         $this->get('http://link.example.test/connexion')->assertOk();
+    }
+
+    public function test_store_visitors_sign_in_on_the_store_host_and_return_to_the_page_they_asked_for(): void
+    {
+        $user = User::factory()->create();
+        $requested = $this->get('http://store.example.test/boutique/panier');
+        $requested->assertRedirect('http://store.example.test/connexion');
+
+        $this->get('http://store.example.test/connexion')->assertOk()->assertSee('Tunivisions Stores')->assertSee('noindex', false);
+        $this->post('http://store.example.test/connexion', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('http://store.example.test/boutique/panier');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_signing_in_on_a_project_host_stays_on_the_project_and_so_does_signing_out(): void
+    {
+        $this->publishCarthage();
+        $user = User::factory()->create(['first_name' => 'Amira', 'last_name' => 'Ben Salah']);
+
+        $this->get('http://carthage.example.test/connexion?langue=fr')->assertOk()->assertSee('We Are Carthage');
+        $this->post('http://carthage.example.test/connexion', ['email' => $user->email, 'password' => 'password', 'langue' => 'fr'])
+            ->assertRedirect(Domains::projectUrl('we-are-carthage', '/fr'));
+
+        $this->get('http://carthage.example.test/fr')->assertOk()->assertSee('Amira Ben Salah')->assertDontSee('carthage.example.test:8000/connexion', false);
+        $this->get('http://carthage.example.test/connexion?langue=fr')->assertRedirect(Domains::projectUrl('we-are-carthage', '/fr'));
+
+        $this->post('http://carthage.example.test/deconnexion', ['vitrine' => 'we-are-carthage', 'langue' => 'fr'])
+            ->assertRedirect(Domains::projectUrl('we-are-carthage', '/fr'));
+        $this->assertGuest();
+    }
+
+    public function test_closing_tlink_also_closes_the_sign_in_pages_of_the_projects(): void
+    {
+        $this->publishCarthage();
+        LaunchGate::save(['enabled' => true, 'include_site' => false, 'include_app' => true, 'launch_at' => now()->addDays(5)->format('Y-m-d\TH:i')]);
+
+        $this->get('http://carthage.example.test/fr')->assertOk();
+
+        foreach (['store.example.test/connexion', 'carthage.example.test/connexion', 'carthage.example.test/inscription', 'example.test/connexion/we-are-carthage'] as $page) {
+            $this->get('http://'.$page)->assertStatus(503);
+        }
+
+        $sitemap = $this->get('http://example.test/sitemap.xml')->assertOk();
+        $sitemap->assertSee('carthage.example.test')->assertSee('store.example.test')->assertDontSee('messenger.example.test');
+    }
+
+    public function test_each_showcase_host_publishes_a_summary_for_ai_assistants(): void
+    {
+        $this->publishCarthage();
+
+        $this->get('http://carthage.example.test/llms.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertSee('# We Are Carthage')->assertSee('Faire vivre Carthage')->assertSee('piloté par la Fondation Tunivisions');
+        $this->get('http://store.example.test/llms.txt')->assertOk()->assertSee('# Tunivisions Stores')->assertDontSee('Carthage');
+    }
+
+    private function publishCarthage(): void
+    {
+        Setting::query()->updateOrCreate(['group' => 'org', 'key' => 'scopes_catalog'], ['value' => json_encode(['we-are-carthage' => 'We Are Carthage'] + OrgScopes::DEFAULT)]);
+        OrgScopes::flushCache();
+        ShowcasePage::query()->create(['key' => 'we-are-carthage', 'content' => ['tagline' => ['fr' => 'Faire vivre Carthage']]]);
     }
 
     public function test_each_application_cannot_reach_the_pages_of_the_others(): void
@@ -286,17 +346,18 @@ class SubdomainsTest extends TestCase
         $this->get('http://example.test/fr/projets/we-are-carthage')->assertStatus(301)->assertRedirect(Domains::projectUrl('we-are-carthage', '/fr'));
         $this->get('http://carthage.example.test/fr')->assertOk()->assertSee('Faire vivre Carthage')->assertSee('By Tunivisions Foundation')
             ->assertSee('<link rel="canonical" href="'.Domains::projectUrl('we-are-carthage', '/fr').'">', false);
-        $this->get('http://example.test/sitemap.xml')->assertDontSee('projets/we-are-carthage');
+        $this->get('http://example.test/sitemap.xml')->assertDontSee('projets/we-are-carthage')->assertSee(Domains::projectUrl('we-are-carthage', '/fr'));
 
         // Son adresse ne sert rien d'autre.
-        $this->get('http://carthage.example.test/connexion')->assertNotFound();
+        $this->get('http://carthage.example.test/feed')->assertNotFound();
         $this->get('http://carthage.example.test/admin')->assertNotFound();
     }
 
-    public function test_showcases_link_to_the_app_host_for_login_only(): void
+    public function test_showcases_keep_visitors_on_their_own_host(): void
     {
         $this->get('http://store.example.test/')
-            ->assertSee(Domains::url('app', '/connexion'), false)
+            ->assertSee(Domains::url('store', '/connexion'), false)
+            ->assertDontSee('link.example.test', false)
             ->assertDontSee(route('site.about'), false)
             ->assertDontSee(route('academy.showcase'), false);
 

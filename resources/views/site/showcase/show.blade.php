@@ -25,15 +25,15 @@
             <div class="min-w-0">
                 <h1 class="font-display text-4xl font-extrabold leading-[1.05] [overflow-wrap:anywhere] md:text-6xl"><bdi>{{ $name }}</bdi></h1>
                 <p class="mt-3 font-semibold text-white/90"><bdi lang="en">{{ __('showcase.by') }}</bdi></p>
-                @if($content['tagline'] !== '')<p class="mt-5 max-w-2xl text-lg text-white md:text-2xl">{{ $content['tagline'] }}</p>@endif
+                @if($content['tagline'] !== '')<p data-speakable class="mt-5 max-w-2xl text-lg text-white md:text-2xl">{{ $content['tagline'] }}</p>@endif
                 <div class="mt-8 flex flex-wrap items-center gap-3">
                     @if($action)
                         <a href="{{ $action['url'] }}" class="{{ $button }} bg-white text-brand-900 hover:bg-brand-50">{{ $action['label'] }}</a>
                     @else
                         <span class="inline-flex min-h-12 items-center rounded-full border border-white/70 px-7 font-bold">{{ __('showcase.cta.soon') }}</span>
                     @endif
-                    @if($loginUrl)
-                        @guest<a href="{{ $loginUrl }}" class="{{ $button }} border border-white/70 text-white hover:bg-white/10">{{ __('site.showcase.login') }}</a>@endguest
+                    @if(! $member)
+                        <a href="{{ $loginUrl }}" class="{{ $button }} border border-white/70 text-white hover:bg-white/10">{{ __('showcase.auth.login') }}</a>
                     @elseif(($action['url'] ?? '') !== '#contact')
                         <a href="#contact" class="{{ $button }} border border-white/70 text-white hover:bg-white/10">{{ __('showcase.cta.contact') }}</a>
                     @endif
@@ -74,7 +74,7 @@
                         @if($content[$field] !== '')
                             <div data-reveal>
                                 <h3 class="font-display text-xl font-bold text-brand-800">{{ __('showcase.goal.'.$field) }}</h3>
-                                <p class="mt-3 whitespace-pre-line text-lg leading-8 text-slate-700">{{ $content[$field] }}</p>
+                                <p @if($field === 'action') data-speakable @endif class="mt-3 whitespace-pre-line text-lg leading-8 text-slate-700">{{ $content[$field] }}</p>
                             </div>
                         @endif
                     @endforeach
@@ -218,12 +218,12 @@
         </section>
     @endif
 
-    @if($content['faq'] !== [])
+    @if($questions !== [])
         <section class="pb-16 md:pb-24" aria-labelledby="t-faq">
             <div class="{{ $wrap }}">
                 <h2 id="t-faq" class="{{ $heading }}">{{ __('showcase.faq.title') }}</h2>
                 <div class="mt-6 max-w-3xl divide-y divide-slate-200 border-y border-slate-200">
-                    @foreach($content['faq'] as $item)
+                    @foreach($questions as $item)
                         <details class="group">
                             <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold text-ink [&::-webkit-details-marker]:hidden">{{ $item['question'] }}<span class="text-2xl leading-none text-brand-600 transition group-open:rotate-45" aria-hidden="true">+</span></summary>
                             <p class="whitespace-pre-line pb-5 leading-7 text-slate-700">{{ $item['answer'] }}</p>
