@@ -1,6 +1,17 @@
 @if($paginator->hasPages() || $paginator->total() > 0)
     <div class="pager">
         <span>{{ $paginator->firstItem() ?? 0 }}–{{ $paginator->lastItem() ?? 0 }} sur {{ $paginator->total() }} résultat{{ $paginator->total() > 1 ? 's' : '' }}</span>
+        @isset($perPageOptions)
+            <span class="per-page">Lignes par page :
+                @foreach($perPageOptions as $option)
+                    @if($paginator->perPage() === $option)
+                        <strong aria-current="true">{{ $option }}</strong>
+                    @else
+                        <a href="{{ request()->fullUrlWithQuery(['per_page' => $option, 'page' => null]) }}">{{ $option }}</a>
+                    @endif
+                @endforeach
+            </span>
+        @endisset
         @if($paginator->hasPages())
             <nav class="pager-links" aria-label="Pagination">
                 @if($paginator->onFirstPage())

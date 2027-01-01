@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Postes et droits')
-@section('section', 'Organisation')
+@section('section', 'Postes et droits')
 
 @section('content')
     <x-admin.page-header title="Postes et droits" subtitle="Un poste de l’organigramme est un rôle : ses droits se règlent module par module dans la fiche du poste (matrice C R U D) ; ce tableau les résume et règle le périmètre sur lequel chaque poste agit.">

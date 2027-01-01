@@ -2,6 +2,7 @@
 @php
     $map = [
         'active' => ['Actif', 'success'],
+        'to_build' => ['À constituer', 'warning'],
         'inactive' => ['Inactif', 'neutral'],
         'draft' => ['Brouillon', 'neutral'],
         'archived' => ['Archivé', 'neutral'],

@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Clubs')
-@section('section', 'Organisation')
+@section('section', 'Clubs')
 
 @section('content')
     <x-admin.page-header title="Clubs" subtitle="Chaque club suit le modèle d’équipe de son type (University, High School, We Are Carthage), réglé dans Modèles de clubs.">
@@ -24,6 +24,9 @@
         @foreach($statuses as $id => $name)
             <a href="{{ route('admin.clubs.index', ['status' => $id]) }}" class="chip">{{ $name }} : {{ $statusCounts[$id] ?? 0 }}</a>
         @endforeach
+        @if($toBuildCount > 0)
+            <a href="{{ route('admin.clubs.index', ['status' => 'to_build']) }}" class="chip" title="Clubs actifs dont aucun poste n’est pourvu">dont à constituer : {{ $toBuildCount }}</a>
+        @endif
     </div>
     @if($inactiveCount > 0)
         <div class="alert alert-info" role="status">
@@ -75,7 +78,7 @@
                 </select>
                 <select name="status" aria-label="Statut">
                     <option value="">Tous les statuts</option>
-                    @foreach($statuses as $id => $name)
+                    @foreach($statusFilters as $id => $name)
                         <option value="{{ $id }}" @selected(($filters['status'] ?? '') === $id)>{{ $name }}</option>
                     @endforeach
                 </select>
@@ -93,22 +96,22 @@
         </div>
 
         @if($clubs->count())
-            <form method="post" action="{{ route('admin.clubs.status') }}">
+            <form method="post" action="{{ route('admin.clubs.status') }}" data-confirm="Seuls les clubs actifs apparaissent sur le site public, dans l’application et dans les statistiques.">
             @csrf
             @foreach(['q', 'category', 'governorate_id'] as $field)
                 <input type="hidden" name="{{ $field }}" value="{{ $filters[$field] ?? '' }}">
             @endforeach
             <input type="hidden" name="filter_status" value="{{ $filters['status'] ?? '' }}">
             @if($canEdit)
-                <div class="toolbar" style="border-bottom:1px solid var(--line)">
-                    <span class="text-sm text-muted">Statut des clubs :</span>
+                <div class="toolbar" data-bulk-bar data-bulk-one="club sélectionné" data-bulk-many="clubs sélectionnés">
+                    <strong class="text-sm" data-bulk-count>Statut des clubs cochés</strong>
                     <select name="status" aria-label="Statut à appliquer" required>
                         <option value="">Choisir…</option>
                         @foreach($statuses as $id => $name)
                             <option value="{{ $id }}">{{ $name }}</option>
                         @endforeach
                     </select>
-                    <label class="check"><input type="checkbox" name="all_filtered" value="1"> Tous les {{ $total }} clubs de la liste (pas seulement cette page)</label>
+                    <label class="check"><input type="checkbox" name="all_filtered" value="1" data-bulk-all="{{ $total }}"> Tous les {{ $total }} clubs de la liste (pas seulement cette page)</label>
                     <button class="btn btn-secondary btn-sm" type="submit">Appliquer</button>
                     @error('nodes')<span class="text-sm" style="color:var(--danger)">{{ $message }}</span>@enderror
                     @error('status')<span class="text-sm" style="color:var(--danger)">{{ $message }}</span>@enderror
@@ -121,8 +124,8 @@
                             @if($canEdit)
                                 <th scope="col" style="width:36px"><input type="checkbox" data-check-all aria-label="Tout cocher"></th>
                             @endif
-                            <th scope="col">Club</th>
-                            <th scope="col" class="hide-mobile">Gouvernorat</th>
+                            <x-admin.sort-th key="title" :$sort :$dir>Club</x-admin.sort-th>
+                            <x-admin.sort-th key="governorate" :$sort :$dir class="hide-mobile">Gouvernorat</x-admin.sort-th>
                             <th scope="col">Statut</th>
                             <th scope="col">Président</th>
                             <th scope="col">Équipe</th>
@@ -136,7 +139,7 @@
                                 $president = $row['president_id'] ? ($presidents[$row['president_id']] ?? collect())->first()?->person?->displayName() : null;
                                 $percent = $row['positions'] > 0 ? (int) round($row['filled'] / $row['positions'] * 100) : 0;
                             @endphp
-                            <tr>
+                            <tr data-href="{{ route('admin.clubs.show', $club) }}">
                                 @if($canEdit)
                                     <td><input type="checkbox" name="nodes[]" value="{{ $club->id }}" data-check-item aria-label="Sélectionner {{ $club->title }}"></td>
                                 @endif
@@ -145,7 +148,7 @@
                                     <div class="cell-sub">{{ \App\Models\OrgNode::CATEGORIES[$club->category] ?? $club->category }}</div>
                                 </td>
                                 <td class="hide-mobile">{{ $club->governorate?->name ?? '—' }}</td>
-                                <td><x-admin.badge :status="$club->status ?? 'draft'" /></td>
+                                <td><x-admin.badge :status="$row['to_build'] ? 'to_build' : ($club->status ?? 'draft')" /></td>
                                 <td>
                                     @if($president)
                                         {{ $president }}
@@ -173,7 +176,7 @@
                 </table>
             </div>
             </form>
-            {{ $clubs->links('admin.partials.pagination') }}
+            {{ $clubs->links('admin.partials.pagination', ['perPageOptions' => [25, 50, 100]]) }}
         @else
             <x-admin.empty icon="building" title="Aucun club" text="Aucun club ne correspond à ces critères." />
         @endif

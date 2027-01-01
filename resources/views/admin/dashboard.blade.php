@@ -15,6 +15,29 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    <section class="card todo" aria-labelledby="todo-title">
+        <div class="card-head"><h2 id="todo-title">À traiter</h2></div>
+        @if($launch)
+            <a href="{{ $launch['url'] }}" class="todo-launch">
+                <x-admin.icon name="rocket" />
+                <span><strong>{{ $launch['label'] }}</strong> {{ $launch['detail'] }}</span>
+                <x-admin.icon name="arrow-right" :size="16" />
+            </a>
+        @endif
+        @if($todo !== [])
+            <div class="todo-grid">
+                @foreach($todo as $item)
+                    <a href="{{ $item['url'] }}" class="todo-item">
+                        <span class="stat-icon tone-amber"><x-admin.icon :name="$item['icon']" :size="18" /></span>
+                        <span><b>{{ number_format($item['count'], 0, ',', ' ') }}</b> {{ $item['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+        @else
+            <p class="todo-empty"><x-admin.icon name="check" :size="16" /> Rien à traiter : tout est à jour.</p>
+        @endif
+    </section>
+
     @if(count($stats))
         <section class="stats">
             @foreach($stats as $stat)
@@ -33,22 +56,41 @@
                             <p class="sub">{{ \App\Support\Plural::fr($chart['total_users'], 'inscription(s)') }} · {{ \App\Support\Plural::fr($chart['total_posts'], 'publication(s)') }}</p>
                         </div>
                         <div class="legend">
-                            <span><i style="background: var(--cyan)"></i>Inscriptions</span>
-                            <span><i style="background: var(--navy-800)"></i>Publications</span>
+                            <span><i class="chart-key users"></i>Inscriptions</span>
+                            <span><i class="chart-key posts"></i>Publications</span>
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="chart" role="img" aria-label="Graphique d'activité sur 14 jours">
-                            @foreach($chart['days'] as $day)
-                                <div class="chart-col" title="{{ $day['label'] }} : {{ \App\Support\Plural::fr($day['users'], 'inscription(s)') }}, {{ \App\Support\Plural::fr($day['posts'], 'publication(s)') }}">
-                                    <div class="chart-bars">
-                                        <span class="chart-bar users" style="height: {{ max($day['users_pct'], 2) }}%"></span>
-                                        <span class="chart-bar posts" style="height: {{ max($day['posts_pct'], 2) }}%"></span>
+                        <div class="chart-plot" role="img" aria-label="Inscriptions et publications par jour sur 14 jours ; les chiffres sont dans le tableau ci-dessous.">
+                            <div class="chart-axis" aria-hidden="true">
+                                @foreach($chart['ticks'] as $tick)
+                                    <span>{{ $tick }}</span>
+                                @endforeach
+                            </div>
+                            <div class="chart">
+                                @foreach($chart['days'] as $day)
+                                    <div class="chart-col">
+                                        <div class="chart-bars">
+                                            @if($day['users'] > 0)<span class="chart-bar users" style="height: {{ $day['users_pct'] }}%"></span>@endif
+                                            @if($day['posts'] > 0)<span class="chart-bar posts" style="height: {{ $day['posts_pct'] }}%"></span>@endif
+                                        </div>
+                                        <span class="chart-label">{{ substr($day['label'], 0, 2) }}</span>
+                                        <span class="chart-tip"><strong>{{ $day['label'] }}</strong>{{ \App\Support\Plural::fr($day['users'], 'inscription(s)') }}<br>{{ \App\Support\Plural::fr($day['posts'], 'publication(s)') }}</span>
                                     </div>
-                                    <span class="chart-label">{{ substr($day['label'], 0, 2) }}</span>
-                                </div>
-                            @endforeach
+                                @endforeach
+                            </div>
                         </div>
+                        <details class="chart-data">
+                            <summary>Voir les chiffres</summary>
+                            <table>
+                                <thead><tr><th scope="col">Jour</th><th scope="col">Inscriptions</th><th scope="col">Publications</th></tr></thead>
+                                <tbody>
+                                    @foreach($chart['days'] as $day)
+                                        <tr><td>{{ $day['label'] }}</td><td>{{ $day['users'] }}</td><td>{{ $day['posts'] }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </details>
                     </div>
                 </article>
             @endif
@@ -77,13 +119,13 @@
     @endif
 
     <section class="grid-2">
-        @if($pendingMemberships !== null)
+        @if($pendingMemberships?->isNotEmpty())
             <article class="card card-flush">
                 <div class="card-head">
                     <div><h2>Adhésions en attente</h2><p class="sub">Demandes à examiner</p></div>
                     <a href="{{ route('admin.memberships.index', ['status' => 'pending']) }}" class="btn btn-ghost btn-sm">Tout voir <x-admin.icon name="arrow-right" :size="14" /></a>
                 </div>
-                @forelse($pendingMemberships as $membership)
+                @foreach($pendingMemberships as $membership)
                     <a href="{{ route('admin.memberships.index', ['status' => 'pending']) }}" class="list-item">
                         <x-admin.avatar :name="$membership->user?->name ?? '?'" :size="38" />
                         <div class="grow">
@@ -92,19 +134,17 @@
                         </div>
                         <span class="text-sm text-muted nowrap">{{ $membership->created_at?->diffForHumans() }}</span>
                     </a>
-                @empty
-                    <x-admin.empty icon="check" title="Tout est à jour" text="Aucune adhésion en attente." />
-                @endforelse
+                @endforeach
             </article>
         @endif
 
-        @if($pendingReports !== null)
+        @if($pendingReports?->isNotEmpty())
             <article class="card card-flush">
                 <div class="card-head">
                     <div><h2>Signalements ouverts</h2><p class="sub">Contenus à modérer</p></div>
                     <a href="{{ route('admin.moderation.index') }}" class="btn btn-ghost btn-sm">Tout voir <x-admin.icon name="arrow-right" :size="14" /></a>
                 </div>
-                @forelse($pendingReports as $report)
+                @foreach($pendingReports as $report)
                     <a href="{{ route('admin.moderation.index') }}" class="list-item">
                         <span class="stat-icon tone-red" style="width:38px;height:38px;border-radius:11px"><x-admin.icon name="flag" :size="18" /></span>
                         <div class="grow">
@@ -113,9 +153,7 @@
                         </div>
                         <span class="text-sm text-muted nowrap">{{ $report->created_at?->diffForHumans() }}</span>
                     </a>
-                @empty
-                    <x-admin.empty icon="check" title="Aucun signalement" text="La communauté est calme." />
-                @endforelse
+                @endforeach
             </article>
         @endif
     </section>
@@ -152,7 +190,7 @@
                         <div class="list-item">
                             <x-admin.avatar :name="$log->actor?->name ?? 'Système'" :size="38" />
                             <div class="grow">
-                                <strong>{{ \App\Support\AuditLabels::label($log->action) }}</strong>
+                                <strong>{{ \App\Support\AuditLabels::label($log->action) }}@if($log->times > 1) · {{ $log->times }} fois @endif</strong>
                                 <span class="cell-sub">{{ $log->actor?->name ?? 'Système' }}</span>
                             </div>
                             <span class="text-sm text-muted nowrap">{{ $log->created_at?->diffForHumans() }}</span>

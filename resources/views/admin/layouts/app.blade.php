@@ -22,21 +22,27 @@
         </a>
 
         <nav class="adm-nav">
+            {{-- Un groupe replié par section ; seul celui de la page affichée est ouvert. Menu court (poste limité) : tout reste ouvert. --}}
+            @php($adminNavIsShort = collect($adminNav ?? [])->sum(fn ($group) => count($group['items'])) <= 12)
             @foreach($adminNav ?? [] as $group)
-                <div>
-                    <p class="adm-nav-title">{{ $group['title'] }}</p>
-                    @foreach($group['items'] as $item)
-                        <a href="{{ route($item['route']) }}"
-                           class="adm-nav-link {{ request()->routeIs($item['match']) ? 'is-active' : '' }}"
-                           @if(request()->routeIs($item['match'])) aria-current="page" @endif>
-                            <x-admin.icon :name="$item['icon']" />
-                            <span>{{ $item['label'] }}</span>
-                            @if($item['badge'])
-                                <span class="count">{{ $item['badge'] }}</span>
+                @php($groupIsActive = collect($group['items'])->contains(fn ($item) => request()->routeIs($item['match'])))
+                @php($groupBadge = array_sum(array_column($group['items'], 'badge')))
+                @if(count($group['items']) === 1)
+                    @include('admin.partials.nav-link', ['item' => $group['items'][0]])
+                @else
+                    <details class="adm-nav-group" @if($groupIsActive || $adminNavIsShort) open @endif>
+                        <summary class="adm-nav-title">
+                            <span>{{ $group['title'] }}</span>
+                            @if($groupBadge > 0)
+                                <span class="count" aria-label="{{ $groupBadge }} à traiter">{{ $groupBadge }}</span>
                             @endif
-                        </a>
-                    @endforeach
-                </div>
+                            <x-admin.icon name="chevron-down" :size="14" />
+                        </summary>
+                        @foreach($group['items'] as $item)
+                            @include('admin.partials.nav-link')
+                        @endforeach
+                    </details>
+                @endif
             @endforeach
         </nav>
 
@@ -54,6 +60,11 @@
                 <strong>@yield('section', 'Tableau de bord')</strong>
             </div>
             <div class="adm-top-right">
+                <button type="button" class="btn btn-secondary btn-sm adm-search-open" data-palette-open aria-keyshortcuts="Control+K">
+                    <x-admin.icon name="search" :size="15" />
+                    <span class="hide-mobile">Rechercher</span>
+                    <kbd class="hide-mobile">Ctrl K</kbd>
+                </button>
                 <a href="{{ route('home') }}" class="btn btn-secondary btn-sm">
                     <x-admin.icon name="external" :size="15" />
                     <span class="hide-mobile">Voir le site</span>
@@ -119,6 +130,16 @@
         </main>
     </div>
 </div>
+
+<dialog class="palette" data-palette data-url="{{ route('admin.search') }}" aria-label="Recherche dans l’administration">
+    <div class="palette-field">
+        <x-admin.icon name="search" />
+        <input type="search" data-palette-input placeholder="Une page, un membre, un club…" aria-label="Rechercher une page, un membre ou un club" autocomplete="off" maxlength="100">
+        <button type="button" class="btn btn-ghost btn-sm" data-palette-close>Fermer</button>
+    </div>
+    <div class="palette-results" data-palette-results aria-live="polite"></div>
+    <script type="application/json" data-palette-pages>@json($adminPages ?? [])</script>
+</dialog>
 
 <dialog id="confirm-dialog" class="confirm">
     <div class="confirm-body">

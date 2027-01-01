@@ -145,6 +145,10 @@ class AppServiceProvider extends ServiceProvider
                 $context = AdminContext::of($request);
                 $view->with('adminUser', $request->user());
                 $view->with('adminNav', AdminMenu::build($context));
+                $view->with('adminPages', collect(AdminMenu::pages($context))->flatMap(fn (array $group): array => array_map(
+                    fn (array $item): array => ['label' => $item['label'], 'detail' => $group['title'], 'url' => route($item['route'])],
+                    $group['items'],
+                ))->all());
             }
         });
 

@@ -4,11 +4,18 @@ namespace App\Support;
 
 use App\Models\ApprovalRequest;
 use App\Models\ContactMessage;
+use App\Models\IdentityVerification;
+use App\Models\MarketingAccessRequest;
 use App\Models\Membership;
 use App\Models\MentoringTicket;
 use App\Models\ModerationReport;
 use App\Models\PositionApplication;
+use App\Models\StoreOrder;
+use App\Models\StoreReturn;
 use App\Support\Mentoring\Mentoring;
+use App\Support\Store\StoreSettings;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Construit la navigation de l'espace admin en fonction des permissions de l'utilisateur.
@@ -102,7 +109,7 @@ class AdminMenu
             foreach ($group['items'] as $item) {
                 $module = self::MODULES[$item['match']] ?? null;
 
-                if ($module !== null && $item['perms'] !== null && \Illuminate\Support\Str::is($item['match'], $routeName)) {
+                if ($module !== null && $item['perms'] !== null && Str::is($item['match'], $routeName)) {
                     return ['perms' => $item['perms'], 'module' => $module];
                 }
             }
@@ -123,13 +130,9 @@ class AdminMenu
                     ['label' => 'Tableau de bord', 'route' => 'admin.dashboard', 'icon' => 'home', 'match' => 'admin.dashboard', 'perms' => null],
                     ['label' => 'Feuille de route', 'route' => 'admin.roadmap.index', 'icon' => 'map', 'match' => 'admin.roadmap.*', 'perms' => ['entity.manage']],
                     ['label' => 'Mandats', 'route' => 'admin.mandates.index', 'icon' => 'calendar', 'match' => 'admin.mandates.*', 'perms' => ['entity.manage']],
-                    ['label' => 'Lancement du site', 'route' => 'admin.launch.edit', 'icon' => 'flag', 'match' => 'admin.launch.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Lancement du site', 'route' => 'admin.launch.edit', 'icon' => 'rocket', 'match' => 'admin.launch.*', 'perms' => ['entity.manage']],
                     ['label' => 'Messagerie (e-mails)', 'route' => 'admin.mail.edit', 'icon' => 'file-text', 'match' => 'admin.mail.*', 'perms' => ['entity.manage']],
-                    ['label' => 'Modules de l\'application', 'route' => 'admin.modules.index', 'icon' => 'network', 'match' => 'admin.modules.*', 'perms' => ['entity.manage']],
                     ['label' => 'Journal d\'audit', 'route' => 'admin.audit.index', 'icon' => 'activity', 'match' => 'admin.audit.*', 'perms' => ['entity.manage']],
-                    ['label' => 'Versions et changements', 'route' => 'admin.releases.index', 'icon' => 'layers', 'match' => 'admin.releases.*', 'perms' => ['entity.manage']],
-                    ['label' => 'Déploiement', 'route' => 'admin.deployment.index', 'icon' => 'flag', 'match' => 'admin.deployment.*', 'perms' => ['entity.manage']],
-                    ['label' => 'Simulateur de rôles', 'route' => 'admin.simulator.index', 'icon' => 'user-check', 'match' => 'admin.simulator.*', 'perms' => null, 'simulator' => true],
                 ],
             ],
             [
@@ -163,7 +166,7 @@ class AdminMenu
                     ['label' => 'Modération', 'route' => 'admin.moderation.index', 'icon' => 'flag', 'match' => 'admin.moderation.*', 'perms' => ['post.moderate'], 'badge' => 'reports'],
                     ['label' => 'Site public', 'route' => 'admin.site.edit', 'icon' => 'external', 'match' => 'admin.site.*', 'perms' => ['entity.manage']],
                     ['label' => 'Partenaires', 'route' => 'admin.partners.index', 'icon' => 'building', 'match' => 'admin.partners.*', 'perms' => ['entity.manage']],
-                    ['label' => 'Publicités du fil', 'route' => 'admin.adverts.index', 'icon' => 'flag', 'match' => 'admin.adverts.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Publicités du fil', 'route' => 'admin.adverts.index', 'icon' => 'megaphone', 'match' => 'admin.adverts.*', 'perms' => ['entity.manage']],
                     ['label' => 'Guides d’utilisation', 'route' => 'admin.guides.index', 'icon' => 'graduation', 'match' => 'admin.guides.*', 'perms' => ['entity.manage']],
                     ['label' => 'Projets', 'route' => 'admin.projects.index', 'icon' => 'layers', 'match' => 'admin.projects.*', 'perms' => ['entity.manage']],
                     ['label' => 'Actualités du site', 'route' => 'admin.news.index', 'icon' => 'file-text', 'match' => 'admin.news.*', 'perms' => ['entity.manage']],
@@ -184,11 +187,12 @@ class AdminMenu
             [
                 'title' => 'Tunivisions Stores',
                 'items' => [
-                    ['label' => 'Vue d’ensemble', 'route' => 'admin.store.index', 'icon' => 'home', 'match' => 'admin.store.index', 'perms' => ['entity.manage']],
+                    ['label' => 'Tunivisions Stores', 'route' => 'admin.store.index', 'icon' => 'shopping-bag', 'match' => 'admin.store.index', 'perms' => ['entity.manage'], 'tabs' => 'admin.store.*'],
                     ['label' => 'Commandes', 'route' => 'admin.store.orders.index', 'icon' => 'shopping-bag', 'match' => 'admin.store.orders.*', 'perms' => ['entity.manage'], 'badge' => 'store_orders'],
                     ['label' => 'Retours', 'route' => 'admin.store.returns.index', 'icon' => 'inbox', 'match' => 'admin.store.returns.*', 'perms' => ['entity.manage'], 'badge' => 'store_returns'],
                     ['label' => 'Articles', 'route' => 'admin.store.products.index', 'icon' => 'package', 'match' => 'admin.store.products.*', 'perms' => ['entity.manage']],
                     ['label' => 'Packs', 'route' => 'admin.store.packs.index', 'icon' => 'layers', 'match' => 'admin.store.packs.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Avis des acheteurs', 'route' => 'admin.store.reviews.index', 'icon' => 'star', 'match' => 'admin.store.reviews.*', 'perms' => ['entity.manage']],
                     ['label' => 'Stock', 'route' => 'admin.store.stock.index', 'icon' => 'activity', 'match' => 'admin.store.stock.*', 'perms' => ['entity.manage']],
                     ['label' => 'Catégories, couleurs, tailles', 'route' => 'admin.store.refs.index', 'icon' => 'file-text', 'match' => 'admin.store.refs.*', 'perms' => ['entity.manage']],
                     ['label' => 'Réglages, livraison, paiement', 'route' => 'admin.store.settings.edit', 'icon' => 'key', 'match' => 'admin.store.settings.*', 'perms' => ['entity.manage']],
@@ -219,7 +223,7 @@ class AdminMenu
                     ['label' => 'Validation des accès', 'route' => 'admin.marketing.review.index', 'icon' => 'shield', 'match' => 'admin.marketing.review.*', 'perms' => ['event.manage'], 'badge' => 'marketing_requests'],
                     ['label' => 'Charte des réseaux', 'route' => 'admin.marketing.charters.index', 'icon' => 'file-text', 'match' => 'admin.marketing.charters.*', 'perms' => ['event.manage']],
                     ['label' => 'Sponsors et partenaires', 'route' => 'admin.sponsors.index', 'icon' => 'award', 'match' => 'admin.sponsors.*', 'perms' => ['event.manage']],
-                    ['label' => 'Pistes de sponsoring', 'route' => 'admin.sponsor-leads.index', 'icon' => 'flag', 'match' => 'admin.sponsor-leads.*', 'perms' => ['event.manage']],
+                    ['label' => 'Pistes de sponsoring', 'route' => 'admin.sponsor-leads.index', 'icon' => 'target', 'match' => 'admin.sponsor-leads.*', 'perms' => ['event.manage']],
                 ],
             ],
             [
@@ -238,15 +242,65 @@ class AdminMenu
                     ['label' => 'Cartes de membre', 'route' => 'admin.cards.index', 'icon' => 'user-check', 'match' => 'admin.cards.*', 'perms' => ['membership.manage']],
                 ],
             ],
+            [
+                'title' => 'Système',
+                'items' => [
+                    ['label' => 'Modules de l\'application', 'route' => 'admin.modules.index', 'icon' => 'network', 'match' => 'admin.modules.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Versions et changements', 'route' => 'admin.releases.index', 'icon' => 'layers', 'match' => 'admin.releases.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Déploiement', 'route' => 'admin.deployment.index', 'icon' => 'server', 'match' => 'admin.deployment.*', 'perms' => ['entity.manage']],
+                    ['label' => 'Simulateur de rôles', 'route' => 'admin.simulator.index', 'icon' => 'eye', 'match' => 'admin.simulator.*', 'perms' => null, 'simulator' => true],
+                ],
+            ],
         ];
 
         return $groups;
     }
 
     /**
+     * Menu latéral. Une section qui a ses propres onglets (clé « tabs ») n'y garde que sa page d'accueil, avec le total de ses compteurs,
+     * sauf si le poste ne donne pas accès à cette page : ses onglets restent alors dans le menu.
+     *
      * @return array<int, array{title: string, items: array<int, array{label: string, route: string, icon: string, match: string, badge: int|null}>}>
      */
     public static function build(AdminContext $context): array
+    {
+        return array_map(function (array $group): array {
+            $home = collect($group['items'])->first(fn (array $item): bool => $item['tabs'] !== null);
+
+            if ($home !== null) {
+                $group['items'] = [['match' => $home['tabs'], 'badge' => array_sum(array_column($group['items'], 'badge')) ?: null] + $home];
+            }
+
+            return $group;
+        }, self::pages($context));
+    }
+
+    /**
+     * Compteurs non nuls du menu, pour le bloc « À traiter » du tableau de bord.
+     *
+     * @return array<string, array{count: int, route: string}>
+     */
+    public static function pending(AdminContext $context): array
+    {
+        $pending = [];
+
+        foreach (self::groups() as $group) {
+            foreach ($group['items'] as $item) {
+                if (isset($item['badge']) && self::visible($item, $context) && ($count = self::badge($item['badge'], $context)) !== null) {
+                    $pending[$item['badge']] = ['count' => $count, 'route' => $item['route']];
+                }
+            }
+        }
+
+        return $pending;
+    }
+
+    /**
+     * Toutes les pages ouvertes à ce compte, onglets compris (recherche globale).
+     *
+     * @return array<int, array{title: string, items: array<int, array{label: string, route: string, icon: string, match: string, badge: int|null, tabs: string|null}>}>
+     */
+    public static function pages(AdminContext $context): array
     {
         $groups = self::groups();
         $result = [];
@@ -270,6 +324,7 @@ class AdminMenu
                     'icon' => $item['icon'],
                     'match' => $item['match'],
                     'badge' => isset($item['badge']) ? self::badge($item['badge'], $context) : null,
+                    'tabs' => $item['tabs'] ?? null,
                 ];
             }
 
@@ -299,7 +354,7 @@ class AdminMenu
     }
 
     /**
-     * @param array<string, mixed> $item
+     * @param  array<string, mixed>  $item
      */
     private static function visible(array $item, AdminContext $context): bool
     {
@@ -323,15 +378,15 @@ class AdminMenu
             'reports' => ModerationReport::query()->where('status', 'pending')->count(),
             'messages' => ContactMessage::query()->where('status', 'new')->count(),
             'applications' => PositionApplication::query()->where('status', 'pending')->count(),
-            'verifications' => \Illuminate\Support\Facades\Schema::hasTable('identity_verifications')
-                ? \App\Models\IdentityVerification::query()->where('status', 'pending')->count()
+            'verifications' => Schema::hasTable('identity_verifications')
+                ? IdentityVerification::query()->where('status', 'pending')->count()
                 : 0,
-            'marketing_requests' => \Illuminate\Support\Facades\Schema::hasTable('marketing_access_requests')
-                ? \App\Models\MarketingAccessRequest::query()->where('status', 'pending')->count()
+            'marketing_requests' => Schema::hasTable('marketing_access_requests')
+                ? MarketingAccessRequest::query()->where('status', 'pending')->count()
                 : 0,
             'mentoring' => Mentoring::enabled() ? MentoringTicket::query()->where('status', 'new')->count() : 0,
-            'store_orders' => \App\Support\Store\StoreSettings::tablesReady() ? \App\Models\StoreOrder::query()->where('status', 'pending')->count() : 0,
-            'store_returns' => \App\Support\Store\StoreSettings::tablesReady() ? \App\Models\StoreReturn::query()->where('status', 'requested')->count() : 0,
+            'store_orders' => StoreSettings::tablesReady() ? StoreOrder::query()->where('status', 'pending')->count() : 0,
+            'store_returns' => StoreSettings::tablesReady() ? StoreReturn::query()->where('status', 'requested')->count() : 0,
             default => 0,
         };
 

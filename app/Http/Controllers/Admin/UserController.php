@@ -4,17 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Badge;
 use App\Models\Governorate;
+use App\Models\OrgNode;
 use App\Models\Profile;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Support\AccessLevels;
+use App\Support\ClubTeams;
 use App\Support\MemberJourney;
 use App\Support\Plural;
 use App\Support\SuspiciousName;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -23,7 +25,7 @@ use Illuminate\View\View;
 
 class UserController extends AdminController
 {
-    private const PERMISSIONS = ['entity.manage', 'membership.manage'];
+    private const ACTIVITIES = ['posted' => 'A publié', 'member' => 'A une adhésion', 'position' => 'Occupe un poste', 'none' => 'Aucune activité'];
 
     private const STATUSES = ['suspects' => 'Suspects (nom douteux)', 'suspended' => 'Suspendus'];
 
@@ -35,9 +37,15 @@ class UserController extends AdminController
             'q' => ['nullable', 'string', 'max:100'],
             'access' => ['nullable', Rule::in(array_keys($levels))],
             'status' => ['nullable', Rule::in(array_keys(self::STATUSES))],
+            'club' => ['nullable', 'integer'],
+            'position' => ['nullable', 'string', 'max:120'],
+            'activity' => ['nullable', Rule::in(array_keys(self::ACTIVITIES))],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
         ]);
+        [$sort, $dir, $perPage] = $this->listing($request, ['name', 'memberships_count', 'posts_count', 'created_at']);
 
-        $visible = $this->visibleScopes($request);
+        $visible = $this->visibleUserScopes($request);
         $today = now()->toDateString();
         $current = fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', $today);
 
@@ -57,8 +65,28 @@ class UserController extends AdminController
             })
             ->when(($filters['status'] ?? null) === 'suspects', fn ($query) => $query->whereIn('id', SuspiciousName::userIds()))
             ->when(($filters['status'] ?? null) === 'suspended', fn ($query) => $query->where('is_active', false))
+            ->when($filters['club'] ?? null, function ($query, $club) use ($current): void {
+                $nodes = ClubTeams::nodeIds((int) $club);
+                $query->where(fn ($inner) => $inner
+                    ->whereHas('memberships', fn ($memberships) => $memberships->whereIn('node_id', $nodes))
+                    ->orWhereHas('orgPerson.assignments', fn ($assignments) => $assignments->where($current)->whereIn('node_id', $nodes)));
+            })
+            ->when($filters['position'] ?? null, fn ($query, $title) => $query->whereHas('orgPerson.assignments', fn ($assignments) => $assignments->where($current)
+                ->whereHas('node', fn ($node) => $node->where('title', 'like', '%'.addcslashes($title, '\\%_').'%'))))
+            ->when($filters['activity'] ?? null, function ($query, $activity) use ($current): void {
+                $holds = fn ($assignments) => $assignments->where($current);
+                match ($activity) {
+                    'posted' => $query->has('posts'),
+                    'member' => $query->has('memberships'),
+                    'position' => $query->whereHas('orgPerson.assignments', $holds),
+                    default => $query->doesntHave('posts')->doesntHave('memberships')->whereDoesntHave('orgPerson.assignments', $holds),
+                };
+            })
+            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('created_at', '>=', Carbon::parse($date)->startOfDay()))
+            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('created_at', '<=', Carbon::parse($date)->endOfDay()))
+            ->when($sort, fn ($query, $column) => $query->orderBy($column, $dir))
             ->latest('id')
-            ->paginate(15)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.users.index', [
@@ -66,6 +94,10 @@ class UserController extends AdminController
             'filters' => $filters,
             'levels' => $levels,
             'statuses' => self::STATUSES,
+            'activities' => self::ACTIVITIES,
+            'clubs' => OrgNode::query()->where('kind', 'club')->orderBy('title')->pluck('title', 'id')->all(),
+            'sort' => $sort,
+            'dir' => $dir,
             'canEdit' => $this->context($request)->isGlobal('entity.manage'),
         ]);
     }
@@ -150,7 +182,7 @@ class UserController extends AdminController
 
     public function show(Request $request, User $user): View
     {
-        $visible = $this->visibleScopes($request);
+        $visible = $this->visibleUserScopes($request);
 
         if ($visible !== null) {
             abort_unless($this->restrictToScopes(User::query()->whereKey($user->id), $visible)->exists(), 403, 'Cet utilisateur est hors de votre périmètre.');
@@ -178,7 +210,7 @@ class UserController extends AdminController
             'languages' => $split($profile?->languages, '/,/'),
             'canEdit' => $this->context($request)->isGlobal('entity.manage'),
             'canImpersonate' => ImpersonationController::canImpersonate($request, $user),
-            'canLinkPeople' => $this->visibleScopes($request) === null,
+            'canLinkPeople' => $this->visibleUserScopes($request) === null,
             'currentMandate' => $journey->currentMandate(),
             'currentPositions' => $journey->currentPositions($user),
             'journey' => $journey->byMandate($user),
@@ -292,46 +324,5 @@ class UserController extends AdminController
         if ($path && str_starts_with($path, 'profiles/avatars/')) {
             Storage::disk('public')->delete($path);
         }
-    }
-
-    /**
-     * Perimetres visibles pour la gestion des utilisateurs. null = aucune restriction (perimetre global).
-     *
-     * @return array<int, string>|null
-     */
-    private function visibleScopes(Request $request): ?array
-    {
-        $context = $this->context($request);
-        $ids = [];
-        $hasAny = false;
-
-        foreach (self::PERMISSIONS as $permission) {
-            $scope = $context->scope($permission);
-
-            if ($scope === null) {
-                continue;
-            }
-
-            if ($scope === []) {
-                return null;
-            }
-
-            $hasAny = true;
-            $ids = array_merge($ids, $scope);
-        }
-
-        abort_unless($hasAny, 403, 'Acces refuse.');
-
-        return array_values(array_unique($ids));
-    }
-
-    /**
-     * @param  Builder<User>  $query
-     * @param  array<int, string>  $scopes
-     * @return Builder<User>
-     */
-    private function restrictToScopes($query, array $scopes)
-    {
-        return $query->whereHas('memberships', fn ($memberships) => $memberships->whereIn('scope', $scopes));
     }
 }

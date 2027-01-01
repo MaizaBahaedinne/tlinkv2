@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 
 abstract class AdminController extends Controller
 {
+    protected const PER_PAGE = [25, 50, 100];
+
     protected function context(Request $request): AdminContext
     {
         return AdminContext::of($request);
@@ -61,6 +63,65 @@ abstract class AdminController extends Controller
             403,
             'Les habilitations de votre poste ne couvrent pas cette action.'
         );
+    }
+
+    /**
+     * Tri et nombre de lignes demandés par l'adresse, limités aux valeurs permises.
+     *
+     * @param  array<int, string>  $columns
+     * @return array{0: ?string, 1: string, 2: int} colonne (null = ordre par défaut), sens, lignes par page
+     */
+    protected function listing(Request $request, array $columns): array
+    {
+        $sort = $request->query('sort');
+        $perPage = (int) $request->query('per_page');
+
+        return [
+            in_array($sort, $columns, true) ? $sort : null,
+            $request->query('dir') === 'desc' ? 'desc' : 'asc',
+            in_array($perPage, self::PER_PAGE, true) ? $perPage : self::PER_PAGE[0],
+        ];
+    }
+
+    /**
+     * Perimetres visibles pour la gestion des utilisateurs. null = aucune restriction (perimetre global).
+     *
+     * @return array<int, string>|null
+     */
+    protected function visibleUserScopes(Request $request): ?array
+    {
+        $context = $this->context($request);
+        $ids = [];
+        $hasAny = false;
+
+        foreach (['entity.manage', 'membership.manage'] as $permission) {
+            $scope = $context->scope($permission);
+
+            if ($scope === null) {
+                continue;
+            }
+
+            if ($scope === []) {
+                return null;
+            }
+
+            $hasAny = true;
+            $ids = array_merge($ids, $scope);
+        }
+
+        abort_unless($hasAny, 403, 'Acces refuse.');
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @param  array<int, string>  $scopes
+     * @return Builder<User>
+     */
+    protected function restrictToScopes($query, array $scopes)
+    {
+        return $query->whereHas('memberships', fn ($memberships) => $memberships->whereIn('scope', $scopes));
     }
 
     protected function audit(Request $request, string $action, object $target, array $metadata = []): void

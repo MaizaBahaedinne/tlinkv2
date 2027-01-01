@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\AccessLevels;
 use App\Support\AdminContext;
 use App\Support\AuditLogger;
+use App\Support\ClubTeams;
 use App\Support\ModulePermissions;
 use App\Support\OrgAccess;
 use App\Support\OrgChart\OrgChartInstaller;
@@ -185,52 +186,37 @@ class StructureController extends AdminController
 
     /* ------------------------------------------------------------------ Tableau des clubs */
 
+    /** Filtres de la liste : les statuts enregistrés, et deux états calculés depuis l'équipe du club. */
+    private const CLUB_FILTERS = OrgNode::CLUB_STATUSES + ['to_build' => 'À constituer', 'no_president' => 'Sans président'];
+
     public function clubs(Request $request): View
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', Rule::in(['university_club', 'highschool_club', 'regional_club'])],
-            'status' => ['nullable', Rule::in(array_keys(OrgNode::CLUB_STATUSES))],
+            'status' => ['nullable', Rule::in(array_keys(self::CLUB_FILTERS))],
             'governorate_id' => ['nullable', 'integer'],
         ]);
 
         $reach = $this->clubReach($request);
 
+        $stats = ClubTeams::stats($reach);
+        $toBuild = array_flip(ClubTeams::toBuild($stats));
+        [$sort, $dir, $perPage] = $this->listing($request, ['title', 'governorate']);
+
         $clubs = $this->clubQuery($filters, $reach)
             ->with('governorate:id,name')
-            ->orderBy('title')
-            ->paginate(20)
+            ->when($sort === 'governorate', fn ($query) => $query->orderBy(Governorate::query()->select('name')->whereColumn('governorates.id', 'org_nodes.governorate_id'), $dir))
+            ->orderBy('title', $sort === 'title' ? $dir : 'asc')
+            ->paginate($perPage)
             ->withQueryString();
-
-        $all = OrgNode::query()->get(['id', 'parent_id', 'kind', 'title']);
-        $children = $all->groupBy('parent_id');
-        $held = OrgAssignment::query()->where($this->currentAssignments())->distinct()->pluck('node_id')->flip();
 
         $rows = [];
         $presidentIds = [];
 
         foreach ($clubs as $club) {
-            $team = collect();
-            $queue = [$club->id];
-
-            while ($queue !== []) {
-                foreach ($children[array_shift($queue)] ?? [] as $child) {
-                    $team->push($child);
-                    $queue[] = $child->id;
-                }
-            }
-
-            $positions = $team->where('kind', 'position');
-            $president = $positions->first(fn (OrgNode $node): bool => str_starts_with($node->title, 'Président'));
-            $president && $presidentIds[] = $president->id;
-
-            $rows[$club->id] = [
-                'club' => $club,
-                'departments' => $team->where('kind', 'club_department')->count(),
-                'positions' => $positions->count(),
-                'filled' => $positions->filter(fn (OrgNode $node): bool => isset($held[$node->id]))->count(),
-                'president_id' => $president?->id,
-            ];
+            $rows[$club->id] = ['club' => $club, 'to_build' => isset($toBuild[$club->id])] + $stats[$club->id];
+            $stats[$club->id]['president_id'] && $presidentIds[] = $stats[$club->id]['president_id'];
         }
 
         $presidents = OrgAssignment::query()->whereIn('node_id', $presidentIds)->where($this->currentAssignments())
@@ -245,6 +231,10 @@ class StructureController extends AdminController
             'canCreate' => $this->canCreateClub($request),
             'governorates' => Governorate::query()->orderBy('name')->pluck('name', 'id')->all(),
             'statuses' => OrgNode::CLUB_STATUSES,
+            'statusFilters' => self::CLUB_FILTERS,
+            'toBuildCount' => count($toBuild),
+            'sort' => $sort,
+            'dir' => $dir,
             'statusCounts' => OrgNode::query()->where('kind', 'club')->when($reach !== null, fn ($query) => $query->whereIn('id', $reach))->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all(),
             'total' => $clubs->total(),
         ]);
@@ -280,7 +270,7 @@ class StructureController extends AdminController
             'all_filtered' => ['nullable', 'boolean'],
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', Rule::in(['university_club', 'highschool_club', 'regional_club'])],
-            'filter_status' => ['nullable', Rule::in(array_keys(OrgNode::CLUB_STATUSES))],
+            'filter_status' => ['nullable', Rule::in(array_keys(self::CLUB_FILTERS))],
             'governorate_id' => ['nullable', 'integer'],
         ]);
 
@@ -308,7 +298,11 @@ class StructureController extends AdminController
             ->where('kind', 'club')
             ->when($reach !== null, fn ($query) => $query->whereIn('id', $reach))
             ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category', $category))
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['status'] ?? null, fn ($query, $status) => match ($status) {
+                'to_build' => $query->whereIn('id', ClubTeams::toBuild(ClubTeams::stats($reach))),
+                'no_president' => $query->whereIn('id', ClubTeams::withoutPresident(ClubTeams::stats($reach))),
+                default => $query->where('status', $status),
+            })
             ->when($filters['governorate_id'] ?? null, fn ($query, $id) => $query->where('governorate_id', $id))
             ->when($filters['q'] ?? null, function ($query, $needle): void {
                 $like = '%'.addcslashes($needle, '\\%_').'%';

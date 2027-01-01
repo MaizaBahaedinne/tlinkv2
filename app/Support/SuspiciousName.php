@@ -24,10 +24,10 @@ class SuspiciousName
         return false;
     }
 
-    /** @return array<int, int> */
+    /** @return array<int, int> Comptes encore actifs : un compte suspendu est déjà traité. */
     public static function userIds(): array
     {
-        return User::query()->toBase()->pluck('name', 'id')
+        return User::query()->where('is_active', true)->toBase()->pluck('name', 'id')
             ->filter(fn (?string $name): bool => self::matches((string) $name))
             ->keys()->all();
     }

@@ -495,6 +495,7 @@ Route::middleware(['auth', 'admin.can:entity.manage,membership.manage,approval.r
     ->name('admin.')
     ->group(function (): void {
         Route::get('/', Admin\DashboardController::class)->name('dashboard');
+        Route::get('recherche', Admin\SearchController::class)->middleware('throttle:search-suggest')->name('search');
 
         // Organisation + pilotage (entity.manage)
         Route::middleware('admin.can:entity.manage')->group(function (): void {

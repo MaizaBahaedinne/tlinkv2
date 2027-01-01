@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\ApprovalRequest;
 use App\Models\AuditLog;
 use App\Models\FoundationEvent;
 use App\Models\Membership;
-use App\Models\OrgNode;
 use App\Models\ModerationReport;
+use App\Models\OrgNode;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\AdminTodo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends AdminController
@@ -28,7 +29,6 @@ class DashboardController extends AdminController
         $canClubs = $ctx->allowsModule(['entity.manage'], 'organization.clubs');
         $canAudit = $ctx->allowsModule(['entity.manage'], 'governance.audit');
         $canMemberships = $ctx->allowsModule(['membership.manage'], 'members.memberships');
-        $canApprovals = $ctx->allowsModule(['approval.review'], 'governance.approvals');
         $canModeration = $ctx->allowsModule(['post.moderate'], 'governance.moderation');
         $canEvents = $ctx->allowsModule(['event.manage'], 'events.events');
 
@@ -52,40 +52,7 @@ class DashboardController extends AdminController
                 'icon' => 'users',
                 'tone' => 'cyan',
                 'hint' => 'Actifs : '.$this->scoped(OrgNode::query()->where('kind', 'club'), $request, 'entity.manage')->where('status', 'active')->count(),
-                'href' => route('orgchart.index'),
-            ];
-        }
-
-        if ($canMemberships) {
-            $stats[] = [
-                'label' => 'Adhésions en attente',
-                'value' => $this->scoped(Membership::query(), $request, 'membership.manage')->where('status', 'pending')->count(),
-                'icon' => 'user-check',
-                'tone' => 'amber',
-                'hint' => 'À traiter',
-                'href' => route('admin.memberships.index', ['status' => 'pending']),
-            ];
-        }
-
-        if ($canApprovals) {
-            $stats[] = [
-                'label' => 'Approbations à traiter',
-                'value' => $this->pendingApprovalsQuery($user->id)->count(),
-                'icon' => 'shield',
-                'tone' => 'violet',
-                'hint' => 'Qui vous sont assignées',
-                'href' => route('admin.approvals.index'),
-            ];
-        }
-
-        if ($canModeration) {
-            $stats[] = [
-                'label' => 'Signalements ouverts',
-                'value' => ModerationReport::query()->where('status', 'pending')->count(),
-                'icon' => 'flag',
-                'tone' => 'red',
-                'hint' => 'Publications : '.Post::query()->count(),
-                'href' => route('admin.moderation.index'),
+                'href' => route('admin.clubs.index'),
             ];
         }
 
@@ -105,6 +72,8 @@ class DashboardController extends AdminController
 
         return view('admin.dashboard', [
             'stats' => $stats,
+            'todo' => AdminTodo::items($ctx),
+            'launch' => AdminTodo::launch($ctx),
             'chart' => $canPlatform ? $this->activityChart() : null,
             'pendingMemberships' => $canMemberships
                 ? $this->scoped(Membership::query(), $request, 'membership.manage')
@@ -121,7 +90,7 @@ class DashboardController extends AdminController
                 ? $this->organization($request)
                 : null,
             'recentAudit' => $canAudit
-                ? AuditLog::query()->with('actor:id,name')->latest('id')->limit(7)->get()
+                ? $this->recentAudit()
                 : null,
             'today' => Carbon::now()->locale('fr')->translatedFormat('l j F Y'),
             'firstName' => explode(' ', trim($user->name))[0] ?? $user->name,
@@ -148,13 +117,33 @@ class DashboardController extends AdminController
         ])->values()->all();
     }
 
-    private function pendingApprovalsQuery(int $userId)
+    /**
+     * Dernières actions : une même action répétée de suite par la même personne ne prend qu'une ligne (« 4 fois »).
+     *
+     * @return Collection<int, AuditLog>
+     */
+    private function recentAudit(): Collection
     {
-        return ApprovalRequest::query()->awaiting(User::query()->findOrFail($userId));
+        $lines = collect();
+
+        foreach (AuditLog::query()->with('actor:id,name')->latest('id')->limit(60)->get() as $log) {
+            $last = $lines->last();
+
+            if ($last && $last->action === $log->action && $last->actor_id === $log->actor_id) {
+                $last->times++;
+
+                continue;
+            }
+
+            $log->times = 1;
+            $lines->push($log);
+        }
+
+        return $lines->take(7);
     }
 
     /**
-     * @return array{days: array<int, array{label: string, users: int, posts: int, users_pct: int, posts_pct: int}>, total_users: int, total_posts: int}
+     * @return array{days: array<int, array{label: string, users: int, posts: int, users_pct: int, posts_pct: int}>, total_users: int, total_posts: int, ticks: array<int, int>}
      */
     private function activityChart(): array
     {
@@ -189,6 +178,10 @@ class DashboardController extends AdminController
             ];
         }
 
+        // Échelle ronde et paire, pour que la graduation du milieu soit un nombre entier.
+        $unit = 10 ** (int) floor(log10($max));
+        $max = (int) collect([2, 4, 6, 10, 20])->map(fn (int $step): int => $step * $unit)->first(fn (int $step): bool => $step >= $max);
+
         foreach ($days as &$day) {
             $day['users_pct'] = (int) round(($day['users'] / $max) * 100);
             $day['posts_pct'] = (int) round(($day['posts'] / $max) * 100);
@@ -197,6 +190,7 @@ class DashboardController extends AdminController
 
         return [
             'days' => $days,
+            'ticks' => [$max, intdiv($max, 2), 0],
             'total_users' => array_sum(array_column($days, 'users')),
             'total_posts' => array_sum(array_column($days, 'posts')),
         ];

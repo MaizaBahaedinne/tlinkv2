@@ -25,6 +25,30 @@
                         <option value="{{ $id }}" @selected(($filters['status'] ?? '') === $id)>{{ $name }}</option>
                     @endforeach
                 </select>
+                <details class="more-filters" @if(array_filter(array_intersect_key($filters, array_flip(['club', 'position', 'activity', 'from', 'to'])))) open @endif>
+                    <summary class="btn btn-secondary btn-sm">Plus de filtres</summary>
+                    <div class="more-filters-body">
+                        <label>Club
+                            <select name="club">
+                                <option value="">Tous les clubs</option>
+                                @foreach($clubs as $id => $name)
+                                    <option value="{{ $id }}" @selected((string) ($filters['club'] ?? '') === (string) $id)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>Poste <input type="text" name="position" value="{{ $filters['position'] ?? '' }}" placeholder="Président, Assistant RH…" maxlength="120"></label>
+                        <label>Activité
+                            <select name="activity">
+                                <option value="">Toutes</option>
+                                @foreach($activities as $id => $name)
+                                    <option value="{{ $id }}" @selected(($filters['activity'] ?? '') === $id)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>Inscrit du <input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
+                        <label>au <input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
+                    </div>
+                </details>
                 <button class="btn btn-primary btn-sm" type="submit">Filtrer</button>
                 @if(array_filter($filters))
                     <a href="{{ route('admin.users.index') }}" class="btn btn-ghost btn-sm">Réinitialiser</a>
@@ -36,7 +60,7 @@
             <form method="post" action="{{ route('admin.users.bulk') }}" data-confirm="Les comptes qui ont un poste ou une adhésion sont ignorés. Une suppression est définitive et ne concerne que les comptes déjà suspendus.">
             @csrf
             @if($canEdit)
-                <div class="toolbar" data-bulk-bar>
+                <div class="toolbar" data-bulk-bar data-bulk-one="compte sélectionné" data-bulk-many="comptes sélectionnés">
                     <strong class="text-sm" data-bulk-count>Comptes cochés</strong>
                     <select name="action" aria-label="Action à appliquer" required>
                         <option value="">Choisir une action…</option>
@@ -54,17 +78,17 @@
                             @if($canEdit)
                                 <th scope="col" style="width:36px"><input type="checkbox" data-check-all aria-label="Tout cocher"></th>
                             @endif
-                            <th scope="col">Utilisateur</th>
+                            <x-admin.sort-th key="name" :$sort :$dir>Utilisateur</x-admin.sort-th>
                             <th scope="col">Postes</th>
-                            <th scope="col" class="hide-mobile">Adhésions</th>
-                            <th scope="col" class="hide-mobile">Publications</th>
-                            <th scope="col" class="hide-mobile">Inscrit le</th>
+                            <x-admin.sort-th key="memberships_count" :$sort :$dir class="hide-mobile">Adhésions</x-admin.sort-th>
+                            <x-admin.sort-th key="posts_count" :$sort :$dir class="hide-mobile">Publications</x-admin.sort-th>
+                            <x-admin.sort-th key="created_at" :$sort :$dir class="hide-mobile">Inscrit le</x-admin.sort-th>
                             <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($users as $user)
-                            <tr>
+                            <tr data-href="{{ route('admin.users.show', $user) }}">
                                 @if($canEdit)
                                     <td><input type="checkbox" name="users[]" value="{{ $user->id }}" data-check-item aria-label="Sélectionner {{ $user->name }}"></td>
                                 @endif
@@ -93,7 +117,6 @@
                                 <td class="hide-mobile">{{ $user->posts_count }}</td>
                                 <td class="hide-mobile text-sm text-muted nowrap">{{ $user->created_at?->format('d/m/Y') }}</td>
                                 <td class="cell-actions">
-                                    <a href="{{ route('admin.users.show', $user) }}" class="btn btn-secondary btn-sm">Voir la fiche</a>
                                     @if($canEdit)
                                         <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-secondary btn-sm">Modifier</a>
                                     @endif
@@ -104,7 +127,7 @@
                 </table>
             </div>
             </form>
-            {{ $users->links('admin.partials.pagination') }}
+            {{ $users->links('admin.partials.pagination', ['perPageOptions' => [25, 50, 100]]) }}
         @else
             <x-admin.empty icon="user" title="Aucun utilisateur" text="Aucun utilisateur ne correspond à ces critères." />
         @endif

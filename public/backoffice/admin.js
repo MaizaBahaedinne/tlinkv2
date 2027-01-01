@@ -25,6 +25,100 @@
         });
     });
 
+    // Menu : la page affichée est toujours visible dans la barre latérale.
+    var sidebar = document.querySelector('.adm-sidebar');
+    var currentLink = sidebar && sidebar.querySelector('.adm-nav-link.is-active');
+    if (currentLink) {
+        sidebar.scrollTop += currentLink.getBoundingClientRect().top - sidebar.getBoundingClientRect().top - sidebar.clientHeight / 2;
+    }
+
+    // Lignes cliquables : toute la ligne ouvre la fiche, sauf les liens, boutons et cases qu'elle contient.
+    document.querySelectorAll('tr[data-href]').forEach(function (row) {
+        row.addEventListener('click', function (event) {
+            if (event.target.closest('a, button, input, select, label, summary') || String(window.getSelection())) { return; }
+            if (event.ctrlKey || event.metaKey) { window.open(row.getAttribute('data-href')); return; }
+            window.location.href = row.getAttribute('data-href');
+        });
+    });
+
+    // Recherche globale (Ctrl+K) : pages filtrées ici, membres et clubs demandés au serveur.
+    var palette = document.querySelector('[data-palette]');
+    if (palette && typeof palette.showModal === 'function') {
+        var field = palette.querySelector('[data-palette-input]');
+        var results = palette.querySelector('[data-palette-results]');
+        var pages = JSON.parse(palette.querySelector('[data-palette-pages]').textContent);
+        var plain = function (text) { return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+        var timer = null;
+        var latest = 0;
+
+        var render = function (groups, pending) {
+            results.textContent = '';
+            groups.forEach(function (group) {
+                var title = document.createElement('h3');
+                title.textContent = group.title;
+                results.appendChild(title);
+                group.items.forEach(function (item) {
+                    var link = document.createElement('a');
+                    link.href = item.url;
+                    link.textContent = item.label;
+                    var detail = document.createElement('small');
+                    detail.textContent = item.detail;
+                    link.appendChild(detail);
+                    results.appendChild(link);
+                });
+            });
+            if (!groups.length) {
+                var empty = document.createElement('p');
+                empty.textContent = pending ? 'Recherche…' : 'Aucun résultat.';
+                results.appendChild(empty);
+            }
+        };
+
+        var search = function () {
+            var term = field.value.trim();
+            var words = plain(term).split(/\s+/);
+            var found = pages.filter(function (page) {
+                var text = plain(page.label + ' ' + page.detail);
+                return words.every(function (word) { return text.indexOf(word) !== -1; });
+            }).slice(0, term ? 8 : 12);
+            var groups = found.length ? [{ title: 'Pages', items: found }] : [];
+            var request = ++latest;
+
+            clearTimeout(timer);
+            render(groups, term.length > 1);
+            if (term.length < 2) { return; }
+            timer = setTimeout(function () {
+                fetch(palette.getAttribute('data-url') + '?q=' + encodeURIComponent(term), { headers: { Accept: 'application/json' } })
+                    .then(function (response) { return response.ok ? response.json() : { groups: [] }; })
+                    .catch(function () { return { groups: [] }; })
+                    .then(function (data) { if (request === latest) { render(groups.concat(data.groups), false); } });
+            }, 200);
+        };
+
+        var openPalette = function () {
+            if (palette.open) { return; }
+            field.value = '';
+            search();
+            palette.showModal();
+            field.focus();
+        };
+
+        document.querySelectorAll('[data-palette-open]').forEach(function (button) { button.addEventListener('click', openPalette); });
+        palette.querySelector('[data-palette-close]').addEventListener('click', function () { palette.close(); });
+        palette.addEventListener('mousedown', function (event) { if (event.target === palette) { palette.close(); } });
+        document.addEventListener('keydown', function (event) {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); }
+        });
+        field.addEventListener('input', search);
+        palette.addEventListener('keydown', function (event) {
+            var links = Array.prototype.slice.call(results.querySelectorAll('a'));
+            var index = links.indexOf(document.activeElement);
+            if (event.key === 'Enter' && document.activeElement === field && links[0]) { event.preventDefault(); links[0].click(); }
+            if (event.key === 'ArrowDown' && links.length) { event.preventDefault(); links[Math.min(index + 1, links.length - 1)].focus(); }
+            if (event.key === 'ArrowUp') { event.preventDefault(); (index > 0 ? links[index - 1] : field).focus(); }
+        });
+    }
+
     // Téléphone : chaque ligne de tableau devient une carte ; l'en-tête de colonne est recopié devant chaque valeur (voir .is-cards).
     document.querySelectorAll('table.tbl').forEach(function (table) {
         var rows = table.tHead ? table.tHead.rows : [];
@@ -52,9 +146,12 @@
         var form = bar.closest('form');
         var refresh = function () {
             var count = form.querySelectorAll('input[data-check-item]:checked').length;
-            bar.hidden = count === 0;
-            bar.querySelector('[data-bulk-count]').textContent = count + (count > 1 ? ' comptes sélectionnés' : ' compte sélectionné');
-            form.setAttribute('data-confirm-title', count > 1 ? count + ' comptes sélectionnés' : '1 compte sélectionné');
+            bar.hidden = count === 0 && !form.querySelector('[data-bulk-all]:checked');
+            var all = form.querySelector('[data-bulk-all]:checked');
+            var total = all ? Number(all.getAttribute('data-bulk-all')) : count;
+            var text = total + ' ' + bar.getAttribute(total > 1 ? 'data-bulk-many' : 'data-bulk-one');
+            bar.querySelector('[data-bulk-count]').textContent = text;
+            form.setAttribute('data-confirm-title', text);
         };
         form.addEventListener('change', refresh);
         refresh();
