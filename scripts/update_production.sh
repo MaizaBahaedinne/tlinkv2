@@ -38,9 +38,25 @@ back_up() {
 trap back_up EXIT
 
 echo "[1/8] Récupération du code ($BRANCH)"
-run_as_app git -C "$SOURCE" fetch origin
-run_as_app git -C "$SOURCE" checkout "$BRANCH"
-run_as_app git -C "$SOURCE" pull --ff-only origin "$BRANCH"
+# Une récupération automatique peut tourner au même moment dans ce dossier (après un envoi sur GitHub) : Git voit alors des fichiers
+# « modifiés » le temps qu'elle finisse. On réessaie, sans jamais effacer de modification locale.
+pull_code() {
+    run_as_app git -C "$SOURCE" fetch origin \
+        && run_as_app git -C "$SOURCE" checkout -q "$BRANCH" \
+        && run_as_app git -C "$SOURCE" pull -q --ff-only origin "$BRANCH"
+}
+PULLED=0
+for ATTEMPT in 1 2 3 4 5 6; do
+    if pull_code; then PULLED=1; break; fi
+    echo "Dossier occupé ou modifié (essai $ATTEMPT sur 6), nouvel essai dans 10 secondes."
+    sleep 10
+done
+if [ "$PULLED" -ne 1 ]; then
+    echo "Récupération impossible. La production n'a pas été touchée. Différences avec GitHub :"
+    run_as_app git -C "$SOURCE" status --short
+    exit 1
+fi
+echo "Code à jour : $(run_as_app git -C "$SOURCE" log -1 --format='%h %s')"
 
 echo "[2/8] Sauvegarde de la base dans $BACKUP"
 mkdir -p "$BACKUP"

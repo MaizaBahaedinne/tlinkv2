@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 abstract class AdminController extends Controller
 {
-    protected const PER_PAGE = [25, 50, 100];
+    protected const PAGE_SIZES = [25, 50, 100];
 
     protected function context(Request $request): AdminContext
     {
@@ -79,7 +79,7 @@ abstract class AdminController extends Controller
         return [
             in_array($sort, $columns, true) ? $sort : null,
             $request->query('dir') === 'desc' ? 'desc' : 'asc',
-            in_array($perPage, self::PER_PAGE, true) ? $perPage : self::PER_PAGE[0],
+            in_array($perPage, self::PAGE_SIZES, true) ? $perPage : self::PAGE_SIZES[0],
         ];
     }
 
