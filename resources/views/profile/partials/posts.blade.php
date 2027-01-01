@@ -1,6 +1,6 @@
 {{-- Publications du membre : mêmes cartes que le fil (ui/ProfilePosts.vue). --}}
-<section id="publications" class="scroll-mt-20" aria-labelledby="publications-title">
-    <h2 id="publications-title" class="mb-3 font-display text-xl font-semibold text-slate-900">Publications</h2>
+<section id="publications" class="scroll-mt-24" aria-labelledby="publications-title">
+    <h2 id="publications-title" class="sr-only">Publications</h2>
     <div id="profile-posts">
         <div class="card p-4" aria-busy="true">
             <p class="sr-only" role="status">Chargement des publications</p>

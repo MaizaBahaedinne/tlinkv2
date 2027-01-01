@@ -10,6 +10,8 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Support\FrenchDate;
+use App\Support\ProfileOrganizations;
+use App\Support\SkillList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -84,13 +86,13 @@ class MemberProfilePageTest extends TestCase
 
         $this->actingAs($reader)->get(route('member.show', $member))->assertOk()
             ->assertSee('href="#publications"', false)
-            ->assertDontSee('href="#badges"', false)->assertDontSee('href="#parcours"', false)->assertDontSee('href="#apropos"', false)->assertDontSee('href="#recommandations"', false);
+            ->assertDontSee('href="#badges"', false)->assertDontSee('href="#parcours"', false)->assertDontSee('href="#experience"', false)->assertDontSee('Expérience associative')->assertDontSee('href="#recommandations"', false);
 
-        Profile::query()->create(['user_id' => $member->id, 'bio' => 'Bonjour', 'privacy_settings' => ['educations' => [['school' => 'ISI', 'diploma_name' => 'Licence']]]]);
+        Profile::query()->create(['user_id' => $member->id, 'bio' => 'Bonjour', 'privacy_settings' => ['professional_experiences' => [['company' => 'Agence', 'role' => 'Stagiaire']]]]);
         UserBadge::query()->create(['user_id' => $member->id, 'badge_id' => Badge::query()->create(['slug' => 'leader', 'name' => 'Leader', 'tier' => 'gold'])->id, 'awarded_at' => now()]);
 
         $page = $this->get(route('member.show', $member))->assertOk();
-        foreach (['publications', 'parcours', 'badges', 'apropos'] as $section) {
+        foreach (['publications', 'experience', 'badges'] as $section) {
             $page->assertSee('href="#'.$section.'"', false)->assertSee('id="'.$section.'"', false);
         }
     }
@@ -111,6 +113,74 @@ class MemberProfilePageTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'Adhésions validées par Tunivisions'));
         $this->assertSame(1, substr_count(substr($html, (int) strpos($html, 'id="parcours"')), '>Club Tunivisions Carthage</p>'));
+    }
+
+    public function test_following_mandates_with_the_same_role_share_one_line(): void
+    {
+        $member = User::factory()->create();
+        $club = $this->club('Club Tunivisions Carthage');
+        foreach ([2021, 2022, 2023, 2024, 2025, 2026] as $year) {
+            $this->join($member, $club, ['starts_at' => $year.'-09-01', 'ends_at' => $year < 2026 ? ($year + 1).'-08-31' : null]);
+        }
+        $this->join($member, $club, ['starts_at' => '2018-09-01', 'ends_at' => '2019-08-31']);
+        $this->join($member, $club, ['starts_at' => '2022-09-01', 'ends_at' => '2023-08-31', 'membership_type' => 'president']);
+
+        $entries = (new ProfileOrganizations)->structures($member->id)->sole()['entries'];
+
+        $this->assertEqualsCanonicalizing(
+            [['Membre', '2021 à aujourd’hui', 6], ['Président(e)', 'septembre 2022 – août 2023', 1], ['Membre', 'septembre 2018 – août 2019', 1]],
+            $entries->map(fn (array $entry): array => [$entry['role'], $entry['period'], count($entry['mandates'])])->all(),
+        );
+        $this->actingAs($member)->get('/profil')->assertOk()->assertSee('Voir les 6 mandats')->assertSee('aria-expanded="false"', false);
+    }
+
+    public function test_a_skill_keeps_the_commas_between_its_parentheses(): void
+    {
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->patch(route('profile.update'), ['section' => 'skill_keywords', 'keywords' => 'Laravel, Protection des données (RGPD, CCPA), , Design'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['Laravel', 'Protection des données (RGPD, CCPA)', 'Design'], $member->profile()->first()->privacy_settings['skill_keywords']);
+    }
+
+    /** @param list<string> $expected */
+    #[DataProvider('cutSkills')]
+    public function test_cut_skills_are_joined_again(string $text, array $expected): void
+    {
+        $this->assertSame($expected, SkillList::repair(array_map(trim(...), explode(',', $text))));
+    }
+
+    /** @return array<string, array{string, list<string>}> */
+    public static function cutSkills(): array
+    {
+        return [
+            'trois morceaux' => ['A (b, c, d), E', ['A (b, c, d)', 'E']],
+            'parenthèses imbriquées' => ['A (b (c, d), e), F', ['A (b (c, d), e)', 'F']],
+            'jamais refermée' => ['A (b, C, D', ['A (b', 'C', 'D']],
+            'sans parenthèse' => ['A, B', ['A', 'B']],
+        ];
+    }
+
+    public function test_the_repair_command_only_writes_when_asked(): void
+    {
+        $profile = Profile::query()->create(['user_id' => User::factory()->create()->id, 'privacy_settings' => ['skill_keywords' => ['PHP', 'Données (RGPD', 'CCPA)'], 'languages' => [['name' => 'Français']]]]);
+
+        $this->artisan('profiles:repair-skills')->expectsOutputToContain('Données (RGPD, CCPA)')->assertSuccessful();
+        $this->assertCount(3, $profile->fresh()->privacy_settings['skill_keywords']);
+
+        $this->artisan('profiles:repair-skills', ['--apply' => true])->assertSuccessful();
+        $this->assertSame(['skill_keywords' => ['PHP', 'Données (RGPD, CCPA)'], 'languages' => [['name' => 'Français']]], $profile->fresh()->privacy_settings);
+        $this->artisan('profiles:repair-skills')->expectsOutputToContain('0 profil(s)')->assertSuccessful();
+    }
+
+    public function test_long_skill_lists_start_with_eight(): void
+    {
+        $member = User::factory()->create();
+        Profile::query()->create(['user_id' => $member->id, 'privacy_settings' => ['skill_keywords' => array_map(fn (int $n): string => 'Compétence '.$n, range(1, 11))]]);
+
+        $html = $this->actingAs(User::factory()->create())->get(route('member.show', $member))->assertOk()->assertSee('Voir tout (11)')->getContent();
+
+        $this->assertSame(3, substr_count($html, 'data-part="skills" hidden'));
     }
 
     public function test_the_owner_edits_their_profile_instead_of_writing_to_themselves(): void

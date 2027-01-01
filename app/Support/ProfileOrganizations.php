@@ -11,6 +11,7 @@ use App\Models\OrgAssignment;
 use App\Models\OrgNode;
 use App\Models\Profile;
 use App\Support\Academy\AcademySettings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -234,7 +235,7 @@ class ProfileOrganizations
     /**
      * Les mêmes adhésions et participations, regroupées par structure avec tous leurs mandats, et les postes occupés en ce moment.
      *
-     * @return Collection<int, array{name: string, logo_url: ?string, info: ?string, kind_label: string, entries: Collection<int, array{role: string, department: ?string, period: string}>}>
+     * @return Collection<int, array{name: string, logo_url: ?string, info: ?string, kind_label: string, entries: Collection<int, array{role: string, department: ?string, period: string, mandates: list<string>}>}>
      */
     public function structures(int $userId): Collection
     {
@@ -268,17 +269,67 @@ class ProfileOrganizations
                 'logo_url' => $rows->pluck('logo_url')->filter()->first(),
                 'info' => $rows->pluck('info')->filter()->first(),
                 'kind_label' => $rows[0]['kind_label'],
-                'entries' => $rows->map(fn (array $row): array => [
-                    'role' => $row['role'],
-                    'department' => $row['department'],
-                    'period' => match (true) {
-                        filled($row['mandate']) => FrenchDate::mandate($row['mandate']),
-                        // Un poste encore occupé est en cours ; une adhésion sans date de fin ne vaut que pour son mandat d'entrée.
-                        isset($row['position']) => FrenchDate::period($row['start_date'], $row['end_date']) ?: 'En cours',
-                        default => FrenchDate::membership($row['start_date'], $row['end_date']),
-                    },
-                ])->unique(fn (array $entry): string => implode('|', $entry))->values(),
+                'entries' => $this->mergeMandates($rows),
             ])->values();
+    }
+
+    /**
+     * Réunit les mandats qui se suivent avec le même rôle (et le même département) dans une structure ; une interruption ouvre une nouvelle ligne.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows  du plus récent au plus ancien
+     * @return Collection<int, array{role: string, department: ?string, period: string, mandates: list<string>}>
+     */
+    private function mergeMandates(Collection $rows): Collection
+    {
+        $current = FrenchDate::academicYear(now());
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $first = filled($row['start_date']) ? FrenchDate::academicYear(Carbon::parse($row['start_date'])) : null;
+            $last = match (true) {
+                filled($row['end_date']) => FrenchDate::academicYear(Carbon::parse($row['end_date'])),
+                // Un poste encore occupé est en cours ; une adhésion sans date de fin ne vaut que pour son mandat d'entrée.
+                isset($row['position']) => $current,
+                default => $first,
+            };
+            $period = match (true) {
+                filled($row['mandate']) => FrenchDate::mandate($row['mandate']),
+                isset($row['position']) => FrenchDate::period($row['start_date'], $row['end_date']) ?: 'en cours',
+                default => FrenchDate::membership($row['start_date'], $row['end_date']),
+            };
+            $mandate = ['first' => $first, 'last' => $last, 'period' => $period];
+            $same = fn (array $group): bool => $group['role'] === $row['role'] && $group['department'] === $row['department'];
+
+            foreach ($groups as $index => $group) {
+                if (! $same($group)) {
+                    continue;
+                }
+
+                // Le même mandat connu deux fois (adhésion et participation) ne compte qu'une fois.
+                foreach ($group['mandates'] as $known) {
+                    if ($first !== null ? [$known['first'], $known['last']] === [$first, $last] : $known['period'] === $period) {
+                        continue 3;
+                    }
+                }
+
+                if ($first !== null && $group['first'] !== null && $last >= $group['first'] - 1) {
+                    $groups[$index]['mandates'][] = $mandate;
+                    $groups[$index]['first'] = min($group['first'], $first);
+                    $groups[$index]['last'] = max($group['last'], $last);
+
+                    continue 2;
+                }
+            }
+
+            $groups[] = ['role' => $row['role'], 'department' => $row['department'], 'first' => $first, 'last' => $last, 'mandates' => [$mandate]];
+        }
+
+        return collect($groups)->map(fn (array $group): array => [
+            'role' => $group['role'],
+            'department' => $group['department'],
+            'period' => count($group['mandates']) > 1 ? FrenchDate::years($group['first'], $group['last']) : $group['mandates'][0]['period'],
+            'mandates' => array_column($group['mandates'], 'period'),
+        ]);
     }
 
     /** @return Collection<int, array<string, mixed>> */

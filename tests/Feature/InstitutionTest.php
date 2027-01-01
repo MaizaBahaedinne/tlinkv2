@@ -221,14 +221,14 @@ class InstitutionTest extends TestCase
             'educations' => [['degree_type' => 'ingenieur', 'diploma_name' => 'Informatique', 'school' => 'insat']],
         ]]);
 
-        (new ProfileOrganizations())->backfill();
+        (new ProfileOrganizations)->backfill();
 
         $page = $this->actingAs(User::factory()->create())->get('/membres/'.$member->id)->assertOk();
         $page->assertSee('/storage/institutions/logos/insat.png', false)
             ->assertSee('Faculté / école supérieure · Université de Carthage', false)
             ->assertSee('https://insat.example', false)
             ->assertSee('data-highlight="school"', false)
-            ->assertSee('data-highlight="company"', false);
+            ->assertSee('Orange');
     }
 
     public function test_club_logo_falls_back_to_the_institution_logo(): void

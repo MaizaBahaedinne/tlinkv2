@@ -42,7 +42,7 @@ async function loadMore() {
 
 <template>
   <div class="space-y-4">
-    <FeedPost v-for="(post, index) in posts" :key="post.id" :post="post" :index="index" :feed="feed" sizes="(min-width: 1024px) 62vw, 92vw" />
+    <FeedPost v-for="(post, index) in posts" :key="post.id" :post="post" :index="index" :feed="feed" sizes="(min-width: 1200px) 700px, (min-width: 768px) 62vw, 92vw" />
 
     <div v-if="posts.length === 0 && !more" class="card flex flex-col items-center gap-3 px-6 py-10 text-center">
       <span class="grid h-14 w-14 place-items-center rounded-full bg-rose-50 text-xl text-tlink-blue" aria-hidden="true"><i class="fa-regular fa-newspaper"></i></span>
@@ -50,7 +50,7 @@ async function loadMore() {
       <a v-if="own" href="/feed" class="btn-secondary">Écrire une publication</a>
     </div>
 
-    <div aria-live="polite">
+    <div aria-live="polite" :class="{ '-mt-4': !more && !failed }">
       <p v-if="failed" class="mb-3 text-center text-sm text-slate-700">La suite n’a pas pu être chargée.</p>
       <button v-if="more" type="button" class="btn-secondary w-full" :disabled="loading" :aria-busy="loading" @click="loadMore">
         <i v-if="loading" class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>{{ loading ? 'Chargement…' : failed ? 'Réessayer' : 'Voir plus de publications' }}

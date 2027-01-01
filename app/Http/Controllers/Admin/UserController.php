@@ -12,6 +12,7 @@ use App\Support\AccessLevels;
 use App\Support\ClubTeams;
 use App\Support\MemberJourney;
 use App\Support\Plural;
+use App\Support\SkillList;
 use App\Support\SuspiciousName;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -206,7 +207,7 @@ class UserController extends AdminController
             'avatarUrl' => $profile?->photo_path ? Storage::disk('public')->url($profile->photo_path) : null,
             'coverUrl' => $profile?->cover_path ? Storage::disk('public')->url($profile->cover_path) : null,
             'governorate' => $profile?->governorate_id ? Governorate::query()->whereKey($profile->governorate_id)->value('name') : null,
-            'skills' => $split($profile?->skills, '/,/'),
+            'skills' => collect(SkillList::split($profile?->skills)),
             'languages' => $split($profile?->languages, '/,/'),
             'canEdit' => $this->context($request)->isGlobal('entity.manage'),
             'canImpersonate' => ImpersonationController::canImpersonate($request, $user),

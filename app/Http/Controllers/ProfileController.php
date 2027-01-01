@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\MemberProfile;
 use App\Support\ProfileOrganizations;
+use App\Support\SkillList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -168,11 +169,7 @@ class ProfileController extends Controller
                 'keywords' => ['nullable', 'string', 'max:2000'],
             ]);
 
-            $settings['skill_keywords'] = collect(explode(',', (string) ($data['keywords'] ?? '')))
-                ->map(fn (string $item) => trim($item))
-                ->filter()
-                ->values()
-                ->all();
+            $settings['skill_keywords'] = SkillList::split($data['keywords'] ?? null);
         }
 
         if ($section === 'languages') {

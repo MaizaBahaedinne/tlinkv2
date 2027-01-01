@@ -12,6 +12,7 @@ use App\Support\Onboarding;
 use App\Support\OrgScopes;
 use App\Support\ProfileCompleteness;
 use App\Support\ProfileOrganizations;
+use App\Support\SkillList;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -115,7 +116,7 @@ class IntegrationController extends Controller
             ProfileController::cleanRows($data['languages'] ?? [], ['name', 'level']),
             fn (array $row) => $row['name'] !== '',
         ));
-        $skills = collect(explode(',', $data['skills']))->map(fn (string $item) => trim($item))->filter()->values()->all();
+        $skills = SkillList::split($data['skills']);
 
         $errors = [];
 

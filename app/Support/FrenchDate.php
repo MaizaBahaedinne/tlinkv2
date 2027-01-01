@@ -51,8 +51,14 @@ final class FrenchDate
         return preg_match('/^mandat\b/iu', $label) === 1 ? $label : 'Mandat '.$label;
     }
 
+    /** Mandats qui se suivent : « 2021 à aujourd'hui », « 2019 à 2022 » (années universitaires de début, la dernière comprise). */
+    public static function years(int $first, int $last): string
+    {
+        return $first.' à '.($last >= self::academicYear(now()) ? 'aujourd’hui' : $last + 1);
+    }
+
     /** Année de début de l'année universitaire (1er septembre – 31 août) qui contient la date. */
-    private static function academicYear(\DateTimeInterface $date): int
+    public static function academicYear(\DateTimeInterface $date): int
     {
         return (int) $date->format('Y') - ((int) $date->format('n') < 9 ? 1 : 0);
     }

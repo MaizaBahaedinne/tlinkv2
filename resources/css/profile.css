@@ -1,0 +1,200 @@
+/* Page de profil : trois colonnes sur ordinateur, deux sur tablette, une sur téléphone. */
+.profile-shell {
+    background: var(--color-tlink-sand);
+}
+
+/* Teintes propres à cette page ; en mode sombre, celles de dark.css restent en place. */
+html:not([data-theme='dark']) .profile-shell {
+    background: #f8f4f4;
+}
+
+html:not([data-theme='dark']) .profile-page {
+    --color-slate-200: #ece6e8;
+    --color-slate-400: #5b6478;
+    --color-slate-500: #5b6478;
+    --color-slate-600: #5b6478;
+    --color-slate-900: #111a2e;
+}
+
+.profile-page :is(.profile-card, .card) {
+    border: 1px solid var(--color-slate-200);
+    border-radius: 1.25rem;
+    box-shadow: none;
+}
+
+.profile-card {
+    background: #ffffff;
+}
+
+html[data-theme='dark'] .profile-card {
+    background: var(--surface);
+}
+
+.profile-pad {
+    padding: 1.25rem;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+}
+
+.profile-main,
+.profile-side,
+.profile-stack {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.profile-identity {
+    min-width: 0;
+}
+
+@media (min-width: 768px) {
+    .profile-page {
+        width: min(1368px, 100% - 2.5rem);
+    }
+
+    .app-full main.profile-page {
+        padding-block: 1.25rem;
+    }
+
+    .profile-grid {
+        grid-template: 'identity main' auto 'side main' 1fr / 280px minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .profile-identity {
+        grid-area: identity;
+    }
+
+    .profile-main {
+        grid-area: main;
+    }
+
+    .profile-side {
+        grid-area: side;
+    }
+}
+
+@media (min-width: 1200px) {
+    .profile-pad {
+        padding: 1.5rem;
+    }
+
+    .profile-side .profile-pad {
+        padding: 1.25rem;
+    }
+
+    .profile-grid {
+        grid-template: 'identity main side' auto / 300px minmax(0, 1fr) 300px;
+    }
+
+    /* Sous le menu (65 px) ; plus haute que l'écran, la carte défile jusqu'en bas avant de s'arrêter (--identity-height : layout.blade.php). */
+    .profile-identity {
+        position: sticky;
+        top: min(65px + var(--safe-top) + 1.25rem, 100vh - var(--identity-height, 0px) - 1.25rem);
+    }
+}
+
+.profile-tabs {
+    display: flex;
+    overflow-x: auto;
+    padding-inline: 0.5rem;
+    scrollbar-width: none;
+}
+
+.profile-tabs a {
+    display: inline-flex;
+    min-height: 3rem;
+    flex: none;
+    align-items: center;
+    border-radius: 0.75rem;
+    padding-inline: clamp(0.5rem, 2.4vw, 1rem);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-slate-600);
+}
+
+.profile-tabs a:hover {
+    color: var(--color-slate-900);
+}
+
+.profile-page :is(a, button):focus-visible {
+    outline: 2px solid var(--color-slate-900);
+    outline-offset: 2px;
+}
+
+.profile-tabs a:focus-visible {
+    outline-offset: -3px;
+}
+
+.profile-title {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    color: var(--color-slate-900);
+}
+
+.profile-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+/* Le bouton garde 44 px sans agrandir la ligne du titre. */
+.profile-edit {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    margin: -0.625rem -0.75rem -0.625rem 0;
+    place-items: center;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--color-slate-600);
+    cursor: pointer;
+}
+
+.profile-edit:hover {
+    background: var(--color-slate-100);
+    color: var(--color-slate-900);
+}
+
+.profile-more:not([hidden]) {
+    display: flex;
+    width: fit-content;
+    min-height: 2.75rem;
+    align-items: center;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-slate-900);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.profile-divider {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--color-slate-200);
+    padding-top: 1.25rem;
+}
+
+.profile-list {
+    margin-top: 1rem;
+}
+
+.profile-list > li + li {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-slate-200);
+    padding-top: 1rem;
+}
+
+.profile-list > li + li > form {
+    top: 0.25rem;
+}

@@ -1,10 +1,10 @@
 @extends('layouts.base', ['title' => 'Mon profil | T.Link'])
 
 @section('content')
-<div class="min-h-screen bg-tlink-sand pb-12 text-slate-800">
+<div class="profile-shell min-h-screen pb-12 text-slate-800">
     @include('partials.app-header')
 
-    @include('profile.partials.owner-main')
+    @include('profile.partials.layout', ['person' => $user, 'editable' => true])
 </div>
 
 <dialog id="modal-about" class="profile-modal profile-modal-md rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-900/40">
@@ -345,8 +345,8 @@
         stage.dataset.kind = kind;
         title.textContent = kind === 'cover' ? 'Modifier la couverture' : 'Modifier la photo de profil';
         hint.textContent = kind === 'cover'
-            ? 'Recadre la cover dans une zone large.'
-            : 'Recadre l avatar dans une zone carre.';
+            ? 'Recadre la couverture dans une zone large.'
+            : 'Recadre la photo dans une zone carrée.';
         zoom.value = '1';
         preview.src = '';
         preview.style.width = '0px';
