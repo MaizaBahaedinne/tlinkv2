@@ -26,25 +26,18 @@
 @section('og_image', (string) $cover)
 
 @section('content')
-    {{-- Hero : la couverture de l'événement en grand (ou un dégradé à défaut), date en vignette, titre et partage par-dessus --}}
-    <header class="relative isolate flex min-h-[380px] items-end overflow-hidden bg-ink text-white md:min-h-[500px]">
-        @if($cover)
-            <img src="{{ $cover }}" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" loading="eager" decoding="async" fetchpriority="high">
-            <div class="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/60 to-black/10"></div>
-        @else
-            <div class="absolute inset-0 -z-10 bg-linear-to-br from-ink via-brand-900 to-brand-600"></div>
-            <div class="absolute -end-24 -top-24 -z-10 h-80 w-80 rounded-full bg-white/10 blur-2xl"></div>
-            <div class="absolute -bottom-32 start-1/3 -z-10 h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
-        @endif
+    {{-- Hero : date, titre et partage sur la couverture floutée (ou un dégradé à défaut), puis la couverture nette --}}
+    <header class="relative isolate overflow-hidden bg-ink text-white">
+        @include('site.partials.cover-hero')
 
-        <div class="mx-auto w-full max-w-5xl px-4 pb-8 pt-28 md:pb-12">
-            <a href="{{ route('site.events') }}" class="text-sm font-bold text-white/80 hover:text-white">← {{ __('site.events.title') }}</a>
+        <div class="mx-auto w-full max-w-4xl px-4 pt-24 md:pt-32 {{ $cover ? 'pb-24 md:pb-36' : 'pb-10 md:pb-14' }}">
+            <a href="{{ route('site.events') }}" class="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:underline"><span class="inline-block rtl:-scale-x-100" aria-hidden="true">←</span> {{ __('site.events.title') }}</a>
 
             <div class="mt-5 flex flex-col gap-5 md:flex-row md:items-end md:gap-7">
-                <div class="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-white text-brand-900 shadow-xl md:h-28 md:w-28" aria-hidden="true">
-                    <span class="text-xs font-bold uppercase tracking-widest text-brand-600">{{ $event->starts_at->translatedFormat('M') }}</span>
-                    <span class="font-display text-4xl font-bold leading-none md:text-5xl">{{ $event->starts_at->format('d') }}</span>
-                    <span class="mt-1 text-xs font-semibold text-slate-500">{{ $event->starts_at->format('Y') }}</span>
+                <div class="flex h-24 min-w-24 shrink-0 flex-col items-center justify-center self-start rounded-2xl bg-white px-4 text-brand-900 shadow-xl md:h-28 md:min-w-28 md:self-auto" aria-hidden="true">
+                    <span class="whitespace-nowrap text-xs font-bold text-brand-600">{{ $event->dateBadge()['month'] }}</span>
+                    <span class="whitespace-nowrap font-display text-3xl font-bold leading-none md:text-4xl"><bdi dir="ltr">{{ $event->dateBadge()['days'] }}</bdi></span>
+                    <span class="mt-1 text-xs font-semibold text-slate-600">{{ $event->dateBadge()['year'] }}</span>
                 </div>
 
                 <div class="min-w-0">
@@ -52,13 +45,13 @@
                         @if($isUpcoming)
                             <span class="rounded-full bg-brand-600 px-3 py-1 text-white">{{ __('site.events.upcoming') }}</span>
                         @elseif($isOver)
-                            <span class="rounded-full bg-white/25 px-3 py-1 backdrop-blur">{{ __('site.events.status_completed') }}</span>
+                            <span class="rounded-full bg-black/40 px-3 py-1">{{ __('site.events.status_completed') }}</span>
                         @endif
                         @if(\App\Support\OrgScopes::valid($event->scope))
-                            <span class="rounded-full bg-white/20 px-3 py-1 backdrop-blur">{{ \App\Support\OrgScopes::publicName($event->scope) }}</span>
+                            <span class="rounded-full bg-black/40 px-3 py-1">{{ \App\Support\OrgScopes::publicName($event->scope) }}</span>
                         @endif
                         @if($priceLabel && ! $isOver)
-                            <span class="rounded-full bg-white/20 px-3 py-1 backdrop-blur">{{ $priceLabel }}</span>
+                            <span class="rounded-full bg-black/40 px-3 py-1">{{ $priceLabel }}</span>
                         @endif
                     </div>
 
@@ -88,18 +81,25 @@
             <div class="mt-7 flex flex-wrap items-center gap-2" role="group" aria-label="{{ __('site.events.share') }}">
                 <span class="me-1 text-xs font-bold uppercase tracking-wide text-white/80">{{ __('site.events.share') }}</span>
                 @foreach($networks as $name => $network)
-                    <a href="{{ $network['href'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-3.5 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white hover:text-brand-800" aria-label="{{ __('site.news.share_on', ['network' => $name]) }}">
+                    <a href="{{ $network['href'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/50 bg-black/30 px-3.5 text-sm font-semibold text-white transition hover:bg-white hover:text-brand-800" aria-label="{{ __('site.news.share_on', ['network' => $name]) }}">
                         <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="{{ $network['path'] }}"/></svg>
                         <span class="hidden sm:inline">{{ $name }}</span>
                     </a>
                 @endforeach
-                <button type="button" data-copy-link="{{ $shareUrl }}" data-copied="{{ __('site.news.link_copied') }}" class="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-3.5 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white hover:text-brand-800">
+                <button type="button" data-copy-link="{{ $shareUrl }}" data-copied="{{ __('site.news.link_copied') }}" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/50 bg-black/30 px-3.5 text-sm font-semibold text-white transition hover:bg-white hover:text-brand-800">
                     <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
                     <span data-label>{{ __('site.news.copy_link') }}</span>
                 </button>
             </div>
         </div>
     </header>
+
+    {{-- L'image entière et nette, sous le titre --}}
+    @if($cover)
+        <div class="relative z-10 mx-auto -mt-16 max-w-4xl px-4 md:-mt-24">
+            <img src="{{ $cover }}" alt="" class="mx-auto max-h-[36rem] w-auto max-w-full rounded-3xl bg-white shadow-2xl" loading="eager" decoding="async" fetchpriority="high">
+        </div>
+    @endif
 
     <article class="mx-auto mt-10 max-w-3xl px-4">
         <dl class="site-card grid gap-4 p-5 sm:grid-cols-2">

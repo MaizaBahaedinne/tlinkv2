@@ -37,11 +37,11 @@ class SiteAuditTest extends TestCase
         $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('register'), '#').'"[^>]*>Créer un compte<#', $html);
     }
 
-    public function test_a_past_event_is_marked_as_over_with_its_year_and_without_price(): void
+    public function test_a_past_event_is_listed_as_past_with_its_year_and_without_price(): void
     {
         $event = FoundationEvent::query()->create(['title' => 'GEN-T', 'starts_at' => now()->subDays(7), 'price' => 300, 'status' => 'published']);
 
-        $this->get('/fr/evenements')->assertSee('Terminé')->assertSee($event->starts_at->translatedFormat('M Y'))->assertDontSee('300 TND');
+        $this->get('/fr/evenements')->assertSeeInOrder(['Événements passés', 'GEN-T'])->assertSee($event->starts_at->format('Y'))->assertDontSee('300 TND');
         $this->assertFalse((new FoundationEvent(['starts_at' => now()->subHour(), 'ends_at' => now()->addDay(), 'status' => 'published']))->isOver());
     }
 }

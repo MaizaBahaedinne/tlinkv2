@@ -187,10 +187,14 @@ class Seo
      */
     public static function project(SiteProject $project): array
     {
+        $text = $project->text('summary') ?: $project->text('body');
+        // Un texte resté dans une autre langue n'est pas affiché sur la page : il n'est pas non plus annoncé aux moteurs.
+        $description = $text !== '' && SiteProject::languageOf($text) === app()->getLocale() ? $text : __('site.seo.project', ['name' => $project->text('name')]);
+
         return array_filter([
             '@type' => 'Project',
             'name' => $project->text('name'),
-            'description' => Str::limit(Str::squish(strip_tags($project->text('summary') ?: $project->text('body'))), 500),
+            'description' => Str::limit(Str::squish(strip_tags($description)), 500),
             'image' => self::absolute($project->coverUrl()),
             'logo' => self::absolute($project->logoUrl()),
             'url' => route('site.projects.show', ['slug' => $project->scope]),

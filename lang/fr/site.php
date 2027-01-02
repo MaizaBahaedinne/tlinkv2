@@ -5,12 +5,13 @@ return [
     'tagline' => 'Jeunesse, engagement et initiatives citoyennes en Tunisie',
     'skip' => 'Aller au contenu',
     'read_more' => 'Lire la suite',
-    'see_all' => 'Voir tout',
     'back' => 'Retour',
     'language' => 'Langue',
     'by' => 'Par',
     'empty' => 'Rien à afficher pour le moment.',
     'all_scopes' => 'Tous',
+    'see_all' => 'Voir tout',
+    'pagination' => ['label' => 'Pagination', 'previous' => 'Précédent', 'next' => 'Suivant', 'position' => 'Page :page sur :last', 'page' => 'Aller à la page :page'],
 
     'seo' => [
         'titles' => [
@@ -186,6 +187,8 @@ return [
 
     'news' => [
         'title' => 'Actualités',
+        'list' => 'Toutes les actualités',
+        'community_first' => 'Lancez la discussion',
         'intro' => 'Les nouvelles de la communauté Tunivisions.',
         'published_on' => 'Publié le :date',
         'more' => 'À lire aussi',
@@ -197,7 +200,6 @@ return [
         'same_category' => 'Dans la même catégorie : :category',
         'community_title' => 'La communauté en parle',
         'comments_title' => 'Commentaires (:count)',
-        'no_comments' => 'Aucun commentaire pour le moment.',
         'more_comments' => 'Voir tous les commentaires dans T.Link',
         'videos_title' => 'Vidéo|Vidéos',
         'watch_on' => 'Voir sur :platform',
@@ -243,6 +245,12 @@ return [
 
     'events' => [
         'kicker' => 'Agenda',
+        'full' => 'Complet',
+        'soon' => 'Bientôt',
+        'empty_title' => 'Aucun événement à venir',
+        'empty_text' => 'Soyez prévenu des prochaines dates.',
+        'empty_scope' => 'Cet espace n’a pas encore annoncé de prochaine date.',
+        'see_past' => 'Voir les événements passés',
         'title' => 'Événements',
         'intro' => 'Rencontres, formations et rendez-vous de la Fondation.',
         'upcoming' => 'À venir',

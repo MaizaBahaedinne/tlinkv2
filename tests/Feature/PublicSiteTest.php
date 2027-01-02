@@ -262,6 +262,43 @@ class PublicSiteTest extends TestCase
         $this->get('/fr/evenements')->assertSee('Forum University')->assertSee('Camp High School');
     }
 
+    public function test_filters_only_offer_spaces_with_content_and_show_how_much(): void
+    {
+        $this->makePost('Annonce générale');
+        $this->makePost('Rentrée universitaire')->update(['scope' => 'university']);
+
+        $this->get('/fr/actualites')->assertOk()
+            ->assertSee('actualites?scope=foundation', false)->assertSee('actualites?scope=university', false)
+            ->assertDontSee('actualites?scope=alumni', false)
+            ->assertSee('<span>Tous</span><span aria-hidden="true">·</span><bdi>2</bdi>', false);
+        $this->get('/fr/actualites?scope=alumni')->assertOk()->assertSee('Aucune actualité publiée')->assertSee('Voir tout');
+    }
+
+    public function test_the_latest_news_opens_the_first_page_only_and_the_pagination_is_translated(): void
+    {
+        foreach (range(1, 11) as $day) {
+            $this->makePost("Article numéro {$day}.")->update(['published_at' => now()->subDays($day)]);
+        }
+
+        $this->get('/fr/actualites')->assertSeeInOrder(['Article numéro 1.', 'Article numéro 2.', 'Article numéro 10.', 'Suivant'])->assertDontSee('Article numéro 11.');
+        $this->get('/fr/actualites?page=2')->assertSee('Article numéro 11.')->assertDontSee('Article numéro 1.')->assertSee('Précédent');
+        $this->get('/ar/actualites')->assertSee('التالي')->assertDontSee('Next');
+    }
+
+    public function test_an_event_lasting_several_days_stays_upcoming_until_its_end(): void
+    {
+        $this->travelTo('2026-12-26 10:00');
+        FoundationEvent::query()->create(['title' => 'GEN-T', 'status' => 'published', 'starts_at' => '2026-12-25 09:00', 'ends_at' => '2026-12-27 18:00', 'capacity' => 0]);
+
+        $this->get('/fr/evenements')->assertOk()->assertSee('25–27')->assertSee('Complet')->assertDontSee('Aucun événement à venir')->assertDontSee('Événements passés');
+
+        $this->travelTo('2026-12-28 10:00');
+        $this->get('/fr/evenements')->assertSeeInOrder(['Aucun événement à venir', 'Événements passés', '25–27'])->assertDontSee('Terminé')->assertDontSee('Complet');
+
+        $across = new FoundationEvent(['starts_at' => '2026-12-30 09:00', 'ends_at' => '2027-01-02 18:00']);
+        $this->assertSame(['30–2', '2026–2027'], [$across->dateBadge()['days'], $across->dateBadge()['year']]);
+    }
+
     public function test_unsafe_club_link_is_not_rendered(): void
     {
         OrgNode::query()->create(['kind' => 'club', 'category' => 'university_club', 'title' => 'Club Tunivisions Piège', 'scope' => 'university', 'status' => 'active', 'facebook_url' => 'javascript:alert(1)']);

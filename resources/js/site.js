@@ -125,3 +125,19 @@ document.querySelectorAll('[data-marquee-toggle]').forEach((button) => {
         button.textContent = paused ? button.dataset.play : button.dataset.pause;
     });
 });
+
+// Ligne de filtres : l'élément actif est ramené à l'écran, et un fondu signale qu'il en reste à découvrir.
+document.querySelectorAll('[data-scroll-row]').forEach((row) => {
+    const active = row.querySelector('[aria-current]');
+    const update = () => row.classList.toggle('has-more', row.scrollWidth - row.clientWidth - Math.abs(row.scrollLeft) > 4);
+
+    if (active) {
+        const box = active.getBoundingClientRect();
+        const frame = row.getBoundingClientRect();
+        row.scrollLeft += box.left + box.width / 2 - (frame.left + frame.width / 2);
+    }
+
+    update();
+    row.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+});

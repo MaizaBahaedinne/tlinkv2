@@ -5,12 +5,13 @@ return [
     'tagline' => 'Youth, engagement and civic initiatives in Tunisia',
     'skip' => 'Skip to content',
     'read_more' => 'Read more',
-    'see_all' => 'See all',
     'back' => 'Back',
     'language' => 'Language',
     'by' => 'By',
     'empty' => 'Nothing to show yet.',
     'all_scopes' => 'All',
+    'see_all' => 'See all',
+    'pagination' => ['label' => 'Pagination', 'previous' => 'Previous', 'next' => 'Next', 'position' => 'Page :page of :last', 'page' => 'Go to page :page'],
 
     'seo' => [
         'titles' => [
@@ -186,6 +187,8 @@ return [
 
     'news' => [
         'title' => 'News',
+        'list' => 'All news',
+        'community_first' => 'Start the conversation',
         'intro' => 'The latest from the Tunivisions community.',
         'published_on' => 'Published on :date',
         'more' => 'Also read',
@@ -197,7 +200,6 @@ return [
         'same_category' => 'In the same category: :category',
         'community_title' => 'What the community says',
         'comments_title' => 'Comments (:count)',
-        'no_comments' => 'No comments yet.',
         'more_comments' => 'See all comments in T.Link',
         'videos_title' => 'Video|Videos',
         'watch_on' => 'Watch on :platform',
@@ -243,6 +245,12 @@ return [
 
     'events' => [
         'kicker' => 'Agenda',
+        'full' => 'Full',
+        'soon' => 'Soon',
+        'empty_title' => 'No upcoming events',
+        'empty_text' => 'Get notified about the next dates.',
+        'empty_scope' => 'This space has not announced its next date yet.',
+        'see_past' => 'See past events',
         'title' => 'Events',
         'intro' => 'Meetings, trainings and Foundation gatherings.',
         'upcoming' => 'Upcoming',

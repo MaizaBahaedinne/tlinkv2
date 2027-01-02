@@ -5,12 +5,13 @@ return [
     'tagline' => 'الشباب والمواطنة والمبادرات في تونس',
     'skip' => 'انتقل إلى المحتوى',
     'read_more' => 'اقرأ المزيد',
-    'see_all' => 'عرض الكل',
     'back' => 'رجوع',
     'language' => 'اللغة',
     'by' => 'بقلم',
     'empty' => 'لا يوجد محتوى للعرض حاليا.',
     'all_scopes' => 'الكل',
+    'see_all' => 'عرض الكل',
+    'pagination' => ['label' => 'صفحات القائمة', 'previous' => 'السابق', 'next' => 'التالي', 'position' => 'صفحة :page من :last', 'page' => 'انتقل إلى الصفحة :page'],
 
     'seo' => [
         'titles' => [
@@ -186,6 +187,8 @@ return [
 
     'news' => [
         'title' => 'الأخبار',
+        'list' => 'كل الأخبار',
+        'community_first' => 'ابدأ النقاش',
         'intro' => 'آخر مستجدات مجتمع Tunivisions.',
         'published_on' => 'نُشر في :date',
         'more' => 'اقرأ أيضا',
@@ -197,7 +200,6 @@ return [
         'same_category' => 'في نفس الفئة: :category',
         'community_title' => 'المجتمع يتفاعل',
         'comments_title' => 'التعليقات (:count)',
-        'no_comments' => 'لا توجد تعليقات بعد.',
         'more_comments' => 'عرض كل التعليقات في T.Link',
         'videos_title' => 'فيديو|فيديوهات',
         'watch_on' => 'شاهد على :platform',
@@ -243,6 +245,12 @@ return [
 
     'events' => [
         'kicker' => 'الأجندة',
+        'full' => 'مكتمل',
+        'soon' => 'قريبًا',
+        'empty_title' => 'لا توجد فعاليات قادمة',
+        'empty_text' => 'تعرّف على المواعيد القادمة أولا بأول.',
+        'empty_scope' => 'لم يعلن هذا الفضاء بعد عن موعد قادم.',
+        'see_past' => 'عرض الفعاليات السابقة',
         'title' => 'الفعاليات',
         'intro' => 'لقاءات وتكوينات ومواعيد المؤسسة.',
         'upcoming' => 'قادمة',

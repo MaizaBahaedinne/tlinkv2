@@ -472,6 +472,49 @@ a.partner-tile:hover,
     transition-delay: calc(var(--i, 0) * 90ms);
 }
 
+/* Cartes de liste : apparition brève, sans attente entre elles. */
+.js-anim .site-card[data-reveal] {
+    transition: opacity 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+    transition-delay: 0ms;
+}
+
+.js-anim:not(.no-reveal) .site-card[data-reveal]:not(.is-visible) {
+    transform: translateY(10px);
+}
+
+/* Le lien d'une carte la recouvre : c'est la carte entière qui montre le focus. */
+a.site-card:focus-visible,
+.site-card:has(h3 > a:focus-visible),
+.scope-filter a:focus-visible,
+nav[aria-label] > a[rel]:focus-visible,
+nav[aria-label] li > a:focus-visible {
+    outline: 3px solid var(--color-brand-600);
+    outline-offset: 2px;
+}
+
+/* Filtres : une ligne qui défile ; le fondu signale qu'il en reste (classe posée par site.js). */
+.scope-filter {
+    display: flex;
+    gap: 0.5rem;
+    margin-inline: -1rem;
+    padding: 0.375rem 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.scope-filter::-webkit-scrollbar {
+    display: none;
+}
+
+.scope-filter.has-more {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent);
+}
+
+[dir='rtl'] .scope-filter.has-more {
+    mask-image: linear-gradient(to left, #000 calc(100% - 3.5rem), transparent);
+}
+
 .president-card {
     display: grid;
     gap: 2rem;

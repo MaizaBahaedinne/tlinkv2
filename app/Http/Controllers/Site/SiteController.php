@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\ShowcaseController;
 use App\Models\Comment;
 use App\Models\ContactMessage;
+use App\Models\EventRegistration;
 use App\Models\FoundationEvent;
 use App\Models\Governorate;
 use App\Models\NewsletterSubscriber;
@@ -52,11 +53,7 @@ class SiteController extends Controller
     {
         $news = SiteNews::query()->visible()->limit(3)->get();
         $events = $this->upcomingEvents()->limit(3)->get();
-        $pastEvents = $this->publicEvents()
-            ->where('starts_at', '<', now()->startOfDay())
-            ->orderByDesc('starts_at')
-            ->limit(3)
-            ->get();
+        $pastEvents = $this->pastEvents()->limit(3)->get();
 
         $stats = PublicStats::all();
         $faq = Seo::faq($stats);
@@ -144,10 +141,15 @@ class SiteController extends Controller
     {
         $scope = $this->scopeFilter($request);
 
+        // La dernière actualité ouvre la première page en grand ; les autres suivent, par neuf.
+        $latest = $this->inScope(SiteNews::query()->visible(), $scope)->first();
+
         return $this->render('site.news.index', [
             'schema' => [Seo::breadcrumbs([__('site.news.title') => route('site.news')])],
-            'news' => $this->inScope(SiteNews::query()->visible(), $scope)->paginate(9)->withQueryString(),
+            'latest' => $latest,
+            'news' => $this->inScope(SiteNews::query()->visible(), $scope)->whereKeyNot($latest?->id ?? 0)->paginate(9)->withQueryString(),
             'scope' => $scope,
+            ...$this->scopeCounts(SiteNews::query()->visible()),
         ]);
     }
 
@@ -208,12 +210,9 @@ class SiteController extends Controller
         return $this->render('site.events.index', [
             'schema' => [Seo::breadcrumbs([__('site.events.title') => route('site.events')])],
             'upcoming' => $this->inScope($this->upcomingEvents(), $scope)->get(),
-            'past' => $this->inScope($this->publicEvents(), $scope)
-                ->where('starts_at', '<', now()->startOfDay())
-                ->orderByDesc('starts_at')
-                ->paginate(9)
-                ->withQueryString(),
+            'past' => $this->inScope($this->pastEvents(), $scope)->paginate(9)->withQueryString(),
             'scope' => $scope,
+            ...$this->scopeCounts($this->upcomingEvents(), $this->pastEvents()),
         ]);
     }
 
@@ -276,12 +275,7 @@ class SiteController extends Controller
             'team' => collect($scopes)->flatMap(fn (string $scope) => $teamGroups[$scope] ?? collect())->values(),
             'news' => SiteNews::query()->visible()->whereIn('scope', $scopes)->limit(3)->get(),
             'upcomingEvents' => $this->upcomingEvents()->whereIn('scope', $scopes)->limit(6)->get(),
-            'pastEvents' => $this->publicEvents()
-                ->whereIn('scope', $scopes)
-                ->where('starts_at', '<', now()->startOfDay())
-                ->orderByDesc('starts_at')
-                ->limit(3)
-                ->get(),
+            'pastEvents' => $this->pastEvents()->whereIn('scope', $scopes)->limit(3)->get(),
         ]);
     }
 
@@ -478,9 +472,35 @@ class SiteController extends Controller
     {
         return FoundationEvent::query()
             ->with('governorate')
+            ->withCount(['registrations as seats_taken' => fn (Builder $query) => $query->whereIn('status', EventRegistration::SEAT_HOLDING)])
             ->where('status', 'published')
-            ->where('starts_at', '>=', now()->startOfDay())
+            // Un événement de plusieurs jours reste annoncé jusqu'à sa fin.
+            ->where(fn (Builder $query) => $query->where('starts_at', '>=', now()->startOfDay())->orWhere('ends_at', '>=', now()))
             ->orderBy('starts_at');
+    }
+
+    private function pastEvents(): Builder
+    {
+        return $this->publicEvents()
+            ->where('starts_at', '<', now()->startOfDay())
+            ->where(fn (Builder $query) => $query->where('status', 'completed')->orWhereNull('ends_at')->orWhere('ends_at', '<', now()))
+            ->orderByDesc('starts_at');
+    }
+
+    /**
+     * Nombre de contenus affichés par espace, sans les espaces vides ; un contenu sans espace relève de la Fondation.
+     *
+     * @return array{counts: array<string, int>, total: int}
+     */
+    private function scopeCounts(Builder ...$queries): array
+    {
+        $scopes = collect($queries)->flatMap(fn (Builder $query) => $query->pluck('scope'));
+        $perScope = $scopes->countBy(fn (?string $scope): string => $scope ?? 'foundation');
+
+        return [
+            'counts' => collect(OrgScopes::slugs())->mapWithKeys(fn (string $slug): array => [$slug => (int) $perScope->get($slug, 0)])->filter()->all(),
+            'total' => $scopes->count(),
+        ];
     }
 
     private function activeClubs(): Builder

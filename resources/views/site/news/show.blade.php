@@ -23,17 +23,14 @@
 @section('og_image', (string) $cover)
 
 @section('content')
-    {{-- Hero : la photo de l'article en grand, titre par-dessus --}}
-    <header class="relative isolate flex min-h-[320px] items-end overflow-hidden bg-brand-900 text-white md:min-h-[460px]">
-        @if($cover)
-            <img src="{{ $cover }}" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" loading="eager" decoding="async" fetchpriority="high">
-        @endif
-        <div class="absolute inset-0 -z-10 bg-linear-to-t from-brand-900/95 via-brand-900/55 to-black/10"></div>
+    {{-- Hero : le titre sur la photo floutée, puis la photo nette --}}
+    <header class="relative isolate overflow-hidden bg-ink text-white">
+        @include('site.partials.cover-hero')
 
-        <div class="mx-auto w-full max-w-4xl px-4 pb-8 pt-28 md:pb-12">
-            <a href="{{ route('site.news') }}" class="text-sm font-bold text-white/80 hover:text-white">← {{ __('site.news.title') }}</a>
+        <div class="mx-auto w-full max-w-4xl px-4 pt-24 md:pt-32 {{ $cover ? 'pb-24 md:pb-36' : 'pb-10 md:pb-14' }}">
+            <a href="{{ route('site.news') }}" class="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:underline"><span class="inline-block rtl:-scale-x-100" aria-hidden="true">←</span> {{ __('site.news.title') }}</a>
             <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
-                <span class="rounded bg-white/20 px-2 py-0.5 text-xs font-bold backdrop-blur">{{ $item->categoryLabel() }}</span>
+                <span class="rounded bg-black/40 px-2 py-0.5 text-xs font-bold">{{ $item->categoryLabel() }}</span>
                 <time datetime="{{ $item->published_at->toDateString() }}" class="text-white/85">{{ __('site.news.published_on', ['date' => $item->published_at->translatedFormat('d F Y')]) }}</time>
             </div>
             <h1 class="mt-3 font-display text-3xl font-bold leading-tight md:text-5xl">{{ $title }}</h1>
@@ -42,18 +39,25 @@
             <div class="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="{{ __('site.news.share') }}">
                 <span class="me-1 text-xs font-bold uppercase tracking-wide text-white/80">{{ __('site.news.share') }}</span>
                 @foreach($networks as $name => $network)
-                    <a href="{{ $network['href'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-3.5 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white hover:text-brand-800" aria-label="{{ __('site.news.share_on', ['network' => $name]) }}">
+                    <a href="{{ $network['href'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/50 bg-black/30 px-3.5 text-sm font-semibold text-white transition hover:bg-white hover:text-brand-800" aria-label="{{ __('site.news.share_on', ['network' => $name]) }}">
                         <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="{{ $network['path'] }}"/></svg>
                         <span class="hidden sm:inline">{{ $name }}</span>
                     </a>
                 @endforeach
-                <button type="button" data-copy-link="{{ $shareUrl }}" data-copied="{{ __('site.news.link_copied') }}" class="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-3.5 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white hover:text-brand-800">
+                <button type="button" data-copy-link="{{ $shareUrl }}" data-copied="{{ __('site.news.link_copied') }}" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/50 bg-black/30 px-3.5 text-sm font-semibold text-white transition hover:bg-white hover:text-brand-800">
                     <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
                     <span data-label>{{ __('site.news.copy_link') }}</span>
                 </button>
             </div>
         </div>
     </header>
+
+    {{-- L'image entière et nette, sous le titre --}}
+    @if($cover)
+        <div class="relative z-10 mx-auto -mt-16 max-w-4xl px-4 md:-mt-24">
+            <img src="{{ $cover }}" alt="" class="mx-auto max-h-[36rem] w-auto max-w-full rounded-3xl bg-white shadow-2xl" loading="eager" decoding="async" fetchpriority="high">
+        </div>
+    @endif
 
     <article class="mx-auto mt-10 max-w-3xl px-4">
         @if($body !== '')
@@ -90,7 +94,7 @@
         {{-- Réactions et commentaires des membres, lus depuis la publication du fil T.Link --}}
         @if($feed)
             <section class="mt-10 border-t border-slate-200 pt-6" aria-labelledby="community-title">
-                <h2 id="community-title" class="font-display text-xl font-bold text-brand-900">{{ __('site.news.community_title') }}</h2>
+                <h2 id="community-title" class="font-display text-xl font-bold text-brand-900">{{ __($feed['comments_count'] + $feed['reactions_total'] > 0 ? 'site.news.community_title' : 'site.news.community_first') }}</h2>
 
                 @if($feed['reactions_total'] > 0)
                     <ul class="mt-3 flex flex-wrap gap-2">
@@ -102,8 +106,10 @@
                     </ul>
                 @endif
 
-                <h3 class="mt-6 text-sm font-bold text-slate-700">{{ __('site.news.comments_title', ['count' => $feed['comments_count']]) }}</h3>
-                @forelse($feed['comments'] as $comment)
+                @if($feed['comments_count'] > 0)
+                    <h3 class="mt-6 text-sm font-bold text-slate-700">{{ __('site.news.comments_title', ['count' => $feed['comments_count']]) }}</h3>
+                @endif
+                @foreach($feed['comments'] as $comment)
                     <div class="mt-3 rounded-xl border border-slate-200 bg-white p-4">
                         <p class="text-sm font-bold text-slate-800">{{ $comment->author?->name ?? __('site.news.member') }}
                             <span class="font-normal text-slate-500">· {{ $comment->created_at?->translatedFormat('d F Y') }}</span>
@@ -119,9 +125,7 @@
                             </div>
                         @endforeach
                     </div>
-                @empty
-                    <p class="mt-2 text-sm text-slate-500">{{ __('site.news.no_comments') }}</p>
-                @endforelse
+                @endforeach
 
                 @if($feed['comments_count'] > $feed['comments']->count())
                     <p class="mt-3 text-sm text-slate-500">{{ __('site.news.more_comments') }}</p>

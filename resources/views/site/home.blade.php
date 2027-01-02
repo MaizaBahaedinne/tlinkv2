@@ -122,7 +122,7 @@
             <h2 data-reveal class="mt-3 max-w-3xl font-display text-3xl font-extrabold text-ink md:text-5xl">{{ __('site.home.news_headline') }}</h2>
 
             <div class="mt-10 grid gap-6 lg:grid-cols-12">
-                <div class="lg:col-span-7">
+                <div class="min-w-0 lg:col-span-7">
                     @if($featured)
                         @php($featuredCover = $featured->coverUrl())
                         <a href="{{ route('site.news.show', ['news' => $featured->id]) }}" class="group relative isolate block min-h-[24rem] overflow-hidden rounded-3xl bg-ink text-white shadow-xl shadow-black/10 md:min-h-[30rem]">
@@ -145,7 +145,7 @@
                             </div>
                         </a>
                         @if($otherNews->isNotEmpty())
-                            <div class="snap-row mt-6 grid gap-6 sm:grid-cols-2">
+                            <div class="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:gap-6">
                                 @foreach($otherNews as $item)
                                     @include('site.partials.news-card', ['item' => $item])
                                 @endforeach

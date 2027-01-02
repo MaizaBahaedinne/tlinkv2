@@ -60,6 +60,36 @@ class FoundationEvent extends Model
         return $this->status === 'completed' || ($this->ends_at ?? $this->starts_at->copy()->endOfDay())->isPast();
     }
 
+    /**
+     * Date d'une carte : « 25–27 », « déc. », « 2026 » ; les mois et les années ne sont doublés que s'ils changent.
+     *
+     * @return array{days: string, month: string, year: string}
+     */
+    public function dateBadge(): array
+    {
+        $start = $this->starts_at;
+        $end = $this->ends_at?->gt($start) && ! $this->ends_at->isSameDay($start) ? $this->ends_at : null;
+        $range = fn (string $from, ?string $to): string => $to === null || $to === $from ? $from : "{$from}–{$to}";
+
+        return [
+            'days' => $end === null ? $start->format('j') : $start->format('j').'–'.$end->format('j'),
+            'month' => $range($start->translatedFormat('M'), $end?->translatedFormat('M')),
+            'year' => $range($start->format('Y'), $end?->format('Y')),
+        ];
+    }
+
+    /** Toutes les places sont prises (le nombre d'inscrits doit avoir été chargé avec l'événement : seats_taken). */
+    public function isFull(): bool
+    {
+        return $this->capacity !== null && (int) $this->getAttribute('seats_taken') >= $this->capacity;
+    }
+
+    /** Commence dans les sept jours. */
+    public function isSoon(): bool
+    {
+        return $this->starts_at->isFuture() && $this->starts_at->lte(now()->addWeek());
+    }
+
     /** « Gratuit » ou « 15 TND » ; null tant que le prix n'est pas renseigné. */
     public function priceLabel(): ?string
     {
